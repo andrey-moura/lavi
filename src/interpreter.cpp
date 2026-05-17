@@ -70,6 +70,14 @@ void andy::lang::interpreter::load(std::shared_ptr<andy::lang::structure> cls)
         return andy::lang::object::create(this, ArrayClass, std::move(subclasses));
     });
 
+    auto to_string_instance_function = cls->instance_functions.find("to_string");
+
+    if(to_string_instance_function == cls->instance_functions.end()) {
+        cls->instance_functions["to_string"] = std::make_shared<andy::lang::function>("to_string", [cls, this](andy::lang::interpreter* interpreter) {
+            return andy::lang::api::to_object(interpreter, interpreter->current_context->self->default_string_representation());
+        });
+    }
+
     cls->cls = cls;
 
     current_context->classes[cls->name] = cls;
@@ -207,6 +215,40 @@ static std::shared_ptr<andy::lang::structure> do_execute_classdecl(andy::lang::i
             interpreter->load(child_cls);
         }
         break;
+        case andy::lang::parser::ast_node_type::ast_node_enum: {
+            std::string_view enum_name = class_child.decname();
+            std::string corrected_enum_name_temp;
+            corrected_enum_name_temp.reserve(enum_name.size() + enum_name.size() / 2);
+            for(auto c : enum_name) {
+                c = std::tolower(c);
+                corrected_enum_name_temp.push_back(c);
+            }
+
+            cls->string_holder.push_back(std::move(corrected_enum_name_temp));
+
+            std::string* corrected_enum_name = &cls->string_holder.back();
+
+            cls->instance_variables[cls->string_holder.back()] = nullptr;
+
+            for(const auto& enum_child : class_child.child_from_type(andy::lang::parser::ast_node_type::ast_node_arraydecl)->childrens()) {
+                std::string_view enum_child_name = enum_child.token().content;
+                std::string enum_child_name_question;
+                enum_child_name_question.reserve(enum_child_name.size() + 1);
+                enum_child_name_question.append(enum_child_name);
+                enum_child_name_question.push_back('?');
+                cls->string_holder.push_back(std::move(enum_child_name_question));
+                cls->instance_functions[cls->string_holder.back()] = std::make_shared<andy::lang::function>(cls->string_holder.back(), [enum_name, enum_child_name, corrected_enum_name](andy::lang::interpreter* interpreter) {
+                    auto it = interpreter->current_context->self->variables.find(*corrected_enum_name);
+                    if(it == interpreter->current_context->self->variables.end()) {
+                        andy::lang::error::internal("Variable {} not found in object of class {} while evaluating {}?", *corrected_enum_name, interpreter->current_context->self->cls->name, enum_child_name);
+                        exit(1);
+                    }
+
+                    return andy::lang::api::to_object(interpreter, it->second->as<std::string>() == enum_child_name);
+                });
+            }
+        }
+        break;
         default:
             throw std::runtime_error(class_child.token().error_message_at_current_position("unexpected token in class declaration"));
             break;
@@ -338,6 +380,7 @@ std::shared_ptr<andy::lang::object> andy::lang::interpreter::execute_fn_call(con
     bool is_super = function_name == "super";
     bool is_assignment = function_name == "=";
     andy::lang::function* method_to_call = nullptr;
+    bool calling_function_same_object = false;
 
     if(is_assignment && !current_context->self) {
         throw std::runtime_error("assignment operator '=' can only be used with a variable");
@@ -376,6 +419,12 @@ std::shared_ptr<andy::lang::object> andy::lang::interpreter::execute_fn_call(con
 
             if(it != current_context->functions.end()) {
                 method_to_call = it->second.get();
+                if(current_context->self) {
+                    // If the method is found in the current context's functions, it means we are
+                    // calling a function in the same object, so we set the flag to true to set
+                    // the current_context->self as the self for the called function.
+                    calling_function_same_object = true;
+                }
             } else if(current_context->cls) {
                 auto it = current_context->cls->functions.find(function_name);
 
@@ -428,6 +477,9 @@ std::shared_ptr<andy::lang::object> andy::lang::interpreter::execute_fn_call(con
                 }
 
                 if(!method_to_call) {
+                    if(current_context->self) {
+                        throw std::runtime_error("function '" + std::string(function_name) + "' not found in object of type " + std::string(current_context->self->cls->name));
+                    }
                     throw std::runtime_error("function '" + std::string(function_name) + "' not found in current context");
                 }
 
@@ -446,7 +498,12 @@ std::shared_ptr<andy::lang::object> andy::lang::interpreter::execute_fn_call(con
         // the function in the object and its class, so we don't need to push it again. If we don't have an
         // object we need to push the context to execute the function in it's own context.
         if(!is_new && !source_code.fn_object()) {
-            push_context();
+            if(calling_function_same_object) {
+                push_context_with_object(current_context->self->shared_from_this());
+            } else {
+                // Creates a clean new context
+                push_context();
+            }
         }
 
         current_context->caller_node = &source_code;
@@ -527,10 +584,6 @@ std::shared_ptr<andy::lang::object> andy::lang::interpreter::execute_fn_call(con
         }
 
         if(is_new) {
-            if(ret) {
-                throw std::runtime_error("constructor should not return a value");
-            }
-
             ret = current_context->self->shared_from_this();
         }
 
