@@ -1,0 +1,14 @@
+class Expect
+    var actual = null
+    fn init(value1)
+        actual = value1
+    end
+
+    fn to(matcher1)
+        matcher1.match(actual)
+    end
+end
+
+fn expect(value)
+  Expect.new(value)
+end

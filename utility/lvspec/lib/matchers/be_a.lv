@@ -1,0 +1,19 @@
+class BeA extends Matcher
+  var expected = null
+
+  fn init(value)
+    expected = value
+  end
+
+  fn matches?(actual)
+    actual.is_a?(expected)
+  end
+
+  fn failure_message(actual)
+    "Expected ${actual} to be a ${expected}"
+  end
+end
+
+fn be_a(value)
+  BeA.new(value)
+end
