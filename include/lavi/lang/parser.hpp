@@ -73,10 +73,6 @@ namespace lavi
                 ast_node_conditional,
                 ast_node_conditional_modifier,
                 ast_node_while,
-                ast_node_for,
-                ast_node_for_start,
-                ast_node_for_step,
-                ast_node_for_end,
                 ast_node_break,
                 ast_node_next,
                 ast_node_else,
@@ -280,7 +276,6 @@ namespace lavi
             lavi::lang::parser::ast_node parse_keyword_if(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_namespace(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_loop(lavi::lang::lexer& lexer);
-            lavi::lang::parser::ast_node parse_keyword_for(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_while(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_loop_control(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_static(lavi::lang::lexer& lexer);

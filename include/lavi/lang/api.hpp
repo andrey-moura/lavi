@@ -7,6 +7,7 @@
 #include <lavi/lang/file.hpp>
 #include <lavi/lang/config.hpp>
 #include <lavi/lang/function.hpp>
+#include <lavi/lang/exception.hpp>
 
 namespace lavi
 {
@@ -18,30 +19,6 @@ namespace lavi
             /// @param path The path to the source code.
             /// @return Returns a shared pointer to the object.
             std::shared_ptr<lavi::lang::object> evaluate(lavi::lang::interpreter* interpreter, std::filesystem::path path, int argc = 0, char** argv = nullptr);
-            /// @brief Convert or cast the object to a specific type.
-            /// @tparam T The type to convert to.
-            /// @param interpreter The interpreter.
-            /// @param object The object to convert.
-            /// @return Returns a shared pointer to the object.
-            template<typename T>
-            T cast_object_to(lavi::lang::interpreter* interpreter, std::shared_ptr<lavi::lang::object>&& object)
-            {
-                if constexpr(std::is_same_v<T, std::string>) {
-                    if(object->klass == lavi::lang::string_class) {
-                        return object->as<std::string>();
-                    }
-                    throw std::runtime_error("Cannot cast " + std::string(object->klass->name) + " to string");
-                } else if constexpr(std::is_same_v<T, bool>) {
-                    if(object->klass == lavi::lang::true_class) {
-                        return true;
-                    } else if(object->klass == lavi::lang::false_class) {
-                        return false;
-                    }
-                    throw std::runtime_error("Cannot cast " + std::string(object->klass->name) + " to bool");
-                } else {
-                    throw std::runtime_error("Unsupported type for to_object: " + std::string(typeid(T).name()));
-                }
-            }
             /// @brief Checks if the object responds to a function.
             /// @param interpreter The interpreter.
             /// @param object The object to check.
@@ -70,11 +47,53 @@ namespace lavi
                 std::vector<std::shared_ptr<lavi::lang::object>> positional_params = {},
                 std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params = {}
             );
+
             /// @brief Yield a value to the caller block.
             /// @param interpreter The interpreter.
             /// @param value The value to yield.
             /// @return Returns the value sent by the caller block.
             std::shared_ptr<lavi::lang::object> yield(lavi::lang::interpreter* interpreter, std::vector<std::shared_ptr<lavi::lang::object>> position_params = {}, std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params = {});
+            /// @brief Cast the object to a C++ type.
+            /// @tparam T The C++ type to cast to. Supported types: bool (only true and false are accepted) and std::string.
+            /// @param interpreter The interpreter.
+            /// @param object The object to cast.
+            /// @return Returns the value of the object as T.
+            /// @throws lavi::lang::exception A TypeError when the object cannot be cast to T.
+            template<typename T>
+            T cast(lavi::lang::interpreter* interpreter, const std::shared_ptr<lavi::lang::object>& object)
+            {
+                if constexpr(std::is_same_v<T, bool>) {
+                    if(object->klass == lavi::lang::true_class) {
+                        return true;
+                    }
+
+                    if(object->klass == lavi::lang::false_class) {
+                        return false;
+                    }
+
+                    throw lavi::lang::exception(
+                        interpreter,
+                        "Cannot cast object of class '" + std::string(object->klass->name) + "' to bool",
+                        lavi::lang::type_error_class
+                    );
+                } else if constexpr(std::is_same_v<T, std::string>) {
+                    if(object->klass == lavi::lang::string_class) {
+                        return object->as<std::string>();
+                    }
+
+                    if (lavi::lang::api::responds_to(interpreter, object, "to_string")) {
+                        auto object_as_string = lavi::lang::api::call(interpreter, "to_string", object);
+
+                        return object_as_string->as<std::string>();
+                    }
+                } else {
+                    throw lavi::lang::exception(
+                        interpreter,
+                        "Unsupported type for cast: " + std::string(typeid(T).name()),
+                        lavi::lang::runtime_error_class
+                    );
+                }
+            }
             /// @brief Creates the object with a value and automatically determines the class.
             /// @tparam T The type of the value.
             /// @param interpreter The interpreter.

@@ -26,6 +26,7 @@ extern void create_exception_class();
 extern void create_std_class();
 extern void create_random_class();
 extern void create_high_resolution_time_class();
+extern void create_math_class();
 
 // Define global classes
 namespace lavi
@@ -85,6 +86,7 @@ void lavi::lang::klass::create_builtin_classes()
     create_std_class();
     create_random_class();
     create_high_resolution_time_class();
+    create_math_class();
 }
 
 lavi::lang::klass::klass(std::string_view __name, std::vector<lavi::lang::function> __methods)
