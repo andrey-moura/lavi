@@ -280,7 +280,6 @@ namespace lavi
             lavi::lang::parser::ast_node parse_keyword_if(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_namespace(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_loop(lavi::lang::lexer& lexer);
-            lavi::lang::parser::ast_node parse_keyword_for(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_while(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_loop_control(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_static(lavi::lang::lexer& lexer);
