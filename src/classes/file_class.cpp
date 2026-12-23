@@ -45,6 +45,9 @@ void create_file_class()
             stream.seekg(0, std::ios::beg);
             stream.read(&content[0], content.size());
 
+            // On Windows, each CRLF is read as a single character
+            content.resize(stream.gcount());
+
             return lavi::lang::api::to_object(interpreter, content);
         });
 
