@@ -1,0 +1,10 @@
+#include 'std/tests'
+
+describe 'File' do
+  describe '.read' do
+    it 'reads the content of a file with multiple lines' do
+      var content = File.read('tests/fixtures/multiple_lines.txt')
+      expect(content).to eq("first\nsecond\n")
+    end
+  end
+end
