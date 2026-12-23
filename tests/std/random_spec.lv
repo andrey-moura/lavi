@@ -1,4 +1,4 @@
-#include 'std/tests.lv'
+#include 'std/lvspec.lv'
 
 describe 'Random' do
   describe '.integer' do

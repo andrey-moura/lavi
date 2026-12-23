@@ -1,4 +1,4 @@
-#include 'std/tests.lv'
+#include 'std/lvspec.lv'
 
 describe 'Math' do
   // The results are not exact, such as 1.2246e-16 for Math.sin(Math.pi)

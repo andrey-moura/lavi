@@ -120,13 +120,13 @@ jobs:
       - name: Run tests (Ubuntu)
         if: startsWith(matrix.os, 'ubuntu')
         run: |
-          lavi tests
+          lavi lvspec
         working-directory: lavi
 
       - name: Run tests (Windows)
         if: startsWith(matrix.os, 'windows')
         run: |
-          & "C:\Program Files (x86)\lavi\bin\lavi.exe" tests
+          & "C:\Program Files (x86)\lavi\bin\lavi.exe" lvspec
         working-directory: lavi
 
       - name: Package artifacts (Ubuntu)

@@ -1,4 +1,4 @@
-#include 'std/tests'
+#include 'std/lvspec'
 
 describe 'namespace' do
   context 'when defining a namespace' do

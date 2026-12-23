@@ -1,4 +1,4 @@
-#include 'std/tests'
+#include 'std/lvspec'
 
 describe 'std functions' do
   describe '__file__' do

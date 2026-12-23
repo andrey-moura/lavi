@@ -1,4 +1,4 @@
-#include 'std/tests'
+#include 'std/lvspec'
 
 var spec_files = Dir.current.glob('tests/**/*_spec.lv')
 

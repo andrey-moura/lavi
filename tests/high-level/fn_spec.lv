@@ -1,4 +1,4 @@
-#include 'std/tests'
+#include 'std/lvspec'
 
 fn add(a, b)
   return a + b
