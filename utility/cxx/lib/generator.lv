@@ -5,7 +5,7 @@ namespace CXX
     var cxx_scope = []
     // The C++ names of the namespaces and the class, such as ['gui', 'window'], without the 'lavi' namespace.
     var cxx_path = []
-    // The Lavi names of the namespaces and the class, such as ['GUI', 'Window'].
+    // The Lavi names of the namespaces and the class, such as ['Engine', 'Window'].
     var lavi_path = []
     // The public methods (CXX::Method).
     var methods = []
@@ -21,7 +21,7 @@ namespace CXX
       constructor_parameters = p
     end
 
-    // The name of the Lavi class, such as 'GUI::Window'.
+    // The name of the Lavi class, such as 'Engine::Window'.
     fn name
       lavi_path.join('::')
     end
@@ -40,11 +40,30 @@ namespace CXX
   // Generates the C++ source which creates the Lavi classes for the classes declared in a header, like the
   // classes in src/classes of the Lavi language.
   //
-  // The 'lavi' namespace is ignored, the other namespaces are uppercased and the classes are converted to
-  // PascalCase, so 'lavi::gui::window' is created as 'GUI::Window'.
+  // The 'lavi' namespace is ignored and the other namespaces and the classes are converted to PascalCase, so
+  // 'lavi::engine::main_window' is created as 'Engine::MainWindow'.
   class Generator
     var header_path = null
     var bindings = []
+    // The bindings of all the headers of the library, which can be returned by the classes of this header
+    var external_bindings = []
+
+    // The C++ types converted from and to Lavi numbers and strings, as they are after cast_type
+    var integer_types = {
+      "short": true, "short int": true, "unsigned short": true, "unsigned short int": true,
+      "int": true, "signed": true, "signed int": true, "unsigned": true, "unsigned int": true,
+      "long": true, "long int": true, "unsigned long": true, "unsigned long int": true,
+      "long long": true, "long long int": true, "unsigned long long": true, "unsigned long long int": true,
+      "std::size_t": true, "size_t": true, "std::ptrdiff_t": true,
+      "std::int8_t": true, "std::int16_t": true, "std::int32_t": true, "std::int64_t": true,
+      "std::uint8_t": true, "std::uint16_t": true, "std::uint32_t": true, "std::uint64_t": true,
+      "int8_t": true, "int16_t": true, "int32_t": true, "int64_t": true,
+      "uint8_t": true, "uint16_t": true, "uint32_t": true, "uint64_t": true
+    }
+
+    var floating_types = { "float": true, "double": true }
+
+    var string_types = { "std::string": true, "std::string_view": true, "const char*": true }
 
     // header_path is the path of the header included by the generated source.
     fn init(unit, h)
@@ -84,7 +103,7 @@ namespace CXX
           // The 'lavi' namespace is ignored
           unless inner_cxx_path.empty? && part == 'lavi'
             inner_cxx_path.push(part)
-            inner_lavi_path.push(part.upper)
+            inner_lavi_path.push(pascal_case(part))
           end
         end
       end
@@ -332,16 +351,65 @@ namespace CXX
 
       source += "\n"
       source += "#include <lavi/lang/api.hpp>\n"
+      source += "#include <lavi/lang/class.hpp>\n"
       source += "#include <lavi/lang/classes.hpp>\n"
+      source += "#include <lavi/lang/exception.hpp>\n"
       source += "#include <lavi/lang/interpreter.hpp>\n"
       source += "\n"
+      source += "#include <exception>\n"
       source += "#include <memory>\n"
+      source += "#include <string>\n"
+      source += "#include <type_traits>\n"
       source += "\n"
       source += "#include \"${header_path}\"\n"
+      source += generate_number_conversion
 
       bindings.each do (binding)
         source += generate_class(binding)
       end
+
+      return source
+    end
+
+    // The function which converts the Lavi numbers to the C++ number types of the parameters. Integer parameters
+    // only accept Integer, floating point parameters also accept Float and Double.
+    fn generate_number_conversion
+      var source = "\n"
+
+      source += "template<typename T>\n"
+      source += "static T lavi_cxx_to_number(lavi::lang::interpreter* interpreter, const std::shared_ptr<lavi::lang::object>& object)\n"
+      source += "{\n"
+      source += "  if (object->klass == lavi::lang::integer_class) {\n"
+      source += "    return static_cast<T>(object->as<int>());\n"
+      source += "  }\n"
+      source += "\n"
+      source += "  if constexpr (std::is_floating_point_v<T>) {\n"
+      source += "    if (object->klass == lavi::lang::double_class) {\n"
+      source += "      return static_cast<T>(object->as<double>());\n"
+      source += "    }\n"
+      source += "\n"
+      source += "    if (object->klass == lavi::lang::float_class) {\n"
+      source += "      return static_cast<T>(object->as<float>());\n"
+      source += "    }\n"
+      source += "  }\n"
+      source += "\n"
+      source += "  throw lavi::lang::exception(interpreter, \"Cannot convert an object of class '\" + object->klass->name + \"' to a number\", lavi::lang::type_error_class);\n"
+      source += "}\n"
+
+      return source
+    end
+
+    // Wraps the body of a function, which converts the C++ exceptions to Lavi exceptions (RuntimeError).
+    fn wrap_exceptions(body)
+      var source = ''
+
+      source += "    try {\n"
+      source += body
+      source += "    } catch (const lavi::lang::exception&) {\n"
+      source += "      throw;\n"
+      source += "    } catch (const std::exception& e) {\n"
+      source += "      throw lavi::lang::exception(interpreter, e.what(), lavi::lang::runtime_error_class);\n"
+      source += "    }\n"
 
       return source
     end
@@ -382,9 +450,13 @@ namespace CXX
         source += "    auto& params = interpreter->current_context->positional_params;\n"
       end
 
-      source += "    object->set_native<std::shared_ptr<${binding.cxx_name}>>(std::make_shared<${binding.cxx_name}>(${arguments.join(', ')}));\n"
-      source += "\n"
-      source += "    return nullptr;\n"
+      var body = ''
+
+      body += "      object->set_native<std::shared_ptr<${binding.cxx_name}>>(std::make_shared<${binding.cxx_name}>(${arguments.join(', ')}));\n"
+      body += "\n"
+      body += "      return nullptr;\n"
+
+      source += wrap_exceptions(body)
       source += "  });\n"
 
       return source
@@ -419,18 +491,54 @@ namespace CXX
 
       source += "\n" unless method.class_function && names.empty?
 
-      // Only bool is returned for now, the other values are discarded
-      if method.return_type == 'bool'
-        source += "    return lavi::lang::api::to_object(interpreter, ${function}(${arguments.join(', ')}));\n"
-      else
-        source += "    ${function}(${arguments.join(', ')});\n"
-        source += "\n"
-        source += "    return nullptr;\n"
-      end
+      var where = "${binding.cxx_name}::${method.name}"
 
+      source += wrap_exceptions(generate_return(method.return_type, "${function}(${arguments.join(', ')})", where))
       source += "  });\n"
 
       return source
+    end
+
+    // The statements which call the function and return its value converted to a Lavi object. Bound classes are
+    // returned as new objects of their Lavi classes, with a copy of the value.
+    fn generate_return(return_type, call, where)
+      var to_object = "      return lavi::lang::api::to_object(interpreter, "
+
+      if return_type == 'void'
+        return "      ${call};\n\n      return nullptr;\n"
+      end
+
+      return "${to_object}static_cast<bool>(${call}));\n" if return_type == 'bool'
+      return "${to_object}static_cast<int>(${call}));\n" if integer_types[return_type] == true
+      return "${to_object}static_cast<double>(${call}));\n" if floating_types[return_type] == true
+      return "${to_object}std::string(${call}));\n" if string_types[return_type] == true
+
+      var binding = find_binding(return_type)
+
+      if binding == null
+        throw "${where}: the return type '${return_type}' is not supported"
+      end
+
+      var klass = "interpreter->find_class(\"${binding.name}\")"
+      var value = "std::make_shared<${binding.cxx_name}>(${call})"
+
+      return "      return lavi::lang::object::create(interpreter, ${klass}, ${value});\n"
+    end
+
+    // The class bound from this header, or from another header of the library, with the C++ name, which is
+    // qualified or relative to the namespaces of the class, such as 'color' for 'lavi::engine::color', or null.
+    fn find_binding(name)
+      var found = find_binding_in(bindings, name)
+
+      found = find_binding_in(external_bindings, name) if null == found
+
+      return found
+    end
+
+    fn find_binding_in(list, name)
+      return list.find do (binding)
+        binding.cxx_name == name || binding.cxx_name.ends_with?("::${name}")
+      end
     end
 
     // The names of the parameters of a Lavi function, quoted for the C++ source. A parameter with a default value is
@@ -473,7 +581,11 @@ namespace CXX
           index += 1
         end
 
-        arguments.push("lavi::lang::api::cast<${parameter.type}>(interpreter, ${argument})")
+        if integer_types[parameter.type] == true || floating_types[parameter.type] == true
+          arguments.push("lavi_cxx_to_number<${parameter.type}>(interpreter, ${argument})")
+        else
+          arguments.push("lavi::lang::api::cast<${parameter.type}>(interpreter, ${argument})")
+        end
       end
 
       return arguments

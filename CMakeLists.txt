@@ -177,6 +177,15 @@ write_basic_package_version_file(
     COMPATIBILITY SameMajorVersion
 )
 
+# The directory the utilities, such as 'lavi cxx', are run from, see lavi::lang::config::src_dir
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(LAVI_UTILITY_DIR "${CMAKE_CURRENT_LIST_DIR}/utility")
+elseif(WIN32)
+    set(LAVI_UTILITY_DIR "C:/Program Files (x86)/lavi/src/lavi/utility")
+else()
+    set(LAVI_UTILITY_DIR "/usr/local/src/lavi/utility")
+endif()
+
 configure_file(
     ${CMAKE_SOURCE_DIR}/cmake/lavi-langConfig.cmake.in
     ${CMAKE_BINARY_DIR}/LaviConfig.cmake

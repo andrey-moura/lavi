@@ -36,11 +36,11 @@ namespace CXX
 
     // Counts the line breaks inside a token, such as in comments, preprocessor directives and raw strings.
     fn count_lines(content)
-      var position = content.find("\n", 0)
+      var position = content.find("\n", start: 0)
 
       loop while position != -1
         line += 1
-        position = content.find("\n", position + 1)
+        position = content.find("\n", start: position + 1)
       end
     end
 

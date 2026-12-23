@@ -22,8 +22,8 @@ fn header_name(header_path)
   return file_name.split('.')[0]
 end
 
-// Generates the source of a header and returns the bindings of its classes.
-fn generate_header(header_path)
+// Parses a header and returns its generator.
+fn parse_header(header_path)
   unless File.exists?(header_path)
     throw "Input file '${header_path}' not found."
   end
@@ -35,33 +35,42 @@ fn generate_header(header_path)
 
   // The generated source includes the header by its absolute path
   var absolute_header_path = Dir.current.path / header_path
-  var generator = CXX::Generator.new(parser.unit, absolute_header_path.to_string)
-  var output_path = output_directory / "${header_name(header_path)}.cpp"
 
-  generator.bindings.each do (binding)
+  return CXX::Generator.new(parser.unit, absolute_header_path.to_string)
+end
+
+// The headers are parsed first, so a header can use the classes of the others, such as returning them.
+var generators = []
+var bindings = []
+var i = 6
+
+loop while i < __args__.size
+  generators.push(parse_header(__args__[i]))
+
+  generators[generators.size - 1].bindings.each do (binding)
     debug "  class ${binding.name}"
 
     binding.methods.each do (method)
       debug "    ${method.lavi_name}"
     end
-  end
 
-  debug "Generating ${output_path}..."
-
-  File.create(output_path).write(generator.generate)
-
-  return generator.bindings
-end
-
-var bindings = []
-var i = 6
-
-loop while i < __args__.size
-  generate_header(__args__[i]).each do (binding)
     bindings.push(binding)
   end
 
   i += 1
+end
+
+var index = 0
+
+loop while index < generators.size
+  var output_path = output_directory / "${header_name(__args__[index + 6])}.cpp"
+
+  debug "Generating ${output_path}..."
+
+  generators[index].external_bindings = bindings
+  File.create(output_path).write(generators[index].generate)
+
+  index += 1
 end
 
 var bindings_path = output_directory / 'bindings.cpp'
