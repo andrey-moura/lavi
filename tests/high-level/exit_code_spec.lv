@@ -1,0 +1,27 @@
+#include 'std/tests'
+
+describe 'exit code' do
+  fn exit_code_of(name)
+    var executable = __args__[0]
+    var command = "\"${executable}\" tests/fixtures/exit_code/${name}.lv"
+
+    // cmd removes the first and the last quotes of the command
+    if System.windows?
+      command = "\"${command}\""
+    end
+
+    return system(command)
+  end
+
+  context 'when the last value of the script is an integer' do
+    it 'exits with the value' do
+      expect(exit_code_of('integer')).to eq 3
+    end
+  end
+
+  context 'when the last value of the script is not an integer' do
+    it 'exits with zero' do
+      expect(exit_code_of('string')).to eq 0
+    end
+  end
+end
