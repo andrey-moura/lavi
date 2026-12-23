@@ -124,17 +124,10 @@ void create_std_class()
         interpreter->stack.push_back(global_context);
         interpreter->update_current_context();
 
-        std::shared_ptr<lavi::lang::object> ret;
+        // The code is the key of the cache, so the same code is parsed once
+        const auto& ast = lavi::lang::api::load(interpreter, "eval: " + code, code);
 
-        try {
-            // The code is the key of the cache, so the same code is parsed once
-            const auto& ast = lavi::lang::api::load(interpreter, "eval: " + code, code);
-
-            ret = interpreter->execute(ast);
-        } catch(...) {
-            interpreter->pop_context();
-            throw;
-        }
+        auto ret = interpreter->execute(ast);
 
         interpreter->pop_context();
 

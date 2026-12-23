@@ -100,5 +100,26 @@ describe 'std functions' do
       expect(message).to eq('eval error')
       expect(local).to eq(1)
     end
+
+    it 'throws the exceptions of a function called by the code' do
+      class EvalThrower
+        static fn run
+          throw RuntimeError.new('function error')
+        end
+      end
+
+      var local = 1
+      var message = null
+
+      try
+        eval('EvalThrower.run')
+      catch(e)
+        message = e.message
+      end
+
+      expect(message).to eq('function error')
+      expect(local).to eq(1)
+      expect(eval('1 + 2')).to eq(3)
+    end
   end
 end
