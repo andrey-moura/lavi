@@ -28,10 +28,10 @@ When writing a bug fix in a patch, please make it with as few modifications as p
 ## Test your changes
 
 Every change in behavior must have specs. Write them in Lavi, inside the
-`tests/` folder:
+`spec/` folder:
 
-- `tests/high-level/` for language features, such as classes and loops.
-- `tests/std/` for the built-in classes, such as `String` and `File`.
+- `spec/high-level/` for language features, such as classes and loops.
+- `spec/std/` for the built-in classes, such as `String` and `File`.
 
 Make sure that the new specs fail without your change and pass with it.
 

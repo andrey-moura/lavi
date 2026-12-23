@@ -4,25 +4,25 @@ describe 'std functions' do
   describe '__file__' do
     it 'should evaluate to the current file path' do
       if System.windows?
-        expect(__file__).to ends_with('\tests\high-level\std_functions_spec.lv')
+        expect(__file__).to ends_with('\spec\high-level\std_functions_spec.lv')
       else
-        expect(__file__).to ends_with('/tests/high-level/std_functions_spec.lv')
+        expect(__file__).to ends_with('/spec/high-level/std_functions_spec.lv')
       end
     end
   end
   describe '__dir__' do
     it 'should evaluate to the current file directory' do
       if System.windows?
-        expect(__dir__).to ends_with('\tests\high-level')
+        expect(__dir__).to ends_with('\spec\high-level')
       else
-        expect(__dir__).to ends_with('/tests/high-level')
+        expect(__dir__).to ends_with('/spec/high-level')
       end
     end
   end
   describe 'require' do
     fn fixture(name)
       var path = Dir.current.path
-      path /= 'tests'
+      path /= 'spec'
       path /= 'fixtures'
       path /= "${name}.lv"
     end

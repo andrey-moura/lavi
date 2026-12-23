@@ -43,7 +43,7 @@ describe 'File' do
   end
   describe '.read' do
     it 'reads the content of a file' do
-      var content = File.read('tests/fixtures/1.txt')
+      var content = File.read('spec/fixtures/1.txt')
       expect(content).to eq('1')
     end
   end

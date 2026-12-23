@@ -3,7 +3,7 @@
 describe 'exit code' do
   fn exit_code_of(name)
     var executable = __args__[0]
-    var command = "\"${executable}\" tests/fixtures/exit_code/${name}.lv"
+    var command = "\"${executable}\" spec/fixtures/exit_code/${name}.lv"
 
     // cmd removes the first and the last quotes of the command
     if System.windows?

@@ -38,7 +38,7 @@ The result is:
 ```
 
 There is more examples in the `examples` folder.
-You can also take a look at the `tests` folder.
+You can also take a look at the `spec` folder.
 
 ## Building
 On Linux or Windows Developer Command Prompt

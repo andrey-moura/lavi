@@ -1,6 +1,6 @@
 #include 'std/lvspec'
 
-var spec_files = Dir.current.glob('tests/**/*_spec.lv')
+var spec_files = Dir.current.glob('spec/**/*_spec.lv')
 
 spec_files.each do (file)
   if __args__.size > 2
