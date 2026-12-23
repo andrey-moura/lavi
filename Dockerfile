@@ -23,5 +23,5 @@ ENTRYPOINT ["bash", "-c", "\
   cmake -DCMAKE_BUILD_TYPE=Release -B build . && \
   cmake --build build --config Release --parallel && \
   cmake --install build && \
-  lavi lvspec; \
+  lvspec; \
   exec bash"]

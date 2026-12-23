@@ -156,6 +156,26 @@ if(BUILD_LAVI_ANALYZER)
     # Install lavi-analyzer executable
     install(TARGETS lavi-analyzer DESTINATION bin)
 endif()
+
+# Utilities that are also available as commands
+set(LAVI_COMMANDS lvspec)
+
+if(WIN32)
+    set(LAVI_COMMAND_EXTENSION ".cmd")
+endif()
+
+foreach(LAVI_COMMAND ${LAVI_COMMANDS})
+    set(LAVI_COMMAND_FILE
+        "${CMAKE_BINARY_DIR}/${LAVI_COMMAND}${LAVI_COMMAND_EXTENSION}"
+    )
+    configure_file(
+        "${CMAKE_SOURCE_DIR}/cmake/command${LAVI_COMMAND_EXTENSION}.in"
+        "${LAVI_COMMAND_FILE}"
+        @ONLY
+    )
+    install(PROGRAMS "${LAVI_COMMAND_FILE}" DESTINATION bin)
+endforeach()
+
 # Install lavi-lang library
 install(TARGETS lavi-lang DESTINATION lib)
 # Install lavi-lang headers
