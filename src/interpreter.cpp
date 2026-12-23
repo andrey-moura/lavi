@@ -129,6 +129,50 @@ static void pop_context_from_node_object_if_any(lavi::lang::interpreter* interpr
     }
 }
 
+struct setter_of_assignment {
+    // Null when there is no setter
+    std::shared_ptr<lavi::lang::object> object;
+    std::string setter_name;
+};
+
+// In 'object.name = value', the object and 'name=' when the class of the object (or a base class) has an instance
+// function 'name='.
+static setter_of_assignment setter_object_of_assignment(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& node)
+{
+    setter_of_assignment result;
+
+    const lavi::lang::parser::ast_node* target_node = node.fn_object();
+
+    if(!target_node) {
+        return result;
+    }
+
+    const lavi::lang::parser::ast_node& target = target_node->childrens().front();
+
+    // Only 'object.name', not 'name' nor 'object.name(...)'
+    if(target.type() != lavi::lang::parser::ast_node_type::ast_node_declname || !target.fn_object()) {
+        return result;
+    }
+
+    auto object = interpreter->execute(target.fn_object()->childrens().front());
+
+    if(!object) {
+        return result;
+    }
+
+    std::string setter_name = std::string(target.token().content) + "=";
+
+    for(auto klass = object->klass; klass; klass = klass->base) {
+        if(klass->instance_functions.contains(setter_name)) {
+            result.object = std::move(object);
+            result.setter_name = std::move(setter_name);
+            break;
+        }
+    }
+
+    return result;
+}
+
 static void push_context_from_node(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& node)
 {
     const lavi::lang::parser::ast_node* object_node = node.child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_object);
@@ -373,6 +417,17 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
                 }
                 positional_params.push_back(value);
             }
+        }
+    }
+
+    // 'object.name = value' calls the setter 'name=' when the class of the object has one, such as the
+    // properties of the native classes. Otherwise, the object returned by 'object.name' is replaced below,
+    // which evaluates 'object' again.
+    if(function_name == "=") {
+        auto setter = setter_object_of_assignment(this, source_code);
+
+        if(setter.object) {
+            return lavi::lang::api::call(this, setter.setter_name, setter.object, std::move(positional_params));
         }
     }
 
