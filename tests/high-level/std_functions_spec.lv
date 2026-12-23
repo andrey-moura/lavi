@@ -37,4 +37,89 @@ describe 'std functions' do
       end
     end
   end
+  describe 'eval' do
+    it 'returns the value of the expression' do
+      expect(eval('1 + 2')).to eq(3)
+    end
+
+    it 'returns the value of the last expression' do
+      expect(eval("1\n2")).to eq(2)
+    end
+
+    it 'finds a class inside a namespace' do
+      namespace EvalNamespace
+        class EvalClass
+          var x = 7
+        end
+      end
+
+      var klass = eval('EvalNamespace::EvalClass')
+
+      expect(klass.new.x).to eq(7)
+    end
+
+    it 'keeps the variables in the global context' do
+      eval('var eval_counter = 1')
+      eval('eval_counter += 1')
+
+      expect(eval('eval_counter')).to eq(2)
+    end
+
+    it 'evaluates the same code again' do
+      eval('var eval_repeated = 1')
+      expect(eval('eval_repeated * 2')).to eq(2)
+
+      eval('eval_repeated = 5')
+      expect(eval('eval_repeated * 2')).to eq(10)
+    end
+
+    it 'does not access the local variables of the caller' do
+      var eval_local = 1
+      var exception = null
+
+      try
+        eval('eval_local')
+      catch(e)
+        exception = e
+      end
+
+      expect(exception.class).to eq(NoFunctionError)
+      expect(eval_local).to eq(1)
+    end
+
+    it 'throws the exceptions of the code to the caller' do
+      var local = 1
+      var message = null
+
+      try
+        eval("throw RuntimeError.new('eval error')")
+      catch(e)
+        message = e.message
+      end
+
+      expect(message).to eq('eval error')
+      expect(local).to eq(1)
+    end
+
+    it 'throws the exceptions of a function called by the code' do
+      class EvalThrower
+        static fn run
+          throw RuntimeError.new('function error')
+        end
+      end
+
+      var local = 1
+      var message = null
+
+      try
+        eval('EvalThrower.run')
+      catch(e)
+        message = e.message
+      end
+
+      expect(message).to eq('function error')
+      expect(local).to eq(1)
+      expect(eval('1 + 2')).to eq(3)
+    end
+  end
 end

@@ -114,6 +114,26 @@ void create_std_class()
         return ret;
     });
 
+    // Executes the code in the global context and returns the value of its last expression, such as the class for
+    // eval('Engine::Transform').
+    lavi::lang::std_class->functions["eval"] = std::make_shared<lavi::lang::function>("eval",std::initializer_list<std::string>{"code"}, [](lavi::lang::interpreter* interpreter) {
+        std::string code = interpreter->current_context->positional_params[0]->as<std::string>();
+
+        auto global_context = interpreter->global_context;
+
+        interpreter->stack.push_back(global_context);
+        interpreter->update_current_context();
+
+        // The code is the key of the cache, so the same code is parsed once
+        const auto& ast = lavi::lang::api::load(interpreter, "eval: " + code, code);
+
+        auto ret = interpreter->execute(ast);
+
+        interpreter->pop_context();
+
+        return ret;
+    });
+
     lavi::lang::std_class->functions["__file__"] = std::make_shared<lavi::lang::function>("__file__", [](lavi::lang::interpreter* interpreter) {
         auto current_context = interpreter->current_context;
         auto caller_node = current_context->caller_node;
