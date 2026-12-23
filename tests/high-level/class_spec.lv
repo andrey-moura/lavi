@@ -169,6 +169,59 @@ describe 'class' do
       expect(second.value).to eq(0)
     end
   end
+  context 'when using self' do
+    class ClassWithSelf
+      var x = 1
+
+      fn itself
+        self
+      end
+
+      fn change(x)
+        self.x = x
+      end
+
+      fn sum_in_block
+        var result = 0
+
+        [1, 2].each do (i)
+          result += self.x
+        end
+
+        result
+      end
+    end
+
+    it 'returns the object of the function' do
+      var object = ClassWithSelf.new
+      object.itself.x = 5
+
+      expect(object.x).to eq(5)
+    end
+
+    it 'accesses a variable with the same name of a parameter' do
+      var object = ClassWithSelf.new
+      object.change(5)
+
+      expect(object.x).to eq(5)
+    end
+
+    it 'is the object of the function inside a block' do
+      var object = ClassWithSelf.new
+      object.change(5)
+
+      expect(object.sum_in_block).to eq(10)
+    end
+
+    it 'is different for each instance' do
+      var first = ClassWithSelf.new
+      var second = ClassWithSelf.new
+      first.change(5)
+
+      expect(first.itself.x).to eq(5)
+      expect(second.itself.x).to eq(1)
+    end
+  end
   context 'when redefining a type' do
     it 'accumulates members across type reopenings' do
       class User
