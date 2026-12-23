@@ -890,34 +890,6 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_return(c
     return ret;
 }
 
-std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_for(const lavi::lang::parser::ast_node& source_code)
-{
-    auto* valuedecl = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_valuedecl);
-    if(!valuedecl) {
-        valuedecl = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname);
-    }
-
-    std::shared_ptr<lavi::lang::object> max_object = execute(*valuedecl);
-
-    if(!max_object || max_object->klass != lavi::lang::integer_class) {
-        throw std::runtime_error("Cannot iterate over a non-integer value");
-    }
-
-    int max = max_object->as<int>();
-    int current = 0;
-
-    while(current < max) {
-        execute_inline(*source_code.context());
-        current++;
-
-        if(finish_loop_iteration()) {
-            break;
-        }
-    }
-
-    return current_context->did_return ? current_context->return_value : nullptr;
-}
-
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_yield(const lavi::lang::parser::ast_node& source_code)
 {
     // Previous block
@@ -1152,7 +1124,6 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute(const lavi:
         set(lavi::lang::parser::ast_node_type::ast_node_conditional,          &lavi::lang::interpreter::execute_conditional);
         set(lavi::lang::parser::ast_node_type::ast_node_conditional_modifier, &lavi::lang::interpreter::execute_conditional);
         set(lavi::lang::parser::ast_node_type::ast_node_while,                &lavi::lang::interpreter::execute_while);
-        set(lavi::lang::parser::ast_node_type::ast_node_for,                  &lavi::lang::interpreter::execute_for);
         set(lavi::lang::parser::ast_node_type::ast_node_condition,            &lavi::lang::interpreter::execute_condition);
         set(lavi::lang::parser::ast_node_type::ast_node_break,                &lavi::lang::interpreter::execute_loop_control);
         set(lavi::lang::parser::ast_node_type::ast_node_next,                 &lavi::lang::interpreter::execute_loop_control);

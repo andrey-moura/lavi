@@ -1067,7 +1067,7 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_loop(lavi::lang::
         }
     }
 
-    throw std::runtime_error(next_token.error_message_at_current_position("Expected 'while', 'for', 'foreach' or 'times' after 'loop'"));
+    throw std::runtime_error(next_token.error_message_at_current_position("Expected 'while' or 'until' after 'loop'"));
 }
 
 lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_while(lavi::lang::lexer &lexer)
