@@ -1,0 +1,64 @@
+#include 'std/tests.lv'
+
+describe 'Math' do
+  // The results are not exact, such as 1.2246e-16 for Math.sin(Math.pi)
+  fn close?(actual, expected)
+    var difference = actual - expected
+
+    difference < 0.000001 && difference > -0.000001
+  end
+
+  describe '.pi' do
+    it 'returns the value of pi' do
+      expect(close?(Math.pi, 3.14159265)).to eq(true)
+    end
+  end
+
+  describe '.sin' do
+    it 'returns the sine of an angle in radians' do
+      expect(close?(Math.sin(0), 0.0)).to eq(true)
+      expect(close?(Math.sin(Math.pi / 2), 1.0)).to eq(true)
+      expect(close?(Math.sin(Math.pi), 0.0)).to eq(true)
+    end
+  end
+
+  describe '.cos' do
+    it 'returns the cosine of an angle in radians' do
+      expect(close?(Math.cos(0), 1.0)).to eq(true)
+      expect(close?(Math.cos(Math.pi / 2), 0.0)).to eq(true)
+      expect(close?(Math.cos(Math.pi), -1.0)).to eq(true)
+    end
+  end
+
+  describe '.floor' do
+    it 'rounds down' do
+      expect(Math.floor(1.7)).to eq(1.0)
+      expect(Math.floor(-1.2)).to eq(-2.0)
+      expect(Math.floor(3.0)).to eq(3.0)
+    end
+
+    it 'returns a Double' do
+      expect(Math.floor(1.7)).to be_a(Double)
+    end
+  end
+
+  context 'with the type of the parameter' do
+    it 'accepts Integer, Float and Double' do
+      expect(Math.floor(3)).to eq(3.0)
+      expect(Math.floor(1.5f)).to eq(1.0)
+      expect(Math.floor(1.5)).to eq(1.0)
+    end
+
+    it 'throws TypeError when it is not a number' do
+      var exception = null
+
+      try
+        Math.sin('a')
+      catch(e)
+        exception = e
+      end
+
+      expect(exception.class).to eq(TypeError)
+    end
+  end
+end

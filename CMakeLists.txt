@@ -74,6 +74,7 @@ add_library(lavi-lang
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/exception_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/random_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/high_resolution_time.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/classes/math_class.cpp
 
     ${CMAKE_CURRENT_LIST_DIR}/modules/andy-tests/src/andy-tests.cpp
     
