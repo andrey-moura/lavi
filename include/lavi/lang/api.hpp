@@ -54,7 +54,7 @@ namespace lavi
             /// @return Returns the value sent by the caller block.
             std::shared_ptr<lavi::lang::object> yield(lavi::lang::interpreter* interpreter, std::vector<std::shared_ptr<lavi::lang::object>> position_params = {}, std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params = {});
             /// @brief Cast the object to a C++ type.
-            /// @tparam T The C++ type to cast to. Supported types: bool (only true and false are accepted).
+            /// @tparam T The C++ type to cast to. Supported types: bool (only true and false are accepted) and std::string.
             /// @param interpreter The interpreter.
             /// @param object The object to cast.
             /// @return Returns the value of the object as T.
@@ -74,7 +74,7 @@ namespace lavi
                     throw lavi::lang::exception(
                         interpreter,
                         "Cannot cast object of class '" + std::string(object->klass->name) + "' to bool",
-                        lavi::lang::runtime_error_class
+                        lavi::lang::type_error_class
                     );
                 } else if constexpr(std::is_same_v<T, std::string>) {
                     if(object->klass == lavi::lang::string_class) {
