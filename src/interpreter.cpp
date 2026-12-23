@@ -981,6 +981,18 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_declname(co
 {
     std::string_view name = source_code.token().content;
 
+    // 'self' is the object of the function being executed. Blocks, such as the ones of each, see the object of
+    // the function where they are written.
+    if(name == "self" && !source_code.fn_object()) {
+        for(auto ctx = current_context; ctx != nullptr; ctx = ctx->lexical_parent) {
+            if(ctx->self) {
+                return ctx->self;
+            }
+        }
+
+        throw std::runtime_error("'self' can only be used in an instance function");
+    }
+
     push_context_from_node_object_if_any(this, source_code);
 
     auto try_find_in_context = [&](const std::shared_ptr<interpreter_context>& ctx) -> std::shared_ptr<lavi::lang::object> {
