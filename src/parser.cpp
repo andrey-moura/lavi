@@ -1053,7 +1053,6 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_loop(lavi::lang::
 
     static std::map<std::string_view, lavi::lang::parser::ast_node(lavi::lang::parser::*)(lavi::lang::lexer&)> loop_parsers = {
         { "while",   &lavi::lang::parser::parse_keyword_while   },
-        { "times",   &lavi::lang::parser::parse_keyword_for },
         { "until",   &lavi::lang::parser::parse_keyword_while   }
     };
 
@@ -1069,22 +1068,6 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_loop(lavi::lang::
     }
 
     throw std::runtime_error(next_token.error_message_at_current_position("Expected 'while', 'for', 'foreach' or 'times' after 'loop'"));
-}
-
-lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_for(lavi::lang::lexer &lexer)
-{
-    ast_node for_node(ast_node_type::ast_node_for);
-
-    const lavi::lang::lexer::token& times_token = lexer.next_token();
-    for_node.add_child(ast_node(std::move(times_token), ast_node_type::ast_node_decltype));
-
-    ast_node value_node = parse_identifier_or_literal(lexer);
-    for_node.add_child(std::move(value_node));
-
-    ast_node context_node = extract_context(lexer, *this);
-    for_node.add_child(std::move(context_node));
-    for_node.set_end_token(lexer.next_token()); // Consume the closing 'end'
-    return for_node;
 }
 
 lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_while(lavi::lang::lexer &lexer)
