@@ -1,4 +1,4 @@
-#include 'std/tests'
+#include 'std/lvspec'
 
 describe 'operators' do
   context 'when chaining operators with the same precedence' do

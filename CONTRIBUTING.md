@@ -41,13 +41,13 @@ the repository:
 ```sh
 cmake -DCMAKE_BUILD_TYPE=Debug -B build .
 cmake --build build --parallel
-./build/lavi tests
+./build/lavi lvspec
 ```
 
 To run a single file, pass its name:
 
 ```sh
-./build/lavi tests class_spec.lv
+./build/lavi lvspec class_spec.lv
 ```
 
 # Code guidelines

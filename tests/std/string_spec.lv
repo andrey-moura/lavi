@@ -1,4 +1,4 @@
-#include 'std/tests'
+#include 'std/lvspec'
 
 describe 'String' do
   describe 'split' do

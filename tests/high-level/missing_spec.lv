@@ -1,4 +1,4 @@
-#include 'std/tests'
+#include 'std/lvspec'
 
 describe 'missing' do
   context 'when function defined in the current scope' do

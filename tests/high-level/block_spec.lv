@@ -1,4 +1,4 @@
-#include 'std/tests.lv'
+#include 'std/lvspec.lv'
 
 fn yield_one_and_two
   yield 1

@@ -1,4 +1,4 @@
-#include 'std/tests.lv'
+#include 'std/lvspec.lv'
 
 var value_which_should_be_1 = 1
 
