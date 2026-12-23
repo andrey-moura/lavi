@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 import :yaml
 
 fn parse(what)

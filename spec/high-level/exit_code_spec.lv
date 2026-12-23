@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'exit code' do
   fn exit_code_of(name)
     var executable = __args__[0]

@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'preprocessor' do
   describe '#if' do
     #if __linux__

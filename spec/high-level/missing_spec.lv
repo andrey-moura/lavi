@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'missing' do
   context 'when function defined in the current scope' do
     it 'should invoke the function' do
