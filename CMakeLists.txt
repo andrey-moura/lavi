@@ -79,12 +79,12 @@ add_library(lavi-lang
     ${CMAKE_CURRENT_LIST_DIR}/modules/andy-tests/src/andy-tests.cpp
     
     ${LAVI_YAML_EXTENSION_SOURCES}
-    ${ANDY_NET_EXTENSION_SOURCES}
+    ${LAVI_NET_EXTENSION_SOURCES}
 
     $<TARGET_OBJECTS:andy-console>
 )
 
-target_link_libraries(lavi-lang PRIVATE ${ANDY_NET_LIBRARIES} ${LAVI_DRAWING_BACKEND_LIBRARIES})
+target_link_libraries(lavi-lang PRIVATE ${LAVI_NET_LIBRARIES} ${LAVI_DRAWING_BACKEND_LIBRARIES})
 
 add_executable(lavi
     ${CMAKE_CURRENT_LIST_DIR}/src/lavi.cpp
