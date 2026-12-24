@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'yield' do
   context 'with a block' do
     it 'yields to the block' do

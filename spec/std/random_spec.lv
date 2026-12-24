@@ -1,5 +1,3 @@
-#include 'std/lvspec.lv'
-
 describe 'Random' do
   describe '.integer' do
     it 'returns an integer' do

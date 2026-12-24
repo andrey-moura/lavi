@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 fn count_up_to(limit)
   var i = 0
   var result = []

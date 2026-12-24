@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'class' do
   context 'when creating instances' do
     it 'initializes instance variables with default values' do
@@ -404,6 +402,70 @@ describe 'class' do
         var instance = MyNamespaceWithBase::DerivedFromNamespace.new
         expect(instance.x).to eq(42)
       end
+    end
+  end
+  context 'when using Class.find' do
+    class ClassToFind
+      fn value
+        42
+      end
+    end
+
+    namespace ClassFindNamespace
+      class Inner
+      end
+    end
+
+    fn class_find_error
+      try
+        yield
+      catch(e)
+        return e
+      end
+
+      null
+    end
+
+    it 'returns the class with the given name' do
+      var found = Class.find('ClassToFind')
+
+      expect(found == ClassToFind).to eq(true)
+      expect(found.name).to eq('ClassToFind')
+      expect(found.new.value).to eq(42)
+    end
+
+    it 'finds a built-in class' do
+      expect(Class.find('String') == String).to eq(true)
+    end
+
+    it 'finds a class inside a namespace' do
+      var found = Class.find('ClassFindNamespace::Inner')
+
+      expect(found.name).to eq('ClassFindNamespace::Inner')
+    end
+
+    it 'throws an error when the class does not exist' do
+      var error = class_find_error do
+        Class.find('ClassWhichDoesNotExist')
+      end
+
+      expect(error.class).to eq(UndefinedClassError)
+    end
+
+    it 'throws an error when the name is not a string' do
+      var error = class_find_error do
+        Class.find(1)
+      end
+
+      expect(error.class).to eq(TypeError)
+    end
+
+    it 'throws an error when new is used instead' do
+      var error = class_find_error do
+        Class.new('ClassToFind')
+      end
+
+      expect(error.class).to eq(RuntimeError)
     end
   end
 end

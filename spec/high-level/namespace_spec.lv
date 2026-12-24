@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'namespace' do
   context 'when defining a namespace' do
     it 'groups definitions under the namespace path' do

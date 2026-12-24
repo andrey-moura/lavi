@@ -1,0 +1,26 @@
+// Called as 'lavi project run <project> [<spec file>...]'
+//
+// Runs the given spec files, or all of them when no file is given.
+var spec_files = Dir.current.glob('spec/**/*_spec.lv')
+
+spec_files.each do (file)
+  if __args__.size > 4
+    var i = 4
+
+    loop while i < __args__.size
+      if file.to_string.ends_with?(__args__[i])
+        require file
+        break
+      end
+
+      i += 1
+    end
+  else
+    require file
+  end
+end
+
+print_summary
+
+// The value of the last expression is the exit code
+failed_tests

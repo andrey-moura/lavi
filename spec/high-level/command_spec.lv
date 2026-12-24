@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'commands' do
   // The commands are in the same folder as the lavi executable
   fn exit_code_of_command(name, args)

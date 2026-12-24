@@ -437,6 +437,15 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
     push_context_from_node_object_if_any(this, source_code);
 
     if(function_name == "new") {
+        // Class.new
+        if(current_context->klass == lavi::lang::class_class) {
+            throw lavi::lang::exception(
+                this,
+                "Class.new is not supported",
+                lavi::lang::runtime_error_class
+            );
+        }
+
         auto ret = lavi::lang::api::new_object(
             this,
             current_context->klass,
@@ -1286,7 +1295,12 @@ void lavi::lang::interpreter::push_context(std::shared_ptr<lavi::lang::object> o
 
 void lavi::lang::interpreter::push_context_with_object(std::shared_ptr<lavi::lang::object> object)
 {
-    std::string_view class_name = object->klass ? object->klass->name : "null";
+    std::string_view class_name = "null";
+
+    if(object->klass) {
+        class_name = object->klass->name;
+    }
+
     auto new_context = std::make_shared<interpreter_context>();
 
     stack.push_back(new_context);

@@ -180,7 +180,6 @@ endforeach()
 install(TARGETS lavi-lang DESTINATION lib)
 # Install lavi-lang headers
 install(DIRECTORY include/lavi DESTINATION include)
-install(DIRECTORY std DESTINATION include/lavi)
 install(DIRECTORY utility DESTINATION src/lavi)
 
 install(EXPORT LaviTargets

@@ -68,7 +68,7 @@ fn run
 
   if project.load_paths.present?
     var folder = Dir.new((root_dir / project.load_paths).to_string)
-    folder.glob('*.lv').each do (file)
+    folder.glob('**/*.lv').each do (file)
       require file
     end
   end

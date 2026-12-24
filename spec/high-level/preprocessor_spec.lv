@@ -1,6 +1,11 @@
-#include 'std/lvspec'
+#include '../fixtures/include'
 
 describe 'preprocessor' do
+  describe '#include' do
+    it 'loads the definitions of the file' do
+      expect(included_function).to eq 'included'
+    end
+  end
   describe '#if' do
     #if __linux__
       context 'verifying __linux__' do

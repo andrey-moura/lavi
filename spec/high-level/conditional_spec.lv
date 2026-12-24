@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'conditional expressions' do
   describe 'if' do
     it 'executes the body when condition is true' do
