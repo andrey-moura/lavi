@@ -360,6 +360,7 @@ namespace CXX
       source += "#include <memory>\n"
       source += "#include <string>\n"
       source += "#include <type_traits>\n"
+      source += "#include <utility>\n"
       source += "\n"
       source += "#include \"${header_path}\"\n"
       source += generate_number_conversion
@@ -372,7 +373,7 @@ namespace CXX
     end
 
     // The function which converts the Lavi numbers to the C++ number types of the parameters. Integer parameters
-    // only accept Integer, floating point parameters also accept Float and Double.
+    // only accept an Integer which fits in them, floating point parameters also accept Float and Double.
     fn generate_number_conversion
       var source = "\n"
 
@@ -380,7 +381,15 @@ namespace CXX
       source += "static T lavi_cxx_to_number(lavi::lang::interpreter* interpreter, const std::shared_ptr<lavi::lang::object>& object)\n"
       source += "{\n"
       source += "  if (object->klass == lavi::lang::integer_class) {\n"
-      source += "    return static_cast<T>(object->as<int>());\n"
+      source += "    lavi::lang::int_t value = object->as<lavi::lang::int_t>();\n"
+      source += "\n"
+      source += "    if constexpr (std::is_integral_v<T>) {\n"
+      source += "      if (!std::in_range<T>(value)) {\n"
+      source += "        throw lavi::lang::exception(interpreter, \"The Integer \" + std::to_string(value) + \" is out of the range of the parameter\", lavi::lang::runtime_error_class);\n"
+      source += "      }\n"
+      source += "    }\n"
+      source += "\n"
+      source += "    return static_cast<T>(value);\n"
       source += "  }\n"
       source += "\n"
       source += "  if constexpr (std::is_floating_point_v<T>) {\n"
@@ -509,7 +518,7 @@ namespace CXX
       end
 
       return "${to_object}static_cast<bool>(${call}));\n" if return_type == 'bool'
-      return "${to_object}static_cast<int>(${call}));\n" if integer_types[return_type] == true
+      return "${to_object}static_cast<lavi::lang::int_t>(${call}));\n" if integer_types[return_type] == true
       return "${to_object}static_cast<double>(${call}));\n" if floating_types[return_type] == true
       return "${to_object}std::string(${call}));\n" if string_types[return_type] == true
 
