@@ -27,4 +27,47 @@ void create_class_class()
         return nullptr;
     });
 
+    // Class.create(name, extends: base) do ... end
+    // The class is only returned, it is not found by its name. So, it never replaces another class.
+    lavi::lang::class_class->functions["create"] = std::make_shared<lavi::lang::function>("create", std::initializer_list<std::string>{ "name" }, [](lavi::lang::interpreter* interpreter) {
+        auto& context = interpreter->current_context;
+        const auto& name = context->positional_params[0];
+
+        if(name->klass != lavi::lang::string_class) {
+            throw lavi::lang::exception(
+                interpreter,
+                "The name of a class must be a String, but it is a " + name->klass->name,
+                lavi::lang::type_error_class
+            );
+        }
+
+        std::shared_ptr<lavi::lang::klass> base;
+        auto base_it = context->named_params.find("extends");
+
+        if(base_it != context->named_params.end()) {
+            if(!base_it->second || base_it->second->klass != lavi::lang::class_class) {
+                throw lavi::lang::exception(
+                    interpreter,
+                    "The base of a class must be a Class",
+                    lavi::lang::type_error_class
+                );
+            }
+
+            base = base_it->second->as<std::shared_ptr<lavi::lang::klass>>();
+        }
+
+        auto klass = lavi::lang::klass::create(name->as<std::string>());
+        klass->is_defined = true;
+
+        if(base) {
+            klass->base = base;
+            base->deriveds.push_back(klass);
+        }
+
+        if(context->given_block) {
+            interpreter->define_class_body(klass, *context->given_block->block());
+        }
+
+        return lavi::lang::api::to_object(interpreter, klass);
+    });
 }

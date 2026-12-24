@@ -64,6 +64,11 @@ namespace lavi
             std::shared_ptr<lavi::lang::object> execute_throw(const lavi::lang::parser::ast_node& source_code);
 
             std::shared_ptr<lavi::lang::klass> find_class(const std::string_view& name);
+            /// @brief Add the declarations of a class body (functions, variables, enums and classes) to the class.
+            /// @param klass The class.
+            /// @param body The context node with the declarations.
+            /// @param is_namespace True to make all the functions static.
+            void define_class_body(const std::shared_ptr<lavi::lang::klass>& klass, const lavi::lang::parser::ast_node& body, bool is_namespace = false);
 
             const std::shared_ptr<lavi::lang::object> node_to_object(const lavi::lang::parser::ast_node& node, std::shared_ptr<lavi::lang::klass> klass = nullptr, std::shared_ptr<lavi::lang::object> object = nullptr);
 

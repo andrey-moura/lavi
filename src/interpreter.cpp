@@ -245,14 +245,21 @@ static std::shared_ptr<lavi::lang::klass> do_execute_classdecl(lavi::lang::inter
         base_class->deriveds.push_back(klass);
     }
 
-    interpreter->push_context_with_object(lavi::lang::api::to_object(interpreter, klass));
+    interpreter->define_class_body(klass, *source_code.context(), source_code.decl_type() == "namespace");
 
-    for(const auto& class_child : source_code.context()->childrens()) {
+    return klass;
+}
+
+void lavi::lang::interpreter::define_class_body(const std::shared_ptr<lavi::lang::klass>& klass, const lavi::lang::parser::ast_node& body, bool is_namespace)
+{
+    push_context_with_object(lavi::lang::api::to_object(this, klass));
+
+    for(const auto& class_child : body.childrens()) {
         switch (class_child.type())
         {
         case lavi::lang::parser::ast_node_type::ast_node_fn_decl: {
             auto method = execute_method_definition(class_child);
-            if(method->storage_type == lavi::lang::function_storage_type::class_function || source_code.decl_type() == "namespace") {
+            if(method->storage_type == lavi::lang::function_storage_type::class_function || is_namespace) {
                 klass->functions[method->name] = method;
             } else {
                 klass->instance_functions[method->name] = method;
@@ -272,8 +279,8 @@ static std::shared_ptr<lavi::lang::klass> do_execute_classdecl(lavi::lang::inter
         }
         break;
         case lavi::lang::parser::ast_node_type::ast_node_classdecl: {
-            auto child_cls = do_execute_classdecl(interpreter, class_child);
-            interpreter->load(child_cls);
+            auto child_cls = do_execute_classdecl(this, class_child);
+            load(child_cls);
         }
         break;
         case lavi::lang::parser::ast_node_type::ast_node_enum: {
@@ -311,9 +318,7 @@ static std::shared_ptr<lavi::lang::klass> do_execute_classdecl(lavi::lang::inter
         }
     }
 
-    interpreter->pop_context();
-
-    return klass;
+    pop_context();
 }
 
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_unit(const lavi::lang::parser::ast_node& source_code)
