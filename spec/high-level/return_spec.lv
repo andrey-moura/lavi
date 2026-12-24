@@ -1,5 +1,3 @@
-#include 'std/lvspec.lv'
-
 var value_which_should_be_1 = 1
 
 fn function_which_returns_1

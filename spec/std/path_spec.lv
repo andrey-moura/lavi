@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'Path' do
   describe 'operator==' do
     context 'when two paths are equal' do

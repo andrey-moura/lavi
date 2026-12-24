@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'std functions' do
   describe '__file__' do
     it 'should evaluate to the current file path' do

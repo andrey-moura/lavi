@@ -1,20 +1,16 @@
-#include 'std/lvspec'
+// Runs the lvspec project with all the arguments: lavi lvspec [<spec file>...]
+var command = "\"${__args__[0]}\" project run \"${__dir__}/lvspec\""
+var i = 2
 
-var spec_files = Dir.current.glob('spec/**/*_spec.lv')
-
-spec_files.each do (file)
-  if __args__.size > 2
-    __args__.each do(arg)
-      if file.to_string.ends_with?(arg)
-        require file
-        break
-      end
-    end
-  else
-    require file
-  end
+loop while i < __args__.size
+  command += " \"${__args__[i]}\""
+  i += 1
 end
 
-print_summary
+// cmd removes the first and the last quotes of the command
+if System.windows?
+  command = "\"${command}\""
+end
 
-failed_tests
+// The value of the last expression is the exit code
+system(command)

@@ -1,5 +1,3 @@
-#include 'std/lvspec.lv'
-
 describe 'String Interpolation' do
   it 'interpolates variables correctly' do
     var name = "World"

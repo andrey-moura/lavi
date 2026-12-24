@@ -1,5 +1,3 @@
-#include 'std/lvspec.lv'
-
 describe 'enums' do
   context 'declaration' do
     context 'inside a type' do

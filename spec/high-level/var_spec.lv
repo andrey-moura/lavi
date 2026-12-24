@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'var' do
   context 'when declaring a variable with an initial value' do
     it 'stores the value and allows reading it later' do

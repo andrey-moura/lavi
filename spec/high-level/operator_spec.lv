@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'operators' do
   context 'when chaining operators with the same precedence' do
     it 'evaluates subtraction from left to right' do

@@ -1,5 +1,3 @@
-#include 'std/lvspec.lv'
-
 // Files created by the specs are kept in the temporary directory
 fn spec_file_path
   Dir.temp.path / "lavi_spec_${Random.integer}.txt"

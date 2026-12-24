@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 describe 'array' do
   describe '#empty?' do
     context 'when the array is empty' do

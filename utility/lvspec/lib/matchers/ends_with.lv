@@ -1,0 +1,19 @@
+class EndsWith extends Matcher
+  var expected = null
+
+  fn init(value)
+    expected = value
+  end
+
+  fn matches?(actual)
+    actual.ends_with?(expected)
+  end
+
+  fn failure_message(actual)
+    "Expected ${actual} to end with ${expected}"
+  end
+end
+
+fn ends_with(value)
+  EndsWith.new(value)
+end
