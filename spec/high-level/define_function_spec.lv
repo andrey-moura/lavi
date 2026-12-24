@@ -1,5 +1,3 @@
-#include 'std/lvspec'
-
 class DefineFunctionMacros
   var x = 42
 
