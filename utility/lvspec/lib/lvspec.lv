@@ -1,0 +1,116 @@
+// Base of the classes created by describe and context
+class ExampleGroup
+    // The names and the values of the let functions already called by the example
+    var let_names = []
+    var let_values = []
+end
+
+var describe_stack = []
+// The class of each describe and context being executed
+var group_stack = []
+group_stack.push(ExampleGroup)
+var current_describe_level = 0
+var errors = []
+var total_tests = 0
+var failed_tests = 0
+var pending_tests = 0
+var passed_tests = 0
+
+fn indent(str)
+    var ident_level = "  " * current_describe_level
+    ident_level + str
+end
+
+fn success(str)
+    "\x1b[32m${str}\x1b[0m"
+end
+
+fn error(str)
+    "\x1b[31m${str}\x1b[0m"
+end
+
+fn warning(str)
+    "\x1b[33m${str}\x1b[0m"
+end
+
+fn current_group
+    group_stack[group_stack.size - 1]
+end
+
+// Creates a class for the group. It extends the class of the outer group.
+fn describe(what)
+    out indent "${what}"
+    current_describe_level += 1
+    describe_stack.push(what)
+    group_stack.push(Class.new("${what}", extends: current_group))
+    yield
+    group_stack.pop
+    current_describe_level -= 1
+    describe_stack.pop
+end
+
+alias context describe
+
+// Defines a function which returns the value of the block. The block runs on the first call of each example.
+fn let(name)
+    current_group.define_function(name) do
+        var i = 0
+
+        loop while i < let_names.size
+            return let_values[i] if let_names[i] == name
+            i += 1
+        end
+
+        // Runs the block given to let
+        let_values.push(self.instance_eval)
+        let_names.push(name)
+
+        // push stores a copy, so return the stored value
+        let_values[let_values.size - 1]
+    end
+end
+
+// Runs the block on a new instance of the class of the group
+fn it(what)
+    var error_msg = null
+    try
+        var example = current_group.new
+        example.instance_eval
+    catch(ExpectationNotMetError e)
+        error_msg = e.message
+        errors.push("${describe_stack.join(' ')} ${what}\n${error_msg}")
+    catch(e)
+        error_msg = "${e.class}: ${e.message}"
+        errors.push("${describe_stack.join(' ')} ${what}\n${error_msg}")
+    end
+    total_tests += 1
+    if error_msg.present?
+        out error indent "${what}"
+        failed_tests += 1
+    else
+        out success indent "${what}"
+        passed_tests += 1
+    end
+end
+
+fn pending(what)
+    out indent warning "${what} (pending)"
+    total_tests += 1
+    pending_tests += 1
+end
+
+fn print_summary()
+    out "\nTest Summary:"
+
+    var summary = "\n${total_tests} total, ${passed_tests} passed, ${pending_tests} pending, ${failed_tests} failed"
+
+    if failed_tests.positive?
+        out ''
+        out error errors.join("\n\n")
+        out error summary
+    else if pending_tests.positive?
+        out warning summary
+    else
+        out success summary
+    end
+end

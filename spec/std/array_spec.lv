@@ -1,0 +1,70 @@
+describe 'array' do
+  let(:arr) do
+    [1, 2, 3]
+  end
+
+  describe '#empty?' do
+    context 'when the array is empty' do
+      let(:arr) do
+        Array.new
+      end
+
+      it 'returns true' do
+        expect(arr.empty?).to eq(true)
+      end
+    end
+    context 'when the array is not empty' do
+      it 'returns false' do
+        expect(arr.empty?).to eq(false)
+      end
+    end
+  end
+  describe '#present?' do
+    context 'when the array is empty' do
+      let(:arr) do
+        Array.new
+      end
+
+      it 'returns false' do
+        expect(arr.present?).to eq(false)
+      end
+    end
+    context 'when the array is not empty' do
+      it 'returns true' do
+        expect(arr.present?).to eq(true)
+      end
+    end
+  end
+  describe '#include?' do
+    context 'when the array includes the element' do
+      it 'returns true' do
+        expect(arr.include?(2)).to eq(true)
+      end
+    end
+    context 'when the array does not include the element' do
+      it 'returns false' do
+        expect(arr.include?(4)).to eq(false)
+      end
+    end
+  end
+  describe 'map!' do
+    it 'modifies the array in place' do
+      arr.map! do(x)
+        x * 2
+      end
+
+      expect(arr).to eq([2, 4, 6])
+    end
+  end
+  describe '#sort' do
+    let(:arr) do
+      [3, 1, 2]
+    end
+
+    it 'sorts the array in ascending order' do
+      var sorted_arr = arr.sort
+
+      expect(sorted_arr).to eq([1, 2, 3])
+    end
+  end
+end

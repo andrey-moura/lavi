@@ -1,0 +1,9 @@
+// The result of the block given to expect.
+class BlockResult
+  // The error thrown by the block, or null.
+  var thrown = null
+
+  fn init(error)
+    thrown = error
+  end
+end

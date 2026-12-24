@@ -1,0 +1,141 @@
+describe 'Integer' do
+  let(:max) do
+    9223372036854775807
+  end
+  let(:min) do
+    -9223372036854775808
+  end
+
+  describe 'numbers which need 64 bits' do
+    it 'can be written as literals' do
+      var value = 5000000000
+
+      expect(value.to_string).to eq('5000000000')
+      expect(max.to_string).to eq('9223372036854775807')
+      expect(min.to_string).to eq('-9223372036854775808')
+    end
+
+    it 'can be interpolated' do
+      expect("${5000000000}").to eq('5000000000')
+    end
+
+    it 'can be calculated' do
+      expect(2147483647 + 1).to eq(2147483648)
+      expect(-2147483648 - 1).to eq(-2147483649)
+      expect(100000 * 100000).to eq(10000000000)
+      expect(10000000000 / 100000).to eq(100000)
+      expect(10000000001 % 100000).to eq(1)
+    end
+
+    it 'can be calculated with variables' do
+      var a = 100000
+      var b = 100000
+      var product = a * b
+
+      expect(product).to eq(10000000000)
+      expect(product / b).to eq(a)
+      expect(product - a).to eq(9999900000)
+    end
+
+    it 'can be compared' do
+      expect(5000000000 > 1).to eq(true)
+      expect(5000000000 == 705032704).to eq(false)
+    end
+
+    it 'can be hash keys' do
+      var hash = { 'big': 5000000000 }
+      expect(hash['big']).to eq(5000000000)
+    end
+
+    it 'can be converted from strings' do
+      expect('5000000000'.to_integer).to eq(5000000000)
+    end
+  end
+
+  describe 'overflow' do
+    it 'throws in additions' do
+      var one = 1
+
+      expect do
+        max + 1
+      end.to raise_error(RuntimeError, 'Integer overflow')
+      expect do
+        max + one
+      end.to raise_error(RuntimeError, 'Integer overflow')
+      expect do
+        min + -1
+      end.to raise_error(RuntimeError, 'Integer overflow')
+    end
+
+    it 'throws in subtractions' do
+      var one = 1
+
+      expect do
+        min - 1
+      end.to raise_error(RuntimeError, 'Integer overflow')
+      expect do
+        min - one
+      end.to raise_error(RuntimeError, 'Integer overflow')
+      expect do
+        max - -1
+      end.to raise_error(RuntimeError, 'Integer overflow')
+    end
+
+    it 'throws in multiplications' do
+      expect do
+        max * 2
+      end.to raise_error(RuntimeError, 'Integer overflow')
+      expect do
+        max * -2
+      end.to raise_error(RuntimeError, 'Integer overflow')
+      expect do
+        min * 2
+      end.to raise_error(RuntimeError, 'Integer overflow')
+      expect do
+        min * -1
+      end.to raise_error(RuntimeError, 'Integer overflow')
+    end
+
+    it 'throws in divisions' do
+      expect do
+        min / -1
+      end.to raise_error(RuntimeError, 'Integer overflow')
+    end
+
+    it 'throws in assignments and keeps the value' do
+      var value = 9223372036854775807
+
+      expect do
+        value += 1
+      end.to raise_error(RuntimeError, 'Integer overflow')
+      expect do
+        value++
+      end.to raise_error(RuntimeError, 'Integer overflow')
+      expect(value).to eq(max)
+    end
+
+    it 'throws when the result with a Double does not fit' do
+      expect do
+        max * 2.0
+      end.to raise_error(RuntimeError, 'Integer overflow')
+    end
+
+    it 'throws when a string does not fit' do
+      expect do
+        '9223372036854775808'.to_integer
+      end.to raise_error(
+        RuntimeError,
+        "'9223372036854775808' is out of the range of Integer"
+      )
+    end
+
+    it 'does not throw at the limits' do
+      expect(max - 1 + 1).to eq(max)
+      expect(min + 1 - 1).to eq(min)
+      expect(max * -1 - 1).to eq(min)
+      expect(min * 1).to eq(min)
+      expect(0 * min).to eq(0)
+      expect(min % -1).to eq(0)
+    end
+  end
+end

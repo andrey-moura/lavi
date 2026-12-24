@@ -64,7 +64,7 @@ void create_std_class()
 #ifdef __linux__
         code = WEXITSTATUS(code);
 #endif
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, code);
+        return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, static_cast<lavi::lang::int_t>(code));
     });
 
     lavi::lang::std_class->functions["import"] = std::make_shared<lavi::lang::function>("import",std::initializer_list<std::string>{"module"}, [](lavi::lang::interpreter* interpreter) {
@@ -180,6 +180,13 @@ void create_std_class()
             return lavi::lang::api::to_object(interpreter, path.parent_path().string());
         }
         return lavi::lang::api::to_object(interpreter, ".");
+    });
+
+    // Tells if yield has a block to run in the function which calls it.
+    lavi::lang::std_class->functions["block_given?"] = std::make_shared<lavi::lang::function>("block_given?", [](lavi::lang::interpreter* interpreter) {
+        auto& caller = interpreter->current_context->given_block_lexical_context;
+
+        return lavi::lang::api::to_object(interpreter, caller && (caller->given_block || caller->given_native_block));
     });
 
     lavi::lang::std_class->functions["__args__"] = std::make_shared<lavi::lang::function>("__args__", [](lavi::lang::interpreter* interpreter) {

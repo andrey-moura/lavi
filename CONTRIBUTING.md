@@ -28,10 +28,15 @@ When writing a bug fix in a patch, please make it with as few modifications as p
 ## Test your changes
 
 Every change in behavior must have specs. Write them in Lavi, inside the
-`tests/` folder:
+`spec/` folder:
 
-- `tests/high-level/` for language features, such as classes and loops.
-- `tests/std/` for the built-in classes, such as `String` and `File`.
+- `spec/high-level/` for language features, such as classes and loops.
+- `spec/std/` for the built-in classes, such as `String` and `File`.
+
+To test C++ code which can't be tested from Lavi, such as the lexer, write
+the specs in C++, inside `spec/cpp/`. CMake builds one executable for each
+file, and `lvspec` runs them before the Lavi specs.
+It builds them first when something changed.
 
 Make sure that the new specs fail without your change and pass with it.
 
@@ -41,13 +46,13 @@ the repository:
 ```sh
 cmake -DCMAKE_BUILD_TYPE=Debug -B build .
 cmake --build build --parallel
-./build/lavi tests
+./build/lvspec
 ```
 
 To run a single file, pass its name:
 
 ```sh
-./build/lavi tests class_spec.lv
+./build/lvspec class_spec.lv
 ```
 
 # Code guidelines

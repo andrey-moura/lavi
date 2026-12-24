@@ -1,0 +1,3 @@
+fn included_function
+  'included'
+end

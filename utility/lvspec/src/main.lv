@@ -1,0 +1,128 @@
+// Called as 'lavi project run <project> [<spec file>...]'
+//
+// Runs the given spec files, or all of them when no file is given.
+//
+// The specs written in C++ are run by their executables, built by CMake in the
+// build folder with the name of the file, such as build/lexer_spec.
+fn spec_selected?(file)
+  return true if __args__.size <= 4
+
+  var i = 4
+
+  loop while i < __args__.size
+    return true if file.to_string.ends_with?(__args__[i])
+    i += 1
+  end
+
+  false
+end
+
+fn cpp_spec_executable(file)
+  var separator = '/'
+  var extension = ''
+
+  if System.windows?
+    separator = "\\"
+    extension = '.exe'
+  end
+
+  var parts = file.to_string.split(separator)
+  var name = parts[parts.size - 1].split('.')
+
+  Dir.current.path / 'build' / "${name[0]}${extension}"
+end
+
+// Builds the C++ specs which changed, and returns the error or null.
+//
+// CMake checks the dates of the specs and of all the code which they use.
+fn build_cpp_specs
+  var build_dir = Dir.current.path / 'build'
+  var cache = build_dir / 'CMakeCache.txt'
+  var log = build_dir / 'cpp_specs.log'
+
+  return 'Configure the project with CMake first' unless cache.exists?
+
+  out 'Building the C++ specs'
+
+  var command = "cmake --build \"${build_dir}\" --target cpp_specs --parallel"
+
+  return null if system("${command} > \"${log}\" 2>&1") == 0
+
+  "Could not build the C++ specs\n${File.read(log)}"
+end
+
+// Runs a C++ spec and adds its results to the summary.
+fn run_cpp_spec(file)
+  var executable = cpp_spec_executable(file)
+  var result_path = Dir.current.path / 'build' / 'cpp_spec_result.txt'
+
+  // Removes the result of the previous spec
+  File.create(result_path)
+
+  var command = "\"${executable}\" --lvspec \"${result_path}\""
+
+  // cmd removes the first and the last quotes
+  command = "\"${command}\"" if System.windows?
+
+  var code = system(command)
+  var result = File.read(result_path)
+
+  if result.empty?
+    total_tests += 1
+    failed_tests += 1
+    errors.push("${file}\nIt stopped before the end, with code ${code}")
+    return null
+  end
+
+  var lines = result.split("\n")
+
+  total_tests += lines[0].to_integer
+  passed_tests += lines[1].to_integer
+  pending_tests += lines[2].to_integer
+  failed_tests += lines[3].to_integer
+
+  if lines[3].to_integer > 0
+    // The errors come after the 4 numbers
+    var numbers = "${lines[0]}\n${lines[1]}\n${lines[2]}\n${lines[3]}\n"
+    errors.push(result.slice(numbers.size, result.size))
+  end
+end
+
+var cpp_specs = []
+
+Dir.current.glob('spec/**/*_spec.cpp').each do (file)
+  if spec_selected?(file)
+    cpp_specs.push(file)
+  end
+end
+
+var build_error = null
+
+if cpp_specs.size > 0
+  build_error = build_cpp_specs
+end
+
+var exit_code = 1
+
+if build_error == null
+  cpp_specs.each do (file)
+    run_cpp_spec(file)
+  end
+
+  Dir.current.glob('spec/**/*_spec.lv').each do (file)
+    if spec_selected?(file)
+      require file
+    end
+  end
+
+  print_summary
+  exit_code = failed_tests
+else
+  // No spec is run, because the code under test could not be built
+  out "\nAn error occurred outside of the examples:\n"
+  out error build_error
+  out error "\n0 total, 1 error occurred outside of the examples"
+end
+
+// The value of the last expression is the exit code
+exit_code

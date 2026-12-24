@@ -1,0 +1,19 @@
+describe 'project' do
+  fn exit_code_of_project(path)
+    var executable = __args__[0]
+    var command = "\"${executable}\" project run ${path}"
+
+    // cmd removes the first and the last quotes of the command
+    if System.windows?
+      command = "\"${command}\""
+    end
+
+    return system(command)
+  end
+
+  describe 'run' do
+    it 'loads the files in the load path and in its subfolders' do
+      expect(exit_code_of_project('spec/fixtures/project_with_lib_subfolder')).to eq 7
+    end
+  end
+end

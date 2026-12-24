@@ -1,14 +1,86 @@
 #pragma once
+#include "lavi/lang/int.hpp"
+#include <limits>
+#include <type_traits>
+
 #include <lavi/lang/class.hpp>
 #include <lavi/lang/function.hpp>
 #include <lavi/lang/object.hpp>
 #include "lavi/lang/api.hpp"
+#include "lavi/lang/exception.hpp"
+
+namespace lavi
+{
+    namespace lang
+    {
+        [[noreturn]] inline void throw_integer_overflow(lavi::lang::interpreter* interpreter)
+        {
+            throw lavi::lang::exception(interpreter, "Integer overflow", lavi::lang::runtime_error_class);
+        }
+
+        /// @brief Calculates 'left op right' as T, the type of the left operand.
+        /// @tparam op The operator: '+', '-', '*' or '/'.
+        /// @throws lavi::lang::exception A RuntimeError when T is an Integer and the result does not fit in it.
+        template<char op, typename T, typename U>
+        T calculate(lavi::lang::interpreter* interpreter, T left, U right)
+        {
+            if constexpr(std::is_integral_v<T> && std::is_integral_v<U>) {
+                constexpr T min = std::numeric_limits<T>::min();
+                constexpr T max = std::numeric_limits<T>::max();
+
+                // Checked before calculating, because a signed overflow is undefined behavior
+                bool overflow = false;
+
+                if constexpr(op == '+') {
+                    overflow = right > 0 ? left > max - right : left < min - right;
+                } else if constexpr(op == '-') {
+                    overflow = right > 0 ? left < min + right : left > max + right;
+                } else if constexpr(op == '*') {
+                    if(left > 0) {
+                        overflow = right > 0 ? left > max / right : right < min / left;
+                    } else if(left < 0) {
+                        overflow = right > 0 ? left < min / right : right < max / left;
+                    }
+                } else {
+                    overflow = left == min && right == -1;
+                }
+
+                if(overflow) {
+                    throw_integer_overflow(interpreter);
+                }
+            }
+
+            auto result = [&]() {
+                if constexpr(op == '+') {
+                    return left + right;
+                } else if constexpr(op == '-') {
+                    return left - right;
+                } else if constexpr(op == '*') {
+                    return left * right;
+                } else {
+                    return left / right;
+                }
+            }();
+
+            if constexpr(std::is_integral_v<T> && std::is_floating_point_v<U>) {
+                // The first value which does not fit. The comparison is also false for NaN.
+                constexpr double limit = -static_cast<double>(std::numeric_limits<T>::min());
+
+                if(!(result >= -limit && result < limit)) {
+                    throw_integer_overflow(interpreter);
+                }
+            }
+
+            return static_cast<T>(result);
+        }
+    }
+}
 
 
 #define UNARY_OPERATOR_INLINE(op, T) \
     [](lavi::lang::interpreter* interpreter, std::shared_ptr<lavi::lang::object>& object, const lavi::lang::parser::ast_node& source_code) { \
         T& value = object->as<T>(); \
-        value op; \
+        value = lavi::lang::calculate<#op[0]>(interpreter, value, static_cast<T>(1)); \
         return object; \
     }
 
@@ -25,13 +97,13 @@
         } \
         switch(param.token().kind) { \
         case lavi::lang::lexer::token_kind::token_integer: \
-            value op param.token().integer_literal; \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, param.token().integer_literal); \
             break; \
         case lavi::lang::lexer::token_kind::token_float: \
-            value op param.token().float_literal; \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, param.token().float_literal); \
             break; \
         case lavi::lang::lexer::token_kind::token_double: \
-            value op param.token().double_literal; \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, param.token().double_literal); \
             break; \
         default: \
             throw std::runtime_error(std::string(object->klass->name) + "::operator " #op " requires a numeric literal"); \
@@ -78,13 +150,13 @@
         } \
         switch(param.token().kind) { \
         case lavi::lang::lexer::token_kind::token_integer: \
-            value = value op param.token().integer_literal; \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, param.token().integer_literal); \
             break; \
         case lavi::lang::lexer::token_kind::token_float: \
-            value = value op param.token().float_literal; \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, param.token().float_literal); \
             break; \
         case lavi::lang::lexer::token_kind::token_double: \
-            value = value op param.token().double_literal; \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, param.token().double_literal); \
             break; \
         default: \
             throw std::runtime_error(std::string(object->klass->name) + "::operator " #op " requires a numeric literal"); \
@@ -95,7 +167,7 @@
 #define UNARY_OPERATOR(op, T) \
     lavi::lang::function(#op, [](lavi::lang::interpreter* interpreter) { \
         T& value = interpreter->current_context->self->as<T>(); \
-        value op; \
+        value = lavi::lang::calculate<#op[0]>(interpreter, value, static_cast<T>(1)); \
         return interpreter->current_context->self->shared_from_this(); \
     })
 
@@ -105,11 +177,11 @@
         T& value = interpreter->current_context->self->as<T>(); \
         auto& param = params[0]; \
         if (params[0]->klass == lavi::lang::integer_class) { \
-            value op params[0]->as<int>(); \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, params[0]->as<lavi::lang::int_t>()); \
         } else if (params[0]->klass == lavi::lang::float_class) { \
-            value op params[0]->as<float>(); \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, params[0]->as<float>()); \
         } else if (params[0]->klass == lavi::lang::double_class) { \
-            value op params[0]->as<double>(); \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, params[0]->as<double>()); \
         } else { \
             throw std::runtime_error("undefined operator " #op " (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")"); \
         } \
@@ -123,7 +195,7 @@
         T& value = interpreter->current_context->self->as<T>(); \
         bool comparison_result = false; \
         if (params[0]->klass == lavi::lang::integer_class) { \
-            comparison_result = value op params[0]->as<int>(); \
+            comparison_result = value op params[0]->as<lavi::lang::int_t>(); \
         } else if (params[0]->klass == lavi::lang::float_class) { \
             comparison_result = value op params[0]->as<float>(); \
         } else if (params[0]->klass == lavi::lang::double_class) { \
@@ -141,11 +213,11 @@
         const auto& params = interpreter->current_context->positional_params; \
         T value = interpreter->current_context->self->as<T>(); \
         if (other->klass == lavi::lang::integer_class) { \
-            value = value op other->as<int>(); \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, other->as<lavi::lang::int_t>()); \
         } else if (other->klass == lavi::lang::float_class) { \
-            value = value op other->as<float>(); \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, other->as<float>()); \
         } else if (other->klass == lavi::lang::double_class) { \
-            value = value op other->as<double>(); \
+            value = lavi::lang::calculate<#op[0]>(interpreter, value, other->as<double>()); \
         } else { \
             throw std::runtime_error("undefined operator " #op " (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")"); \
         } \
@@ -195,15 +267,17 @@ namespace lavi
                 { "*",  BINARY_ARITHMETIC_OPERATOR(*, T)  },
                 { "/",  BINARY_ARITHMETIC_OPERATOR(/, T)  },
             };
-            if constexpr (std::is_same_v<T, int>) {
+            if constexpr (std::is_same_v<T, lavi::lang::int_t>) {
                 klass->instance_functions["%"] = std::make_shared<lavi::lang::function>("%", std::initializer_list<std::string>{ "other" }, [](lavi::lang::interpreter* interpreter) {
                     auto object = interpreter->current_context->self->shared_from_this();
                     auto other = interpreter->current_context->positional_params[0];
                     if(other->klass != lavi::lang::integer_class) {
                         throw std::runtime_error("undefined operator % (" + std::string(object->klass->name) + ", " + std::string(other->klass->name) + ")");
                     }
-                    int value = object->as<int>();
-                    value %= other->as<int>();
+                    lavi::lang::int_t value = object->as<lavi::lang::int_t>();
+                    lavi::lang::int_t divisor = other->as<lavi::lang::int_t>();
+                    // The smallest Integer % -1 crashes the program
+                    value = divisor == -1 ? 0 : value % divisor;
                     return lavi::lang::object::create(interpreter, object->klass, value);
                 });
                 klass->instance_inline_functions["%"] = std::make_shared<lavi::lang::inline_function>([](lavi::lang::interpreter* interpreter, std::shared_ptr<lavi::lang::object>& object, const lavi::lang::parser::ast_node& source_code) {
@@ -217,8 +291,10 @@ namespace lavi
                        other.token().kind != lavi::lang::lexer::token_kind::token_integer) {
                         throw std::runtime_error(std::string(object->klass->name) + "::operator % requires an integer literal");
                     }
-                    int value = object->as<int>();
-                    value %= other.token().integer_literal;
+                    lavi::lang::int_t value = object->as<lavi::lang::int_t>();
+                    lavi::lang::int_t divisor = other.token().integer_literal;
+                    // The smallest Integer % -1 crashes the program
+                    value = divisor == -1 ? 0 : value % divisor;
                     return lavi::lang::object::create(interpreter, object->klass, value);
                 });
             }

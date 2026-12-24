@@ -1,0 +1,16 @@
+// Runs the lvspec project with all the arguments: lavi lvspec [<spec file>...]
+var command = "\"${__args__[0]}\" project run \"${__dir__}/lvspec\""
+var i = 2
+
+loop while i < __args__.size
+  command += " \"${__args__[i]}\""
+  i += 1
+end
+
+// cmd removes the first and the last quotes of the command
+if System.windows?
+  command = "\"${command}\""
+end
+
+// The value of the last expression is the exit code
+system(command)
