@@ -598,6 +598,23 @@ int main(int argc, char** argv) {
                     pop_context();
                 }
                 break;
+                case lavi::lang::parser::ast_node_type::ast_node_alias:
+                {
+                    const auto& name_token = node.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname)->token();
+                    const auto& existing_token = node.child_from_type(lavi::lang::parser::ast_node_type::ast_node_alias_existing)->token();
+
+                    tokens_to_write.push_back({ "function", name_token });
+                    tokens_to_write.push_back({ "function", existing_token });
+
+                    analyzer_declaration decl;
+                    decl.name = name_token.content;
+                    decl.type = "function";
+                    decl.file = *name_token.file_name;
+                    decl.start = name_token.start;
+                    decl.end = name_token.end;
+                    current_context->functions.push_back(std::move(decl));
+                }
+                break;
                 case lavi::lang::parser::ast_node_type::ast_node_fn_call: {
                     auto* declname_node = node.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname);
                     std::string_view function_name = declname_node->token().content;
