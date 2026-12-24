@@ -1,41 +1,45 @@
-#include <andy/lang/api.hpp>
-#include <andy/lang/preprocessor.hpp>
-#include <andy/lang/lexer.hpp>
-#include <andy/lang/parser.hpp>
-#include <andy/lang/error.hpp>
+#include <fstream>
+#include <string>
 
-#include <andy/file.hpp>
+#include <lavi/lang/api.hpp>
+#include <lavi/lang/preprocessor.hpp>
+#include <lavi/lang/lexer.hpp>
+#include <lavi/lang/parser.hpp>
+#include <lavi/lang/error.hpp>
 
 extern void create_builtin_libs();
 
-namespace andy
+std::map<std::string, lavi::lang::parser::ast_node, std::less<>> node_cache;
+
+namespace lavi
 {
     namespace lang
     {
         namespace api
         {
-            std::shared_ptr<andy::lang::object> evaluate(std::filesystem::path path, int argc, char** argv)
+            std::shared_ptr<lavi::lang::object> evaluate(lavi::lang::interpreter* interpreter, std::filesystem::path path, int argc, char** argv)
             {
-                andy::lang::interpreter interpreter;
-                return evaluate(&interpreter, std::move(path), argc, argv);
-            }
+                lavi::lang::parser::ast_node root_node;
 
-            std::shared_ptr<andy::lang::object> evaluate(andy::lang::interpreter* interpreter, std::filesystem::path path, int argc, char** argv)
-            {
-                andy::lang::parser::ast_node root_node;
+                std::string source;
+                std::ifstream file(path, std::ios::binary);
+                file.seekg(0, std::ios::end);
+                source.resize(file.tellg());
+                file.seekg(0, std::ios::beg);
 
-                std::string source = andy::file::read_all_text<char>(path);
+                file.read(source.data(), source.capacity());
+                file.close();
 
                 std::string path_str = path.string();
-                andy::lang::lexer l(std::move(path_str), std::move(source));
+                lavi::lang::lexer l(std::move(path_str), std::move(source));
                 l.tokenize();
 
                 {
             
-                    andy::lang::preprocessor preprocessor;
+                    lavi::lang::preprocessor preprocessor;
                     preprocessor.process(path_str, l);
             
-                    andy::lang::parser p;
+                    lavi::lang::parser p;
                     root_node = p.parse_all(l);
                 }
 
@@ -48,49 +52,37 @@ namespace andy
                 }
 
                 interpreter->input_file_path = path;
-                std::shared_ptr<andy::lang::object> ret = interpreter->execute_all(root_node);
+                std::shared_ptr<lavi::lang::object> ret = interpreter->execute(root_node);
         
                 return ret;
             }
 
-            void contained_class(andy::lang::interpreter *interpreter, std::shared_ptr<andy::lang::structure> cls, std::shared_ptr<andy::lang::structure> contained) {
-                auto cls_obj = to_object(interpreter, contained);
-                cls->variables[contained->name] = cls_obj;
-            }
-
-            std::shared_ptr<andy::lang::object> call(andy::lang::interpreter *interpreter, andy::lang::function_call __call) {
-                if(__call.name == "yield") {
-                    andy::lang::lexer lexer("", std::string(__call.name));
-                    lexer.tokenize();
-                    andy::lang::parser parser;
-                    auto ast = parser.parse_all(lexer);
-                    ast = ast.childrens().front();
-                    auto ret = interpreter->execute(ast);
-                    return ret;
+            bool responds_to(lavi::lang::interpreter* interpreter, std::shared_ptr<lavi::lang::object> object, std::string_view function_name)
+            {
+                if(!object) {
+                    object = lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
                 }
 
-                if(__call.object) {
-                    interpreter->push_context_with_object(__call.object);
+                auto klass = object->klass;
 
-                    auto method = __call.object->cls->instance_functions.find(__call.name);
-
-                    if(method == __call.object->cls->instance_functions.end()) {
-                        throw std::runtime_error("Class " + std::string(__call.object->cls->name) + " does not have an instance function called '" + std::string(__call.name) + "'");
+                while(klass) {
+                    if(klass->functions.find(function_name) != klass->functions.end()) {
+                        return true;
                     }
-
-                    __call.method = method->second.get();
+                    klass = klass->base;
                 }
 
-                // std::shared_ptr<andy::lang::object> ret = interpreter->call(__call);
-                andy::lang::error::internal("Temporary disabled code reached at " + std::string(__FILE__) + ":" + std::to_string(__LINE__));
-
-                interpreter->pop_context();
-
-                std::shared_ptr<andy::lang::object> ret = nullptr;
-                return ret;
+                return false;
             }
 
-            std::shared_ptr<andy::lang::object> call(andy::lang::interpreter* interpreter, std::string_view function_name, std::shared_ptr<andy::lang::object> object, std::vector<std::shared_ptr<andy::lang::object>> positional_params)
+            std::shared_ptr<lavi::lang::object> call(
+                lavi::lang::interpreter* interpreter,
+                std::string_view function_name,
+                std::shared_ptr<lavi::lang::object> object,
+                std::vector<std::shared_ptr<lavi::lang::object>> positional_params,
+                std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params,
+                lavi::lang::native_block block
+            )
             {
                 if(object) {
                     interpreter->push_context_with_object(object);
@@ -98,20 +90,83 @@ namespace andy
                     interpreter->push_context();
                 }
 
-                interpreter->current_context->positional_params = std::move(positional_params);
+                if(positional_params.empty() && named_params.empty()) {
+                    auto variable_it = interpreter->current_context->variables.find(function_name);
 
-                auto run_it = object->cls->instance_functions.find(function_name);
+                    if(variable_it != interpreter->current_context->variables.end()) {
+                        interpreter->pop_context();
 
-                if(run_it == object->cls->instance_functions.end()) {
-                    throw std::runtime_error("function '" + std::string(function_name) + "' is not defined in type " + std::string(object->cls->name));
+                        return variable_it->second;
+                    }
                 }
 
-                std::shared_ptr<andy::lang::object> ret = nullptr;
+                interpreter->current_context->positional_params = std::move(positional_params);
+                interpreter->current_context->named_params = std::move(named_params);
+                interpreter->current_context->given_native_block = std::move(block);
 
-                if(run_it->second->block_ast.childrens().size()) {
-                    ret = interpreter->execute(run_it->second->block_ast);
-                } else if(run_it->second->native_function) {
-                    ret = run_it->second->native_function(interpreter);
+                std::shared_ptr<lavi::lang::function> function = nullptr;
+
+                auto run_it = interpreter->current_context->functions.find(function_name);
+
+                if(run_it != interpreter->current_context->functions.end())
+                {
+                    function = run_it->second;
+                } else if(interpreter->current_context->klass)
+                {
+                    auto run_it = interpreter->current_context->klass->functions.find(function_name);
+
+                    if(run_it != interpreter->current_context->klass->functions.end()) {
+                        function = run_it->second;
+                    }
+                }
+
+                if(!function) {
+                    auto run_it = interpreter->global_context->functions.find(function_name);
+
+                    if(run_it != interpreter->global_context->functions.end()) {
+                        function = run_it->second;
+                    }
+                }
+
+                if(!function) {
+                    if(interpreter->current_context->self) {
+                        throw std::runtime_error("function '" + std::string(function_name) + "' is not defined in object of type " + std::string(interpreter->current_context->self->klass->name));
+                    } else if(interpreter->current_context->klass) {
+                        throw std::runtime_error("function '" + std::string(function_name) + "' is not defined in class " + std::string(interpreter->current_context->klass->name));
+                    } else {
+                        throw std::runtime_error("function '" + std::string(function_name) + "' is not defined in current context");
+                    }
+                }
+
+                std::shared_ptr<lavi::lang::object> ret = nullptr;
+
+                if(function->positional_params.size() != interpreter->current_context->positional_params.size()) {
+                    throw std::runtime_error("function '" + std::string(function_name) + "' expects " + std::to_string(function->positional_params.size()) + " positional parameters, but " + std::to_string(interpreter->current_context->positional_params.size()) + " were given");
+                }
+
+                interpreter->current_context->use_lexical_context_of(*function);
+
+                if(function->block_ast.childrens().size()) {
+
+                    for(size_t i = 0; i < function->positional_params.size(); i++) {
+                        interpreter->current_context->variables[function->positional_params[i].name] = interpreter->current_context->positional_params[i];
+                    }
+
+                    for(auto& [name, value] : interpreter->current_context->named_params) {
+                        interpreter->current_context->variables[name] = value;
+                    }
+
+                    const lavi::lang::parser::ast_node* block;
+
+                    if(function->block_ast.type() == lavi::lang::parser::ast_node_type::ast_node_context) {
+                        block = &function->block_ast;
+                    } else {
+                        block = function->block_ast.block();
+                    }
+
+                    ret = interpreter->execute_inline(*block);
+                } else if(function->native_function) {
+                    ret = function->native_function(interpreter);
                 }
 
                 interpreter->pop_context();
@@ -119,23 +174,167 @@ namespace andy
                 return ret;
             }
 
-            bool is_present(andy::lang::interpreter* interpreter, std::shared_ptr<andy::lang::object> obj)
+            std::shared_ptr<lavi::lang::object> call(
+                lavi::lang::interpreter* interpreter,
+                std::string_view function_name,
+                std::initializer_list<std::shared_ptr<lavi::lang::object>> positional_params,
+                std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params
+            )
             {
-                if(!obj) {
-                    return false;
+                std::shared_ptr<lavi::lang::object> object = nullptr;
+
+                const auto& source_code = load(interpreter, std::string(function_name), std::string(function_name));
+                const auto& node = source_code.childrens().front();
+
+                const lavi::lang::parser::ast_node* object_node = node.child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_object);
+
+                if(object_node) {
+                    object = interpreter->execute(object_node->childrens().front());
                 }
 
-                auto ret = call(interpreter, "present?", obj);
-                return cast_object_to<bool>(interpreter, std::move(ret));
+                switch(node.type())
+                {
+                    // declname interpreted as a function call with no parameters
+                    case lavi::lang::parser::ast_node_type::ast_node_declname:
+                        function_name = node.token().content;
+                    break;
+                    default:
+                        function_name = node.decname();
+                    break;
+                }
+
+                return call(interpreter, function_name, object, std::move(positional_params), std::move(named_params));
             }
 
-            bool is_truthy(andy::lang::interpreter* interpreter, std::shared_ptr<andy::lang::object> obj)
+            std::shared_ptr<lavi::lang::object> yield(
+                lavi::lang::interpreter* interpreter,
+                std::vector<std::shared_ptr<lavi::lang::object>> position_params,
+                std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params
+            )
+            {
+                auto* block = interpreter->current_context->given_block;
+
+                if(!block && interpreter->current_context->given_native_block) {
+                    return interpreter->execute_native_block(
+                        interpreter->current_context->given_native_block,
+                        std::move(position_params)
+                    );
+                }
+
+                if(!block) {
+                    throw std::runtime_error("No block given to yield to");
+                }
+
+                auto ctx = std::make_shared<lavi::lang::interpreter_context>();
+                ctx->is_block_context = true;
+                ctx->lexical_parent = interpreter->current_context->given_block_lexical_context;
+                interpreter->stack.push_back(ctx);
+                interpreter->update_current_context();
+
+                auto fn_params_definition_node = block->child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_params);
+
+                if(fn_params_definition_node) {
+                    for(size_t i = 0; i < position_params.size(); ++i)
+                    {
+                        if(i >= fn_params_definition_node->childrens().size()) {
+                            break;
+                        }
+
+                        auto* param_node = &fn_params_definition_node->childrens()[i];
+
+                        interpreter->current_context->variables[param_node->token().content] = position_params[i];
+                    }
+                }
+
+                std::shared_ptr<lavi::lang::object> ret = interpreter->execute(*block->block());
+
+                interpreter->pop_context();
+
+                return ret;
+            }
+
+            std::shared_ptr<lavi::lang::object> new_object(
+                lavi::lang::interpreter* interpreter,
+                std::shared_ptr<lavi::lang::klass> klass,
+                std::vector<std::shared_ptr<lavi::lang::object>> positional_params,
+                std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params
+            )
+            {
+                auto obj = object::instantiate(interpreter, klass);
+
+                auto current_initialization = obj;
+
+                while(current_initialization->klass->base) {
+                    auto base = object::instantiate(interpreter, current_initialization->klass->base);
+
+                    current_initialization->base_instance = base;
+                    current_initialization = base;
+                }
+
+                auto init_it = klass->instance_functions.find("init");
+
+                if(init_it != klass->instance_functions.end()) {
+                    call(interpreter, "init", obj, std::move(positional_params), std::move(named_params));
+                } else {
+                    // Default constructor
+
+                    if(obj->klass->base) {
+                        call(interpreter, "init", obj->base_instance, std::move(positional_params), std::move(named_params));
+                    }
+                }
+
+                return obj;
+            }
+
+            bool is_truthy(lavi::lang::interpreter* interpreter, std::shared_ptr<lavi::lang::object> obj)
             {
                 if(!obj) {
                     return false;
                 }
 
-                return obj->cls != interpreter->FalseClass && obj->cls != interpreter->NullClass;
+                return obj->klass != lavi::lang::false_class && obj->klass != lavi::lang::null_class;
+            }
+
+            bool is_a(lavi::lang::interpreter* interpreter, std::shared_ptr<lavi::lang::object> obj, std::shared_ptr<lavi::lang::klass> klass)
+            {
+                auto current_cls = obj->klass;
+
+                while(current_cls) {
+                    if(current_cls == klass) {
+                        return true;
+                    }
+                    current_cls = current_cls->base;
+                }
+
+                return false;
+            }
+
+            lavi::lang::parser::ast_node& load(
+                lavi::lang::interpreter* interpreter,
+                std::string path_or_key,
+                std::string source_code
+            )
+            {
+                if(auto it = node_cache.find(path_or_key); it != node_cache.end()) {
+                    return it->second;
+                }
+
+                // Yes, the cache is kept alive during the execution of the program
+                lavi::lang::lexer lexer(path_or_key, std::move(source_code));
+
+                lexer.tokenize();
+
+                for(const auto& include : interpreter->main_lexer->includes()) {
+                    lexer.include_from_parent(include);
+                }
+
+                lavi::lang::preprocessor preprocessor;
+                preprocessor.process(source_code, lexer);
+
+                lavi::lang::parser p;
+                auto node = p.parse_all(lexer);
+
+                return node_cache[path_or_key] = std::move(node);
             }
         };
     }; // namespace lang

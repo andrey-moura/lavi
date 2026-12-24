@@ -1,18 +1,48 @@
-#include <andy/lang/lang.hpp>
-#include <andy/lang/interpreter.hpp>
-#include <andy/lang/api.hpp>
+#include <lavi/lang/lang.hpp>
+#include <lavi/lang/interpreter.hpp>
+#include <lavi/lang/api.hpp>
+#include <lavi/lang/exception.hpp>
 
-std::shared_ptr<andy::lang::structure> create_string_class(andy::lang::interpreter* interpreter)
+static bool utf8_is_multibyte_character_continuation(const char& c)
 {
-    auto StringClass = std::make_shared<andy::lang::structure>("String");
+    return ((uint8_t)c & 0b11000000) == 0b10000000;
+}
 
-    StringClass->instance_functions["*"] = std::make_shared<andy::lang::function>("*", std::initializer_list<std::string>{"what"}, [StringClass](andy::lang::interpreter* interpreter) {
+void create_string_class()
+{
+    lavi::lang::string_class = lavi::lang::klass::create_builtin("String");
+
+    lavi::lang::string_class->instance_functions["inspect"] = std::make_shared<lavi::lang::function>("inspect", [](lavi::lang::interpreter* interpreter) {
+        const std::string& value = interpreter->current_context->self->as<std::string>();
+        std::string result = "\"";
+        result.reserve(value.size() + (value.size() / 2) + 2); // Reserve some extra space for escaped characters
+        for(char c : value) {
+            switch(c) {
+                case '\n': result += "\\n"; break;
+                case '\t': result += "\\t"; break;
+                case '\r': result += "\\r"; break;
+                case '\\': result += "\\\\"; break;
+                case '\"': result += "\\\""; break;
+                default: result += c; break;
+            }
+        }
+        result += "\"";
+        return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(result));
+    });
+
+    lavi::lang::string_class->instance_functions["hash"] = std::make_shared<lavi::lang::function>("hash", [](lavi::lang::interpreter* interpreter) {
+        const std::string& value = interpreter->current_context->self->as<std::string>();
+        size_t hash_value = std::hash<std::string>{}(value);
+        return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (int)hash_value);
+    });
+
+    lavi::lang::string_class->instance_functions["*"] = std::make_shared<lavi::lang::function>("*", std::initializer_list<std::string>{"what"}, [](lavi::lang::interpreter* interpreter) {
         const std::string& value = interpreter->current_context->self->as<std::string>();
         const auto& params = interpreter->current_context->positional_params;
         std::string result;
 
-        if(params[0]->cls != interpreter->IntegerClass) {
-            throw std::runtime_error("undefined operator * (" + std::string(interpreter->current_context->self->cls->name) + ", " + std::string(params[0]->cls->name) + ")");
+        if(params[0]->klass != lavi::lang::integer_class) {
+            throw std::runtime_error("undefined operator * (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")");
         }
    
         int times = params[0]->as<int>();
@@ -21,40 +51,135 @@ std::shared_ptr<andy::lang::structure> create_string_class(andy::lang::interpret
             result += value;
         }
 
-        return andy::lang::object::instantiate(interpreter, StringClass, result);
+        return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, result);
     });
 
-        StringClass->instance_functions["present?"] = std::make_shared<andy::lang::function>("present?", [](andy::lang::interpreter* interpreter) {
+    lavi::lang::string_class->instance_functions["[]"] = std::make_shared<lavi::lang::function>("[]", std::initializer_list<std::string>{"what"}, [](lavi::lang::interpreter* interpreter) {
+        const std::string& value = interpreter->current_context->self->as<std::string>();
+        const auto& params = interpreter->current_context->positional_params;
+
+        if(params[0]->klass != lavi::lang::integer_class) {
+            throw std::runtime_error("undefined operator [] (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")");
+        }
+
+        int index = params[0]->as<int>();
+
+        if(index < 0 || (size_t)index >= value.size()) {
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+        }
+
+        return lavi::lang::api::to_object(interpreter, std::move(std::string(1, value[index])));
+    });
+
+    lavi::lang::string_class->instance_functions["+="] = std::make_shared<lavi::lang::function>("+=", std::initializer_list<std::string>{"what"}, [](lavi::lang::interpreter* interpreter) {
+        std::string& value = interpreter->current_context->self->as<std::string>();
+        const auto& params = interpreter->current_context->positional_params;
+        value += params[0]->as<std::string>();
+        return interpreter->current_context->self; 
+    });
+
+        lavi::lang::string_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
             const std::string& value = interpreter->current_context->self->as<std::string>();
 
             if(value.empty()) {
-                return std::make_shared<andy::lang::object>(interpreter->FalseClass);
+                return lavi::lang::api::to_object(interpreter, false);
             }
 
-            return std::make_shared<andy::lang::object>(interpreter->TrueClass);
+            return lavi::lang::api::to_object(interpreter, true);
         });
 
-        StringClass->instance_functions["to_string"] = std::make_shared<andy::lang::function>("to_string", [StringClass](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
             const std::string& value = interpreter->current_context->self->as<std::string>();
-            return andy::lang::object::instantiate(interpreter, StringClass, value);
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, value);
         });
 
-        StringClass->instance_functions["find"] = std::make_shared<andy::lang::function>("find", std::initializer_list<std::string>{"what"}, [](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["find"] = std::make_shared<lavi::lang::function>("find", std::initializer_list<std::string>{"what", "start: 0"}, [](lavi::lang::interpreter* interpreter) {
             const std::string& value = interpreter->current_context->self->as<std::string>();
-            size_t pos = value.find(interpreter->current_context->positional_params[0]->as<std::string>());
-            return andy::lang::object::instantiate(interpreter, interpreter->IntegerClass, (int32_t)pos);
+            const auto& params = interpreter->current_context->positional_params;
+            const std::string& what = params[0]->as<std::string>();
+            int32_t start = interpreter->current_context->named_params["start"]->as<int32_t>();
+
+            if(start < 0 || (size_t)start > value.size()) {
+                return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (int32_t)-1);
+            }
+
+            size_t pos = value.find(what, start);
+
+            if(pos == std::string::npos) {
+                return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (int32_t)-1);
+            }
+
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (int32_t)pos);
         });
 
-        StringClass->instance_functions["substring"] = std::make_shared<andy::lang::function>("substring", std::initializer_list<std::string>{"start", "size"}, [StringClass](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["slice"] = std::make_shared<lavi::lang::function>("substring", std::initializer_list<std::string>{"start", "size"}, [](lavi::lang::interpreter* interpreter) {
             const std::string& value = interpreter->current_context->self->as<std::string>();
             const auto& params = interpreter->current_context->positional_params;
             size_t start = params[0]->as<int32_t>();
             size_t size = params[1]->as<int32_t>();
 
-            return andy::lang::object::instantiate(interpreter, StringClass, value.substr(start, size));
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, value.substr(start, size));
         });
 
-        StringClass->instance_functions["lower!"] = std::make_shared<andy::lang::function>("lower!", [](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["slice!"] = std::make_shared<lavi::lang::function>("slice!", std::initializer_list<std::string>{"start", "size"}, [](lavi::lang::interpreter* interpreter) {
+            std::string& value = interpreter->current_context->self->as<std::string>();
+            const auto& params = interpreter->current_context->positional_params;
+            size_t start = params[0]->as<int32_t>();
+            size_t size = params[1]->as<int32_t>();
+
+            auto copy = value.substr(start, size);
+
+            value.erase(start, size);
+
+            return lavi::lang::api::to_object(interpreter, std::move(copy));
+        });
+
+        lavi::lang::string_class->instance_functions["split"] = std::make_shared<lavi::lang::function>("split", std::initializer_list<std::string>{"delimiter"}, [](lavi::lang::interpreter* interpreter) {
+            const std::string& value = interpreter->current_context->self->as<std::string>();
+            const auto& params = interpreter->current_context->positional_params;
+            const std::string& delimiter = params[0]->as<std::string>();
+
+            std::vector<std::shared_ptr<lavi::lang::object>> result;
+            result.reserve(value.size() / 8); // Reserve some space for the result vector
+
+            std::string_view value_view(value);
+
+            const char* start = value_view.data();
+            const char* end = start;
+
+            while(value_view.size()) {
+                // First we find the first character that is the first character of the delimiter
+                while(value_view.size() && value_view.front() != delimiter.front()) {
+                    end++;
+                    value_view.remove_prefix(1);
+                }
+
+                if(!value_view.size()) {
+                    break;
+                }
+
+                if(value_view.starts_with(delimiter)) {
+                    std::string substring(start, end);
+                    result.push_back(lavi::lang::api::to_object(interpreter, std::move(substring)));
+                    value_view.remove_prefix(delimiter.size());
+                    start = value_view.data();
+                    end = start;
+                } else {
+                    end++;
+                    value_view.remove_prefix(1);
+                }
+            }
+
+            // Push the last substring if any
+            if(start != end) {
+                std::string substring(start, end);
+                result.push_back(lavi::lang::api::to_object(interpreter, std::move(substring)));
+            }
+
+            return lavi::lang::api::to_object(interpreter, std::move(result));
+        });
+
+        lavi::lang::string_class->instance_functions["lower!"] = std::make_shared<lavi::lang::function>("to_lower_case!", [](lavi::lang::interpreter* interpreter) {
             std::string& value = interpreter->current_context->self->as<std::string>();
 
             for(char & c : value) {
@@ -64,66 +189,72 @@ std::shared_ptr<andy::lang::structure> create_string_class(andy::lang::interpret
             return nullptr;
         });
 
-        StringClass->instance_functions["lower"] = std::make_shared<andy::lang::function>("lower", [StringClass](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["lower"] = std::make_shared<lavi::lang::function>("to_lower_case!", [](lavi::lang::interpreter* interpreter) {
             std::string value = interpreter->current_context->self->as<std::string>();
 
             for(char & c : value) {
                 c = std::tolower(c);
             }
 
-            return andy::lang::api::to_object(interpreter, value);
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, value);
         });
 
-        StringClass->instance_functions["to_integer!"] = std::make_shared<andy::lang::function>("to_integer!", [](andy::lang::interpreter* interpreter) {
-            auto object = interpreter->current_context->self;
-            std::string& value = object->as<std::string>();
+        lavi::lang::string_class->instance_functions["upper!"] = std::make_shared<lavi::lang::function>("upper!", [](lavi::lang::interpreter* interpreter) {
+            std::string& value = interpreter->current_context->self->as<std::string>();
 
-            if(value.empty()) {
-                object->cls = interpreter->NullClass;
-                object->set_native(0);
-
-                return object->shared_from_this();
+            for(char & c : value) {
+                c = std::toupper(c);
             }
 
-            if(!isdigit(value[0])) {
-                object->cls = interpreter->NullClass;
-                object->set_native(0);
+            return nullptr;
+        });
 
-                return object->shared_from_this();
+        lavi::lang::string_class->instance_functions["upper"] = std::make_shared<lavi::lang::function>("upper", [](lavi::lang::interpreter* interpreter) {
+            std::string value = interpreter->current_context->self->as<std::string>();
+
+            for(char & c : value) {
+                c = std::toupper(c);
             }
+
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, value);
+        });
+
+        lavi::lang::string_class->instance_functions["strip"] = std::make_shared<lavi::lang::function>("strip", [](lavi::lang::interpreter* interpreter) {
+            const std::string& value = interpreter->current_context->self->as<std::string>();
+            std::string result;
+            result.reserve(value.size());
+
+            std::string_view value_view(value);
+
+            while(value_view.size() && std::isspace(value_view.front())) {
+                value_view.remove_prefix(1);
+            }
+
+            while(value_view.size() && std::isspace(value_view.back())) {
+                value_view.remove_suffix(1);
+            }
+
+            result = std::string(value_view);
+
+            return lavi::lang::api::to_object(interpreter, std::move(result));
+        });
+
+        lavi::lang::string_class->instance_functions["to_integer"] = std::make_shared<lavi::lang::function>("to_integer", [](lavi::lang::interpreter* interpreter) {
+            std::string value = interpreter->current_context->self->as<std::string>();
+
+            if(value.empty()) return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+
+            if(!isdigit(value[0])) return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
 
             size_t pos = 0;
             int result = std::stoi(value, &pos);
 
-            if(pos != value.size()) {
-                object->cls = interpreter->NullClass;
-                object->set_native(0);
+            if(pos != value.size()) return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
 
-                return object->shared_from_this();
-            }
-
-            object->cls = interpreter->IntegerClass;
-            object->set_native(result);
-
-                return object->shared_from_this();
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, result);
         });
 
-            StringClass->instance_functions["to_integer"] = std::make_shared<andy::lang::function>("to_integer", [](andy::lang::interpreter* interpreter) {
-                std::string value = interpreter->current_context->self->as<std::string>();
-
-            if(value.empty()) return std::make_shared<andy::lang::object>(interpreter->NullClass);
-
-            if(!isdigit(value[0])) return std::make_shared<andy::lang::object>(interpreter->NullClass);
-
-            size_t pos = 0;
-            int result = std::stoi(value, &pos);
-
-            if(pos != value.size()) return std::make_shared<andy::lang::object>(interpreter->NullClass);
-
-            return andy::lang::object::instantiate(interpreter, interpreter->IntegerClass, result);
-        });
-
-        StringClass->instance_functions["erase!"] = std::make_shared<andy::lang::function>("erase!", std::initializer_list<std::string>{"start", "size"}, [](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["erase!"] = std::make_shared<lavi::lang::function>("erase!", std::initializer_list<std::string>{"start", "size"}, [](lavi::lang::interpreter* interpreter) {
             std::string& value = interpreter->current_context->self->as<std::string>();
             const auto& params = interpreter->current_context->positional_params;
             size_t start = params[0]->as<int32_t>();
@@ -134,80 +265,106 @@ std::shared_ptr<andy::lang::structure> create_string_class(andy::lang::interpret
             return nullptr;
         });
 
-    StringClass->instance_functions["starts_with?"] = std::make_shared<andy::lang::function>("starts_with?", std::initializer_list<std::string>{"what"}, [](andy::lang::interpreter* interpreter) {
+    lavi::lang::string_class->instance_functions["starts_with?"] = std::make_shared<lavi::lang::function>("starts_with?", std::initializer_list<std::string>{"what"}, [](lavi::lang::interpreter* interpreter) {
         std::string& value = interpreter->current_context->self->as<std::string>();
         const std::string& what = interpreter->current_context->positional_params[0]->as<std::string>();
 
         bool starts = value.starts_with(what);
 
-        return andy::lang::api::to_object(interpreter, starts);
+        return lavi::lang::api::to_object(interpreter, starts);
     });
 
-    StringClass->instance_functions["ends_with?"] = std::make_shared<andy::lang::function>("ends_with?", std::initializer_list<std::string>{"what"}, [](andy::lang::interpreter* interpreter) {
+    lavi::lang::string_class->instance_functions["ends_with?"] = std::make_shared<lavi::lang::function>("ends_with?", std::initializer_list<std::string>{"what"}, [](lavi::lang::interpreter* interpreter) {
         std::string& value = interpreter->current_context->self->as<std::string>();
         const std::string& what = interpreter->current_context->positional_params[0]->as<std::string>();
 
         bool ends = value.ends_with(what);
 
-        return andy::lang::api::to_object(interpreter, ends);
+        return lavi::lang::api::to_object(interpreter, ends);
     });
 
-        StringClass->instance_functions["=="] = std::make_shared<andy::lang::function>("==", std::initializer_list<std::string>{"other"}, [](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["=="] = std::make_shared<lavi::lang::function>("==", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
+            // A string is never equal to an object of other class, such as null
+            if(interpreter->current_context->positional_params[0]->klass != lavi::lang::string_class) {
+                return lavi::lang::api::to_object(interpreter, false);
+            }
+
             const std::string& value = interpreter->current_context->self->as<std::string>();
             const std::string& other = interpreter->current_context->positional_params[0]->as<std::string>();
 
-            if(value == other) {
-                return std::make_shared<andy::lang::object>(interpreter->TrueClass);
-            }
-
-            return std::make_shared<andy::lang::object>(interpreter->FalseClass);
+            return lavi::lang::api::to_object(interpreter, value == other);
         });
 
-        StringClass->instance_functions["!="] = std::make_shared<andy::lang::function>("!=", std::initializer_list<std::string>{"other"}, [](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["!="] = std::make_shared<lavi::lang::function>("!=", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
+            if(interpreter->current_context->positional_params[0]->klass != lavi::lang::string_class) {
+                return lavi::lang::api::to_object(interpreter, true);
+            }
+
             const std::string& value = interpreter->current_context->self->as<std::string>();
             const std::string& other = interpreter->current_context->positional_params[0]->as<std::string>();
 
             if(value != other) {
-                return std::make_shared<andy::lang::object>(interpreter->TrueClass);
+                return lavi::lang::api::to_object(interpreter, true);
             }
 
-            return std::make_shared<andy::lang::object>(interpreter->FalseClass);
+            return lavi::lang::api::to_object(interpreter, false);
         });
 
-        StringClass->instance_functions["+"] = std::make_shared<andy::lang::function>("+", std::initializer_list<std::string>{"other"}, [StringClass](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["+"] = std::make_shared<lavi::lang::function>("+", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
             const std::string& value = interpreter->current_context->self->as<std::string>();
             const std::string& other = interpreter->current_context->positional_params[0]->as<std::string>();
 
-            return andy::lang::object::instantiate(interpreter, StringClass, value + other);
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, value + other);
         });
 
-        StringClass->instance_functions["size"] = std::make_shared<andy::lang::function>("size", [](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["<"] = std::make_shared<lavi::lang::function>("<", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
+            if(interpreter->current_context->positional_params[0]->klass != lavi::lang::string_class) {
+                throw lavi::lang::exception(
+                    interpreter,
+                    "Cannot compare String with " + interpreter->current_context->positional_params[0]->klass->name,
+                    lavi::lang::runtime_error_class
+                );
+            }
             const std::string& value = interpreter->current_context->self->as<std::string>();
-            return andy::lang::object::instantiate(interpreter, interpreter->IntegerClass, (int32_t)value.size());
+            const std::string& other = interpreter->current_context->positional_params[0]->as<std::string>();
+
+            return lavi::lang::api::to_object(interpreter, value < other);
         });
 
-        StringClass->instance_functions["empty?"] = std::make_shared<andy::lang::function>("empty?", [](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["size"] = std::make_shared<lavi::lang::function>("size", [](lavi::lang::interpreter* interpreter) {
             const std::string& value = interpreter->current_context->self->as<std::string>();
 
-            if(value.empty()) {
-                return std::make_shared<andy::lang::object>(interpreter->TrueClass);
+            int size = 0;
+
+            for(char c : value) {
+                if(utf8_is_multibyte_character_continuation(c)) {
+                    continue;
+                }
+
+                size++;
             }
 
-            return std::make_shared<andy::lang::object>(interpreter->FalseClass);
+            return lavi::lang::api::to_object(interpreter, size);
         });
 
-        StringClass->instance_functions["include?"] = std::make_shared<andy::lang::function>("include?", std::initializer_list<std::string>{"other"}, [](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["empty?"] = std::make_shared<lavi::lang::function>("empty?", [](lavi::lang::interpreter* interpreter) {
+            const std::string& value = interpreter->current_context->self->as<std::string>();
+
+            return lavi::lang::api::to_object(interpreter, value.empty());
+        });
+
+        lavi::lang::string_class->instance_functions["include?"] = std::make_shared<lavi::lang::function>("include?", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
             const std::string& value = interpreter->current_context->self->as<std::string>();
             const std::string& other = interpreter->current_context->positional_params[0]->as<std::string>();
 
             if(value.find(other) != std::string::npos) {
-                return std::make_shared<andy::lang::object>(interpreter->TrueClass);
+                return lavi::lang::api::to_object(interpreter, true);
             }
 
-            return std::make_shared<andy::lang::object>(interpreter->FalseClass);
+            return lavi::lang::api::to_object(interpreter, false);
         });
 
-        StringClass->instance_functions["capitalize!"] = std::make_shared<andy::lang::function>("capitalize!", [](andy::lang::interpreter* interpreter) {
+        lavi::lang::string_class->instance_functions["capitalize!"] = std::make_shared<lavi::lang::function>("capitalize!", [](lavi::lang::interpreter* interpreter) {
             std::string& value = interpreter->current_context->self->as<std::string>();
 
             if(!value.empty()) {
@@ -217,16 +374,51 @@ std::shared_ptr<andy::lang::structure> create_string_class(andy::lang::interpret
             return nullptr;
         });
 
-    StringClass->instance_functions["size"] = std::make_shared<andy::lang::function>("size", [](andy::lang::interpreter* interpreter) {
-        const std::string& value = interpreter->current_context->self->as<std::string>();
-        return andy::lang::object::instantiate(interpreter, interpreter->IntegerClass, (int)value.size());
-    });
-    
-  StringClass->instance_functions["front"] = std::make_shared<andy::lang::function>("front", [](andy::lang::interpreter* interpreter) {
+  lavi::lang::string_class->instance_functions["front"] = std::make_shared<lavi::lang::function>("front", [](lavi::lang::interpreter* interpreter) {
     const std::string& value = interpreter->current_context->self->as<std::string>();
-    std::string front_char = std::to_string(value.front());
-    return andy::lang::api::to_object(interpreter, front_char);
+
+    if(value.empty()) {
+      return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+    }
+
+    std::string result;
+    result.push_back(value.front());
+
+    return lavi::lang::api::to_object(interpreter, result);
   });
 
-    return StringClass;
+  lavi::lang::string_class->instance_functions["pop_front"] = std::make_shared<lavi::lang::function>("pop_front", [](lavi::lang::interpreter* interpreter) {
+    std::string& value = interpreter->current_context->self->as<std::string>();
+
+    if(!value.empty()) {
+      value.erase(value.begin());
+    }
+
+    return nullptr;
+  });
+
+  // Character class predicates. They return true when the string is not empty and every character belongs to the class.
+  auto add_character_class_predicate = [](const char* name, int(*predicate)(int)) {
+    lavi::lang::string_class->instance_functions[name] = std::make_shared<lavi::lang::function>(name, [predicate](lavi::lang::interpreter* interpreter) {
+      const std::string& value = interpreter->current_context->self->as<std::string>();
+
+      if(value.empty()) {
+        return lavi::lang::api::to_object(interpreter, false);
+      }
+
+      for(char c : value) {
+        if(!predicate((unsigned char)c)) {
+          return lavi::lang::api::to_object(interpreter, false);
+        }
+      }
+
+      return lavi::lang::api::to_object(interpreter, true);
+    });
+  };
+
+  add_character_class_predicate("alpha?", std::isalpha);
+  add_character_class_predicate("digit?", std::isdigit);
+  add_character_class_predicate("xdigit?", std::isxdigit);
+  add_character_class_predicate("alnum?", std::isalnum);
+  add_character_class_predicate("space?", std::isspace);
 }

@@ -23,7 +23,7 @@
 #include <sstream>
 
 
-#include "../include/andy/lang/interpreter.hpp"
+#include <lavi/lang/interpreter.hpp>
 
 // ======================================================
 // Utils
@@ -253,7 +253,7 @@ int main(int argc, char* argv[]) {
 
     std::string executable = argv[1];
     std::string breakpoint_symbol = argv[2];
-    std::string helper_symbol = "andy_interpreter_current_node_path";
+    std::string helper_symbol = "lavi_interpreter_current_node_path";
 
     auto helper_sym = find_symbol_address(executable, helper_symbol);
 
@@ -273,7 +273,7 @@ int main(int argc, char* argv[]) {
 
     uint64_t base = get_base_address(child, executable);
 
-    auto bp_addr = find_address_by_file_line(executable, "andy-lang/src/interpreter.cpp", 942);
+    auto bp_addr = find_address_by_file_line(executable, "src/interpreter.cpp", 1321);
     bp_addr += base;
 
     uint64_t helper_addr = base + *helper_sym;

@@ -1,30 +1,28 @@
-#include <andy/lang/lang.hpp>
-#include <andy/lang/interpreter.hpp>
+#include <lavi/lang/lang.hpp>
+#include <lavi/lang/classes.hpp>
 
 #include "add_operators.hpp"
 
-std::shared_ptr<andy::lang::structure> create_float_class(andy::lang::interpreter* interpreter)
+void create_float_class()
 {
-    std::shared_ptr<andy::lang::structure> FloatClass = std::make_shared<andy::lang::structure>("Float");
+    lavi::lang::float_class = lavi::lang::klass::create_builtin("Float");
 
-        FloatClass->instance_functions["present?"] = std::make_shared<andy::lang::function>("present?", [](andy::lang::interpreter* interpreter) {
+        lavi::lang::float_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
             float i = interpreter->current_context->self->as<float>();
             
             if(i == 0) {
-                return std::make_shared<andy::lang::object>(interpreter->FalseClass);
+                return lavi::lang::api::to_object(interpreter, false);
             }
 
-            return std::make_shared<andy::lang::object>(interpreter->TrueClass);
+            return lavi::lang::api::to_object(interpreter, true);
         });
 
-        FloatClass->instance_functions["to_string"] = std::make_shared<andy::lang::function>("to_string", [](andy::lang::interpreter* interpreter) {
+        lavi::lang::float_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
             float value = interpreter->current_context->self->as<float>();
 
-            return andy::lang::object::instantiate(interpreter, interpreter->StringClass, std::move(std::to_string(value)));
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(std::to_string(value)));
         });
 
 
-    andy::lang::add_operators<float>(FloatClass, interpreter);
-
-    return FloatClass;
+    lavi::lang::add_operators<float>(lavi::lang::float_class);
 }

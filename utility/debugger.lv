@@ -1,0 +1,15 @@
+#if __linux__
+  #include 'debugger/linux/debugger.lv'
+#else
+  throw Exception.new('Unsupported platform')
+#end
+
+if __args__.size < 3
+  out 'lavi debugger <path_to_executable> <args>'
+
+  return 1
+end
+
+var debugger = Debugger.new(__args__[2])
+
+debugger.run

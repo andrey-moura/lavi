@@ -1,39 +1,63 @@
-#include <andy/lang/lang.hpp>
-#include <andy/lang/interpreter.hpp>
+#include <lavi/lang/lang.hpp>
+#include <lavi/lang/classes.hpp>
+#include <lavi/lang/api.hpp>
 
 #include "add_operators.hpp"
 
-std::shared_ptr<andy::lang::structure> create_integer_class(andy::lang::interpreter* interpreter)
+void create_integer_class()
 {
-    std::shared_ptr<andy::lang::structure> IntegerClass = std::make_shared<andy::lang::structure>("Integer");
+    lavi::lang::integer_class = lavi::lang::klass::create_builtin("Integer");
 
-    IntegerClass->instance_functions["present?"] = std::make_shared<andy::lang::function>("present?", [](andy::lang::interpreter* interpreter) {
+    lavi::lang::integer_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
         int i = interpreter->current_context->self->as<int>();
         
         if(i == 0) {
-            return std::make_shared<andy::lang::object>(interpreter->FalseClass);
+            return lavi::lang::api::to_object(interpreter, false);
         }
 
-        return std::make_shared<andy::lang::object>(interpreter->TrueClass);
+        return lavi::lang::api::to_object(interpreter, true);
     });
 
-    IntegerClass->instance_functions["to_string"] = std::make_shared<andy::lang::function>("to_string", [](andy::lang::interpreter* interpreter) {
+    lavi::lang::integer_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
         int value = interpreter->current_context->self->as<int>();
 
-        return andy::lang::object::instantiate(interpreter, interpreter->StringClass, std::move(std::to_string(value)));
+        return lavi::lang::api::to_object(interpreter, std::to_string(value));
     });
 
-    IntegerClass->instance_functions["positive?"] = std::make_shared<andy::lang::function>("positive?", [](andy::lang::interpreter* interpreter) {
+    lavi::lang::integer_class->instance_functions["inspect"] = std::make_shared<lavi::lang::function>("inspect", [](lavi::lang::interpreter* interpreter) {
+        int value = interpreter->current_context->self->as<int>();
+
+        return lavi::lang::api::to_object(interpreter, std::to_string(value));
+    });
+
+    lavi::lang::integer_class->instance_functions["positive?"] = std::make_shared<lavi::lang::function>("positive?", [](lavi::lang::interpreter* interpreter) {
         int value = interpreter->current_context->self->as<int>();
 
         if(value == 0) {
-            return std::make_shared<andy::lang::object>(interpreter->FalseClass);
+            return lavi::lang::api::to_object(interpreter, false);
         }
 
-        return std::make_shared<andy::lang::object>(interpreter->TrueClass);
+        return lavi::lang::api::to_object(interpreter, true);
     });
 
-    andy::lang::add_operators<int>(IntegerClass, interpreter);
+    lavi::lang::integer_class->instance_functions["times"] = std::make_shared<lavi::lang::function>("times", [](lavi::lang::interpreter* interpreter) {
+        int value = interpreter->current_context->self->as<int>();
 
-    return IntegerClass;
+        if(value <= 0) {
+            return nullptr;
+        }
+
+        auto iterator_object = lavi::lang::api::to_object(interpreter, 0);
+
+        for(int i = 0; i < value; i++) {
+
+            lavi::lang::api::yield(interpreter, { iterator_object });
+
+            iterator_object->set_native(i + 1);
+        }
+
+        return nullptr;
+    });
+
+    lavi::lang::add_operators<int>(lavi::lang::integer_class);
 }

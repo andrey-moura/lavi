@@ -1,0 +1,46 @@
+describe 'example group' do
+  var examples = []
+
+  fn lexical_function
+    'from describe'
+  end
+
+  it 'is a class with the name of the describe' do
+    examples.push(self)
+
+    expect(self.class.name).to eq('example group')
+    expect(self.is_a?(ExampleGroup)).to eq(true)
+  end
+
+  it 'runs each example on a different instance' do
+    expect(examples.size).to eq(1)
+    expect(examples[0] == self).to eq(false)
+    expect(examples[0].class == self.class).to eq(true)
+  end
+
+  context 'inner context' do
+    it 'extends the class of the outer group' do
+      expect(self.class.name).to eq('inner context')
+      expect(self.is_a?(examples[0].class)).to eq(true)
+    end
+
+    it 'keeps the variables and functions of the outer group' do
+      expect(examples.size).to eq(1)
+      expect(lexical_function).to eq('from describe')
+    end
+  end
+
+  context 'sibling context' do
+    it 'does not extend the previous context' do
+      expect(self.class.name).to eq('sibling context')
+      expect(self.is_a?(examples[0].class)).to eq(true)
+      expect(examples[0].class.subclasses.size).to eq(2)
+      expect(examples[0].class.subclasses[0].name).to eq('inner context')
+      expect(self.is_a?(examples[0].class.subclasses[0])).to eq(false)
+    end
+  end
+
+  it 'goes back to the outer group after the inner ones' do
+    expect(self.class == examples[0].class).to eq(true)
+  end
+end

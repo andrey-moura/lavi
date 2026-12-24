@@ -1,0 +1,24 @@
+// Called by the C++ spec executables, which define run_cpp_specs
+//
+// Runs the specs written in C++.
+//
+// lvspec calls them with '--lvspec <file>'. Then the summary is written to the
+// file, and not to the terminal: the number of total, passed, pending and
+// failed tests, one per line, followed by the errors.
+Dir.new("${__dir__}/../lib").glob('**/*.lv').each do (file)
+  require file
+end
+
+run_cpp_specs
+
+if __args__.size > 2 && __args__[1] == '--lvspec'
+  var counts = "${total_tests}\n${passed_tests}\n${pending_tests}\n"
+  var summary = "${counts}${failed_tests}\n${errors.join("\n\n")}"
+
+  File.create(__args__[2]).write(summary)
+else
+  print_summary
+end
+
+// The value of the last expression is the exit code
+failed_tests

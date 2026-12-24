@@ -1,0 +1,31 @@
+class Expect
+    var actual = null
+    fn init(value1)
+        actual = value1
+    end
+
+    fn to(matcher1)
+        matcher1.match(actual)
+    end
+end
+
+// Expects something from a value, or from a block:
+//
+//   expect(value).to eq(1)
+//
+//   expect do
+//     something
+//   end.to raise_error
+fn expect(value = null)
+  return Expect.new(value) if !block_given?
+
+  var thrown = null
+
+  try
+    yield
+  catch(e)
+    thrown = e
+  end
+
+  Expect.new(BlockResult.new(thrown))
+end

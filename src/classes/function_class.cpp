@@ -1,15 +1,11 @@
-#include <andy/lang/lang.hpp>
-#include <andy/lang/interpreter.hpp>
+#include <lavi/lang/lang.hpp>
+#include <lavi/lang/classes.hpp>
 
 #include "add_operators.hpp"
 
-std::shared_ptr<andy::lang::structure> create_function_class(andy::lang::interpreter* interpreter)
+void create_function_class()
 {
-    std::shared_ptr<andy::lang::structure> functionClass = std::make_shared<andy::lang::structure>("Function");
+    lavi::lang::function_class = lavi::lang::klass::create_builtin("Function");
 
     // No functions to add initially
-
-    andy::lang::add_operators<float>(functionClass, interpreter);
-
-    return functionClass;
 }

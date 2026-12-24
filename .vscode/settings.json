@@ -113,10 +113,10 @@
     ],
     "cmake.debugConfig": {
         "args": [
-            "/home/andrey/Moonslate/andy-lang/utility/debugger.andy",
-            "/home/andrey/Moonslate/andy-lang/examples/minimal.andy"
+            "project",
+            "run"
         ],
-        "cwd": "${workspaceFolder}",
+        "cwd": "/home/andrey/Moonslate/lavi-engine-core/",
         "visualizerFile": "${workspaceFolder}/natvis.xml",
         "showDisplayString": true,
         "type": "lldb",

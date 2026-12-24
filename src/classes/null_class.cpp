@@ -1,26 +1,27 @@
-#include <andy/lang/lang.hpp>
-#include <andy/lang/interpreter.hpp>
+#include <lavi/lang/lang.hpp>
+#include <lavi/lang/interpreter.hpp>
+#include <lavi/lang/api.hpp>
 
-std::shared_ptr<andy::lang::structure> create_null_class(andy::lang::interpreter* interpreter)
+#include "lavi/lang/api.hpp"
+
+void create_null_class()
 {
-    auto NullClass = std::make_shared<andy::lang::structure>("Null");
+    lavi::lang::null_class = lavi::lang::klass::create_builtin("Null");
 
-    NullClass->instance_functions["present?"] = std::make_shared<andy::lang::function>("present?", [NullClass](andy::lang::interpreter* interpreter) {
-        return std::make_shared<andy::lang::object>( interpreter->FalseClass );
+    lavi::lang::null_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
+        return lavi::lang::api::to_object(interpreter, false);
     });
     
-    NullClass->instance_functions["to_string"] = std::make_shared<andy::lang::function>("to_string", [](andy::lang::interpreter* interpreter) {
+    lavi::lang::null_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
         std::string str = "null";
-        return andy::lang::object::instantiate( interpreter, interpreter->StringClass, std::move(str) );
+        return lavi::lang::object::instantiate( interpreter, lavi::lang::string_class, std::move(str) );
     });
     
-    NullClass->instance_functions["=="] = std::make_shared<andy::lang::function>("==", std::initializer_list<std::string>{"other"}, [](andy::lang::interpreter* interpreter) {
-        if(interpreter->current_context->positional_params[0]->cls == interpreter->NullClass) {
-            return std::make_shared<andy::lang::object>( interpreter->TrueClass );
-        } else {
-            return std::make_shared<andy::lang::object>( interpreter->FalseClass );
-        }
+    lavi::lang::null_class->instance_functions["=="] = std::make_shared<lavi::lang::function>("==", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
+        return lavi::lang::api::to_object(interpreter, interpreter->current_context->positional_params[0]->klass == lavi::lang::null_class);
     });
-    
-    return NullClass;
+
+    lavi::lang::null_class->instance_functions["!="] = std::make_shared<lavi::lang::function>("!=", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
+        return lavi::lang::api::to_object(interpreter, interpreter->current_context->positional_params[0]->klass != lavi::lang::null_class);
+    });
 }

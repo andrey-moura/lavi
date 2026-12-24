@@ -1,0 +1,209 @@
+fn aliased_global_function(value = 1)
+  value * 2
+end
+
+alias alias_of_global_function aliased_global_function
+
+fn function_with_yield
+  yield
+end
+
+alias alias_of_function_with_yield function_with_yield
+
+describe 'alias' do
+  context 'when used outside a class' do
+    it 'calls the existing function' do
+      expect(alias_of_global_function(4)).to eq(8)
+    end
+
+    it 'keeps the default values of the parameters' do
+      expect(alias_of_global_function).to eq(2)
+    end
+
+    it 'keeps the existing function' do
+      expect(aliased_global_function(4)).to eq(8)
+    end
+
+    it 'forwards the block' do
+      var called = false
+
+      alias_of_function_with_yield do
+        called = true
+      end
+
+      expect(called).to eq(true)
+    end
+  end
+
+  context 'when used with an instance function' do
+    it 'runs on the same object' do
+      class AliasCounter
+        var count = 0
+
+        fn increment(by)
+          count += by
+        end
+
+        alias add increment
+      end
+
+      var counter = AliasCounter.new
+      counter.add(2)
+      counter.increment(3)
+
+      expect(counter.count).to eq(5)
+    end
+
+    it 'accepts names which end with a question mark' do
+      class AliasQuestion
+        fn empty?
+          true
+        end
+
+        alias blank? empty?
+      end
+
+      expect(AliasQuestion.new.blank?).to eq(true)
+    end
+
+    it 'can be called from another function of the class' do
+      class AliasCalledInside
+        fn original
+          42
+        end
+
+        alias other original
+
+        fn call_other
+          other
+        end
+      end
+
+      expect(AliasCalledInside.new.call_other).to eq(42)
+    end
+
+    it 'can be an alias of another alias' do
+      class AliasOfAlias
+        fn original
+          42
+        end
+
+        alias first original
+        alias second first
+      end
+
+      expect(AliasOfAlias.new.second).to eq(42)
+    end
+
+    it 'keeps the old function when the existing one is redefined' do
+      class AliasRedefined
+        fn value
+          1
+        end
+
+        alias old_value value
+
+        fn value
+          old_value + 1
+        end
+      end
+
+      expect(AliasRedefined.new.old_value).to eq(1)
+      expect(AliasRedefined.new.value).to eq(2)
+    end
+  end
+
+  context 'when the function is inherited' do
+    it 'creates the alias only in the derived class' do
+      class AliasBase
+        var x = 42
+
+        fn value
+          x
+        end
+      end
+
+      class AliasDerived extends AliasBase
+        alias other_value value
+      end
+
+      expect(AliasDerived.new.other_value).to eq(42)
+
+      var exception = null
+
+      try
+        AliasBase.new.other_value
+      catch(e)
+        exception = e
+      end
+
+      expect(exception.class).to eq(NoFunctionError)
+    end
+  end
+
+  context 'when used with a static function' do
+    it 'calls the existing function' do
+      class AliasStatic
+        static fn double(n)
+          n * 2
+        end
+
+        static alias twice double
+      end
+
+      expect(AliasStatic.twice(4)).to eq(8)
+    end
+  end
+
+  context 'when used inside a namespace' do
+    it 'calls the existing function' do
+      namespace AliasNamespace
+        fn double(n)
+          n * 2
+        end
+
+        alias twice double
+      end
+
+      expect(AliasNamespace.twice(4)).to eq(8)
+    end
+  end
+
+  context 'when used with a built-in class' do
+    it 'calls the existing function' do
+      class String
+        alias alias_of_size size
+      end
+
+      expect('abc'.alias_of_size).to eq(3)
+    end
+  end
+
+  context 'when the existing function is not found' do
+    it 'throws an error in a class' do
+      var exception = null
+
+      try
+        class AliasOfMissing
+          alias other missing_function
+        end
+      catch(e)
+        exception = e
+      end
+
+      expect(exception.class).to eq(NoFunctionError)
+    end
+
+    it 'throws an error outside a class' do
+      var exception = null
+
+      try
+        alias other missing_function
+      catch(e)
+        exception = e
+      end
+
+      expect(exception.class).to eq(NoFunctionError)
+    end
+  end
+end

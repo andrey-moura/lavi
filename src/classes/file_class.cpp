@@ -1,63 +1,74 @@
 #include <filesystem>
+#include <fstream>
 
-#include <andy/file.hpp>
+#include <lavi/lang/lang.hpp>
+#include <lavi/lang/api.hpp>
+#include <lavi/lang/interpreter.hpp>
+#include <lavi/lang/file.hpp>
 
-#include <andy/lang/lang.hpp>
-#include <andy/lang/interpreter.hpp>
-
-std::shared_ptr<andy::lang::structure> create_file_class(andy::lang::interpreter* interpreter)
+std::filesystem::path to_path(std::shared_ptr<lavi::lang::object> path_object)
 {
-    auto FileClass = std::make_shared<andy::lang::structure>("File");
+  if(path_object->klass == lavi::lang::string_class) {
+    return path_object->as<std::string>();
+  } else if(path_object->klass == lavi::lang::path_class) {
+    return path_object->as<std::filesystem::path>();
+  } else {
+    throw std::runtime_error("invalid path");
+  }
+}
 
-        FileClass->functions["exists?"] = std::make_shared<andy::lang::function>("exists?", std::initializer_list<std::string>{"path"}, [](andy::lang::interpreter* interpreter) {
-            std::filesystem::path path;
-            std::shared_ptr<andy::lang::object> path_object = interpreter->current_context->positional_params[0];
-            if(path_object->cls == interpreter->StringClass) {
-                path = path_object->as<std::string>();
-            } else if(path_object->cls == interpreter->PathClass) {
-                path = path_object->as<std::filesystem::path>();
-            } else {
-                throw std::runtime_error("invalid path");
-            }
-            if(std::filesystem::exists(path) && std::filesystem::is_regular_file(path)) {
-                return std::make_shared<andy::lang::object>(interpreter->TrueClass);
-            } else {
-                return std::make_shared<andy::lang::object>(interpreter->FalseClass);
-            }
-        });
+void create_file_class()
+{
+  lavi::lang::file_class = lavi::lang::klass::create_builtin("File");
 
-        FileClass->functions["read"] = std::make_shared<andy::lang::function>("read", std::initializer_list<std::string>{"path"}, [](andy::lang::interpreter* interpreter) {
-            std::filesystem::path path;
-            std::shared_ptr<andy::lang::object> path_object = interpreter->current_context->positional_params[0];
-            if(path_object->cls == interpreter->StringClass) {
-                path = path_object->as<std::string>();
-            } else if(path_object->cls == interpreter->PathClass) {
-                path = path_object->as<std::filesystem::path>();
-            } else {
-                throw std::runtime_error("invalid path");
-            }
-            return andy::lang::object::instantiate(interpreter, interpreter->StringClass, std::move(andy::file::read_all_text<char>(path)));
-        });
+  lavi::lang::file_class->instance_functions["write"] = std::make_shared<lavi::lang::function>("write", std::initializer_list<std::string>{"content"}, [](lavi::lang::interpreter* interpreter) {
+    std::shared_ptr<lavi::lang::object> self = interpreter->current_context->self;
+    std::shared_ptr<lavi::lang::object> content_object = interpreter->current_context->positional_params[0];
+    std::string content = content_object->as<std::string>();
 
-        FileClass->functions["read_all_lines"] = std::make_shared<andy::lang::function>("read_all_lines", std::initializer_list<std::string>{"path"}, [](andy::lang::interpreter* interpreter) {
-            const std::string& input_path = interpreter->current_context->positional_params[0]->as<std::string>();
-            std::filesystem::path path = std::filesystem::absolute(input_path);
+    lavi::lang::file& file = self->as<lavi::lang::file>();
+    file.write(content);
 
-            if(!std::filesystem::exists(path)) {
-                throw std::runtime_error("file '" + path.string() + "' does not exist");
-            }
+    return nullptr;
+  });
 
-            std::vector<std::string> file = andy::file::read_all_lines<char>(path);
+  lavi::lang::file_class->functions["exists?"] = std::make_shared<lavi::lang::function>("exists?", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
+    std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
+    std::filesystem::path path = to_path(path_object);
 
-            std::vector<std::shared_ptr<andy::lang::object>> lines;
+    bool exists = lavi::lang::file::exists(path);
+    return lavi::lang::api::to_object(interpreter, exists);
+  });
 
-            for(auto& line : file) {
-                lines.push_back(andy::lang::object::instantiate(interpreter, interpreter->StringClass, std::move(line)));
-            }
+  lavi::lang::file_class->functions["create"] = std::make_shared<lavi::lang::function>("create", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
+    std::filesystem::path path;
+    std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
 
-            return andy::lang::object::instantiate(interpreter, interpreter->ArrayClass, std::move(lines));
-        });
+    path = to_path(path_object);
 
-    
-    return FileClass;
+    auto file = lavi::lang::file::create(path);
+    return lavi::lang::api::to_object(interpreter, file);
+  });
+
+  lavi::lang::file_class->functions["read"] = std::make_shared<lavi::lang::function>("read", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
+    std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
+    std::filesystem::path path = to_path(path_object);
+
+    std::string content = lavi::lang::file::read(path);
+    return lavi::lang::api::to_object(interpreter, content);
+  });
+
+  lavi::lang::file_class->functions["read_all_lines"] = std::make_shared<lavi::lang::function>("read_all_lines", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
+    std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
+    std::filesystem::path path = to_path(path_object);
+    std::vector<std::shared_ptr<lavi::lang::object>> line_objects;
+
+    auto lines = lavi::lang::file::read_lines(path);
+
+    for(const auto& line : lines) {
+      line_objects.push_back(lavi::lang::api::to_object(interpreter, line));
+    }
+
+    return lavi::lang::api::to_object(interpreter, line_objects);
+  });
 }

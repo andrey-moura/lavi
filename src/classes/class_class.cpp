@@ -1,31 +1,34 @@
-#include "andy/lang/object.hpp"
-#include "andy/lang/interpreter.hpp"
-#include "andy/lang/api.hpp"
+#include "lavi/lang/object.hpp"
+#include "lavi/lang/classes.hpp"
+#include "lavi/lang/api.hpp"
 
-std::shared_ptr<andy::lang::structure> create_class_class(andy::lang::interpreter* interpreter)
+void create_class_class()
 {
-    auto cls = std::make_shared<andy::lang::structure>("Class");
+    lavi::lang::class_class = lavi::lang::klass::create_builtin("Class");
 
-    cls->instance_functions["init"] = std::make_shared<andy::lang::function>("init", std::initializer_list<std::string>{ "class_name" }, [](andy::lang::interpreter* interpreter) {
-        auto object = interpreter->current_context->self;
-        auto& params = interpreter->current_context->positional_params;
-        if(params.size() == 1) {
-            const std::string& class_name = params[0]->as<std::string>();
+    // Class.find(name)
+    lavi::lang::class_class->functions["find"] = std::make_shared<lavi::lang::function>("find", std::initializer_list<std::string>{ "name" }, [](lavi::lang::interpreter* interpreter) {
+        const auto& name = interpreter->current_context->positional_params[0];
 
-            auto cls = interpreter->find_class(class_name);
-
-            if(!cls) {
-                throw std::runtime_error("class " + class_name + " not found");
-            }
-
-            object->variables["name"] = params[0];
-            object->set_native<std::shared_ptr<andy::lang::structure>>(cls);
-        } else {
-            // Called from interpreter
-            object->variables["name"] = andy::lang::api::to_object(interpreter, object->as<std::shared_ptr<andy::lang::structure>>()->name);
+        if(name->klass != lavi::lang::string_class) {
+            throw lavi::lang::exception(
+                interpreter,
+                "The name of a class must be a String, but it is a " + name->klass->name,
+                lavi::lang::type_error_class
+            );
         }
-        return nullptr;
-    });
 
-    return cls;
+        const std::string& class_name = name->as<std::string>();
+        auto klass = interpreter->find_class(class_name);
+
+        if(!klass) {
+            throw lavi::lang::exception(
+                interpreter,
+                class_name,
+                lavi::lang::undefined_class_error_class
+            );
+        }
+
+        return lavi::lang::api::to_object(interpreter, klass);
+    });
 }

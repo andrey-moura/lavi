@@ -1,0 +1,10 @@
+// Base class for the matchers.
+//
+// A matcher must implement matches? and failure_message.
+class Matcher
+  fn match(actual)
+    return true if matches?(actual)
+
+    throw ExpectationNotMetError.new(failure_message(actual))
+  end
+end

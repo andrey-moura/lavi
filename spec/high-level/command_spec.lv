@@ -1,0 +1,27 @@
+describe 'commands' do
+  // The commands are in the same folder as the lavi executable
+  fn exit_code_of_command(name, args)
+    var executable = __args__[0]
+    var suffix = 'lavi'
+
+    if executable.ends_with?('.exe')
+      suffix = 'lavi.exe'
+    end
+
+    var folder = executable.slice(0, executable.size - suffix.size)
+    var command = "\"${folder}${name}\" ${args}"
+
+    // cmd removes the first and the last quotes of the command
+    if System.windows?
+      command = "\"${command}\""
+    end
+
+    return system(command)
+  end
+
+  describe 'lvspec' do
+    it 'runs the given spec file' do
+      expect(exit_code_of_command('lvspec', 'exit_code_spec.lv')).to eq 0
+    end
+  end
+end

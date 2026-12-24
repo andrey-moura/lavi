@@ -1,0 +1,19 @@
+class Include extends Matcher
+  var expected = null
+
+  fn init(value)
+    expected = value
+  end
+
+  fn matches?(actual)
+    actual.include?(expected)
+  end
+
+  fn failure_message(actual)
+    "Expected ${actual.inspect} to include ${expected.inspect}"
+  end
+end
+
+fn include(value)
+  Include.new(value)
+end

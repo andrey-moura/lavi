@@ -3,31 +3,49 @@
 #include <vector>
 #include <memory>
 
-#include <andy/lang/api.hpp>
-#include <andy/lang/extension.hpp>
+#include <lavi/lang/api.hpp>
+#include <lavi/lang/extension.hpp>
 
-extern std::shared_ptr<andy::lang::structure> create_net_class(andy::lang::interpreter* interpreter);
-extern std::shared_ptr<andy::lang::structure> create_http_class(andy::lang::interpreter* interpreter);
+extern void create_net_class();
+extern void create_http_class();
+extern void create_response_class();
 
-class net_extension : public andy::lang::extension
+extern std::shared_ptr<lavi::lang::klass> net_class;
+extern std::shared_ptr<lavi::lang::klass> http_class;
+extern std::shared_ptr<lavi::lang::klass> response_class;
+
+class net_extension : public lavi::lang::extension
 {
 public:
-    net_extension() : andy::lang::extension("net")
+    net_extension() : lavi::lang::extension("net")
     {
     }
-public:
-    virtual void load(andy::lang::interpreter* interpreter) override
-    {
-        auto net_class = create_net_class(interpreter);
-        auto http_class = create_http_class(interpreter);
 
-        andy::lang::api::contained_class(interpreter, net_class, http_class);
+    public:
+    virtual void load(lavi::lang::interpreter* interpreter) override
+    {
+        if(!net_class) {
+            create_net_class();
+        }
+        if(!http_class) {
+            create_http_class();
+        }
+        if(!response_class) {
+            create_response_class();
+        }
 
         interpreter->load(net_class);
+        interpreter->load(http_class);
+        interpreter->load(response_class);
+    }
+
+    virtual std::vector<std::string_view> define() override
+    {
+        return { "Net", "Net::HTTP", "Net::Response" };
     }
 };
 
-std::shared_ptr<andy::lang::extension> create_net_extension()
+std::shared_ptr<lavi::lang::extension> create_net_extension()
 {
     return std::make_shared<net_extension>();
 }

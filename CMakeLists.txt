@@ -3,41 +3,37 @@ cmake_minimum_required(VERSION 3.10)
 
 set(CMAKE_CXX_STANDARD 20)
 
-file(READ "${CMAKE_SOURCE_DIR}/VERSION" ANDYLANG_PROJECT_VERSION)
-string(STRIP "${ANDYLANG_PROJECT_VERSION}" ANDYLANG_PROJECT_VERSION)
-set(ANDYLANG_VERSION "${ANDYLANG_PROJECT_VERSION}")
+file(READ "${CMAKE_SOURCE_DIR}/VERSION" LAVILANG_PROJECT_VERSION)
+string(STRIP "${LAVILANG_PROJECT_VERSION}" LAVILANG_PROJECT_VERSION)
+set(LAVILANG_VERSION "${LAVILANG_PROJECT_VERSION}")
 
-string(FIND "${ANDYLANG_VERSION}" "-beta" IS_BETA)
+string(FIND "${LAVILANG_VERSION}" "-beta" IS_BETA)
 if(NOT IS_BETA EQUAL -1)
     # Removes the -beta* part
-    string(SUBSTRING "${ANDYLANG_VERSION}" 0 ${IS_BETA} ANDYLANG_VERSION)
+    string(SUBSTRING "${LAVILANG_VERSION}" 0 ${IS_BETA} LAVILANG_VERSION)
 endif()
 
-string(FIND "${ANDYLANG_VERSION}" "-alpha" IS_ALPHA)
+string(FIND "${LAVILANG_VERSION}" "-alpha" IS_ALPHA)
 if(NOT IS_ALPHA EQUAL -1)
     # Removes the -alpha* part
-    string(SUBSTRING "${ANDYLANG_VERSION}" 0 ${IS_ALPHA} ANDYLANG_VERSION)
+    string(SUBSTRING "${LAVILANG_VERSION}" 0 ${IS_ALPHA} LAVILANG_VERSION)
 endif()
 
-project(andy-lang VERSION ${ANDYLANG_VERSION})
+project(lavi VERSION ${LAVILANG_VERSION})
 
-option(BUILD_ANDY_CPP "Build andyc++" OFF)
-option(BUILD_ANDY_ANALYZER "Build andy-analyzer" ON)
+option(BUILD_LAVI_ANALYZER "Build lavi-analyzer" ON)
 
 # Get the parent directory
-get_filename_component(ANDYLANG_PARENT_DIRECTORY ${CMAKE_CURRENT_LIST_DIR} DIRECTORY)
+get_filename_component(LAVILANG_PARENT_DIRECTORY ${CMAKE_CURRENT_LIST_DIR} DIRECTORY)
 include_directories(${CMAKE_CURRENT_LIST_DIR}/include)
 
-include(${CMAKE_CURRENT_LIST_DIR}/modules/andy-tests/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/modules/andy/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/modules/andy-console/CMakeLists.txt)
-include(${CMAKE_CURRENT_LIST_DIR}/modules/andy-file/CMakeLists.txt)
-include(${CMAKE_CURRENT_LIST_DIR}/modules/andy-core/CMakeLists.txt)
-include(${CMAKE_CURRENT_LIST_DIR}/modules/binary/CMakeLists.txt)
 
 include("${CMAKE_CURRENT_LIST_DIR}/src/builtin_libs/net_extension/CMakeLists.txt")
+include("${CMAKE_CURRENT_LIST_DIR}/src/builtin_libs/yaml_extension/CMakeLists.txt")
 
-add_library(andy-lang
+add_library(lavi-lang
     ${CMAKE_CURRENT_LIST_DIR}/src/api.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/function.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/preprocessor.cpp
@@ -50,13 +46,18 @@ add_library(andy-lang
     ${CMAKE_CURRENT_LIST_DIR}/src/parser.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/config.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/builtin_libs.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/src/function_call.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/src/std_functions.cpp
 
+    ${CMAKE_CURRENT_LIST_DIR}/src/yaml.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/hash.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/exception.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/file.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/interpreter_context.cpp
+
+    ${CMAKE_CURRENT_LIST_DIR}/src/classes/std_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/andy_config_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/array_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/class_class.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/src/classes/dictionary_class.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/classes/hash_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/directory_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/double_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/false_class.cpp
@@ -69,134 +70,180 @@ add_library(andy-lang
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/string_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/system_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/true_class.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/classes/exception_class.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/classes/random_class.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/classes/high_resolution_time.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/classes/math_class.cpp
 
-    ${CMAKE_CURRENT_LIST_DIR}/modules/andy-tests/src/andy-tests.cpp
-    
-    ${ANDY_UI_EXTENSION_SOURCES}
-    ${ANDY_DRAWING_EXTENSION_SOURCES}
-    ${ANDY_NET_EXTENSION_SOURCES}
+    ${LAVI_YAML_EXTENSION_SOURCES}
+    ${LAVI_NET_EXTENSION_SOURCES}
 
-    $<TARGET_OBJECTS:andy-file>
-    $<TARGET_OBJECTS:andy-core>
     $<TARGET_OBJECTS:andy-console>
-    $<TARGET_OBJECTS:andy-binary>
 )
 
-target_link_libraries(andy-lang PRIVATE ${ANDY_NET_LIBRARIES} ${ANDY_DRAWING_BACKEND_LIBRARIES})
+target_link_libraries(lavi-lang PRIVATE ${LAVI_NET_LIBRARIES} ${LAVI_DRAWING_BACKEND_LIBRARIES})
 
-add_executable(andy
-    ${CMAKE_CURRENT_LIST_DIR}/src/andy.cpp
+add_executable(lavi
+    ${CMAKE_CURRENT_LIST_DIR}/src/lavi.cpp
 )
 
-add_executable(debug
-    ${CMAKE_CURRENT_LIST_DIR}/experiments/some/debub-linux.cpp
-)
+# The debugger needs libelf and libdw, and is only built if they are found
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
+    find_library(LAVI_ELF_LIBRARY elf)
+    find_library(LAVI_DW_LIBRARY dw)
+    find_path(LAVI_DW_INCLUDE_DIR elfutils/libdw.h)
 
-target_link_libraries(debug PRIVATE elf dw)
+    if(LAVI_ELF_LIBRARY AND LAVI_DW_LIBRARY AND LAVI_DW_INCLUDE_DIR)
+        add_executable(debug
+            ${CMAKE_CURRENT_LIST_DIR}/experiments/some/debub-linux.cpp
+        )
+        target_link_libraries(debug PRIVATE ${LAVI_ELF_LIBRARY} ${LAVI_DW_LIBRARY})
+    endif()
+endif()
 
 if(FALSE)
     find_package(Clang REQUIRED)
 
     include_directories(${CLANG_INCLUDE_DIRS})
 
-    add_executable(andyc++
-        ${CMAKE_CURRENT_LIST_DIR}/src/andyc++.cpp
+    add_executable(lavic++
+        ${CMAKE_CURRENT_LIST_DIR}/src/lavic++.cpp
     )
 
-    target_link_libraries(andyc++ PRIVATE andy-lang libclang)
+    target_link_libraries(lavic++ PRIVATE lavi-lang libclang)
 endif()
 
-if(BUILD_ANDY_ANALYZER)
-    add_executable(andy-analyzer
+if(BUILD_LAVI_ANALYZER)
+    add_executable(lavi-analyzer
         ${CMAKE_CURRENT_LIST_DIR}/src/analyzer.cpp
     )
 
-    target_link_libraries(andy-analyzer PRIVATE andy-lang)
+    target_link_libraries(lavi-analyzer PRIVATE lavi-lang)
 endif()
 
 if(UNIX)
     find_package(Threads REQUIRED)
 
-    target_link_libraries(andy-lang PRIVATE ${CMAKE_DL_LIBS} ${CMAKE_THREAD_LIBS_INIT})
-    target_link_options(andy PRIVATE -Wl,--export-dynamic)
+    target_link_libraries(lavi-lang PRIVATE ${CMAKE_DL_LIBS} ${CMAKE_THREAD_LIBS_INIT})
+    target_link_options(lavi PRIVATE -Wl,--export-dynamic)
 
-    # set_target_properties(andy PROPERTIES LINK_SEARCH_START_STATIC ON)
-    # set_target_properties(andy PROPERTIES LINK_SEARCH_END_STATIC ON)
-    # target_link_options(andy PRIVATE -static-libgcc -static-libstdc++ -static)
-    target_link_options(andy PRIVATE
-        "-Wl,-Map=${CMAKE_BINARY_DIR}/andy.map"
-    )
+    # set_target_properties(lavi PROPERTIES LINK_SEARCH_START_STATIC ON)
+    # set_target_properties(lavi PROPERTIES LINK_SEARCH_END_STATIC ON)
+    # target_link_options(lavi PRIVATE -static-libgcc -static-libstdc++ -static)
+    if(NOT APPLE)
+        target_link_options(lavi PRIVATE "-Wl,-Map=${CMAKE_BINARY_DIR}/lavi.map")
+    endif()
 elseif(WIN32)
-    add_executable(andy-lang-installer WIN32 ${CMAKE_CURRENT_LIST_DIR}/win32/installer.cpp)
-    if(EXISTS "${CMAKE_BINARY_DIR}/Release/andy.exe")
+    add_executable(lavi-installer WIN32 ${CMAKE_CURRENT_LIST_DIR}/win32/installer.cpp)
+    if(EXISTS "${CMAKE_BINARY_DIR}/Release/lavi.exe")
         enable_language("RC")
         set(WIN32_RESOURCES ${CMAKE_CURRENT_LIST_DIR}/win32/resources.rc)
-        target_sources(andy PRIVATE ${WIN32_RESOURCES})
-        target_sources(andy-lang-installer PRIVATE ${WIN32_RESOURCES})
+        target_sources(lavi PRIVATE ${WIN32_RESOURCES})
+        target_sources(lavi-installer PRIVATE ${WIN32_RESOURCES})
     endif()
 
-    add_dependencies(andy-lang-installer andy)
-    SET_TARGET_PROPERTIES(andy-lang-installer PROPERTIES LINK_FLAGS "/MANIFESTUAC:/level='requireAdministrator' /uiAccess='false'")
-    target_compile_definitions(andy-lang PRIVATE _WIN32_WINNT=0x0A00)
+    add_dependencies(lavi-installer lavi)
+    if(MSVC)
+        SET_TARGET_PROPERTIES(lavi-installer PROPERTIES LINK_FLAGS "/MANIFESTUAC:/level='requireAdministrator' /uiAccess='false'")
+    endif()
+    target_compile_definitions(lavi-lang PRIVATE _WIN32_WINNT=0x0A00)
 endif()
 
-target_link_libraries(andy PRIVATE andy-lang)
+target_link_libraries(lavi PRIVATE lavi-lang)
 
-set(ANDYLANG_PROJECT_DIR "${CMAKE_CURRENT_LIST_DIR}")
-set(ANDYLANG_BUILD_DIR "${CMAKE_BINARY_DIR}")
+set(LAVILANG_PROJECT_DIR "${CMAKE_CURRENT_LIST_DIR}")
+set(LAVILANG_BUILD_DIR "${CMAKE_BINARY_DIR}")
 
 if(WIN32)
     # Replace / with \\
-    string(REPLACE "/" "\\\\" ANDYLANG_PROJECT_DIR "${ANDYLANG_PROJECT_DIR}")
-    string(REPLACE "/" "\\\\" ANDYLANG_BUILD_DIR "${ANDYLANG_BUILD_DIR}")
+    string(REPLACE "/" "\\\\" LAVILANG_PROJECT_DIR "${LAVILANG_PROJECT_DIR}")
+    string(REPLACE "/" "\\\\" LAVILANG_BUILD_DIR "${LAVILANG_BUILD_DIR}")
 endif()
 
-add_definitions(-DANDYLANG_PROJECT_DIR="${CMAKE_CURRENT_LIST_DIR}")
-add_definitions(-DANDYLANG_BUILD_DIR="${CMAKE_BINARY_DIR}")
-add_definitions(-DANDYLANG_VERSION="${ANDYLANG_PROJECT_VERSION}")
+add_definitions(-DLAVI_PROJECT_DIR="${CMAKE_CURRENT_LIST_DIR}")
+add_definitions(-DLAVI_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_definitions(-DLAVI_VERSION="${LAVILANG_PROJECT_VERSION}")
 
-# Install andy executable
-install(TARGETS andy DESTINATION bin)
-if(BUILD_ANDY_ANALYZER)
-    # Install andy-analyzer executable
-    install(TARGETS andy-analyzer DESTINATION bin)
+# Install lavi executable
+install(TARGETS lavi DESTINATION bin)
+if(BUILD_LAVI_ANALYZER)
+    # Install lavi-analyzer executable
+    install(TARGETS lavi-analyzer DESTINATION bin)
 endif()
-# Install andy-lang library
-install(TARGETS andy-lang DESTINATION lib)
-# Install andy-lang headers
-install(DIRECTORY include/andy DESTINATION include)
-install(DIRECTORY std DESTINATION include/andy)
-install(DIRECTORY utility DESTINATION src/andy-lang)
 
-install(EXPORT andy-langTargets
-    FILE andy-langTargets.cmake
-    NAMESPACE andy-lang::
-    DESTINATION lib/cmake/andy-lang
+# Utilities that are also available as commands
+set(LAVI_COMMANDS lvspec)
+
+if(WIN32)
+    set(LAVI_COMMAND_EXTENSION ".cmd")
+endif()
+
+foreach(LAVI_COMMAND ${LAVI_COMMANDS})
+    set(LAVI_COMMAND_FILE
+        "${CMAKE_BINARY_DIR}/${LAVI_COMMAND}${LAVI_COMMAND_EXTENSION}"
+    )
+    configure_file(
+        "${CMAKE_SOURCE_DIR}/cmake/command${LAVI_COMMAND_EXTENSION}.in"
+        "${LAVI_COMMAND_FILE}"
+        @ONLY
+    )
+    install(PROGRAMS "${LAVI_COMMAND_FILE}" DESTINATION bin)
+endforeach()
+
+# Install lavi-lang library
+install(TARGETS lavi-lang DESTINATION lib)
+# Install lavi-lang headers
+install(DIRECTORY include/lavi DESTINATION include)
+install(DIRECTORY utility DESTINATION src/lavi)
+
+install(EXPORT LaviTargets
+    FILE LaviTargets.cmake
+    NAMESPACE Lavi::
+    DESTINATION lib/cmake/Lavi
 )
 
 include(CMakePackageConfigHelpers)
 
 write_basic_package_version_file(
-    ${CMAKE_BINARY_DIR}/andy-langConfigVersion.cmake
-    VERSION ${ANDYLANG_PROJECT_VERSION}
+    ${CMAKE_BINARY_DIR}/LaviConfigVersion.cmake
+    VERSION ${LAVILANG_PROJECT_VERSION}
     COMPATIBILITY SameMajorVersion
 )
 
 configure_file(
-    ${CMAKE_SOURCE_DIR}/cmake/andy-langConfig.cmake.in
-    ${CMAKE_BINARY_DIR}/andy-langConfig.cmake
+    ${CMAKE_SOURCE_DIR}/cmake/lavi-langConfig.cmake.in
+    ${CMAKE_BINARY_DIR}/LaviConfig.cmake
     @ONLY
 )
 
 install(FILES
-    ${CMAKE_BINARY_DIR}/andy-langConfig.cmake
-    ${CMAKE_BINARY_DIR}/andy-langConfigVersion.cmake
-    DESTINATION lib/cmake/andy-lang
+    ${CMAKE_BINARY_DIR}/LaviConfig.cmake
+    ${CMAKE_BINARY_DIR}/LaviConfigVersion.cmake
+    DESTINATION lib/cmake/Lavi
 )
 
-install(TARGETS andy-lang
-    EXPORT andy-langTargets
+install(TARGETS lavi-lang
+    EXPORT LaviTargets
 )
 
-andy_tests_configure(andy)
-andy_tests_configure(andy-lang)
+# The specs written in C++. Each file is an executable, which is run by lvspec
+file(GLOB_RECURSE LAVI_CPP_SPECS CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_LIST_DIR}/spec/*_spec.cpp
+)
+
+# Built by lvspec before it runs the C++ specs
+add_custom_target(cpp_specs)
+
+add_library(lavi-spec OBJECT ${CMAKE_CURRENT_LIST_DIR}/src/spec.cpp)
+
+foreach(LAVI_CPP_SPEC ${LAVI_CPP_SPECS})
+    get_filename_component(LAVI_CPP_SPEC_NAME ${LAVI_CPP_SPEC} NAME_WE)
+
+    add_executable(${LAVI_CPP_SPEC_NAME}
+        ${LAVI_CPP_SPEC}
+        $<TARGET_OBJECTS:lavi-spec>
+    )
+
+    target_link_libraries(${LAVI_CPP_SPEC_NAME} PRIVATE lavi-lang)
+    add_dependencies(cpp_specs ${LAVI_CPP_SPEC_NAME})
+endforeach()

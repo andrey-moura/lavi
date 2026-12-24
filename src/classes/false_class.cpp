@@ -1,36 +1,35 @@
-#include <andy/lang/lang.hpp>
-#include <andy/lang/interpreter.hpp>
-#include <andy/lang/error.hpp>
-#include <andy/lang/api.hpp>
+#include <lavi/lang/lang.hpp>
+#include <lavi/lang/classes.hpp>
+#include <lavi/lang/error.hpp>
+#include <lavi/lang/api.hpp>
 
-std::shared_ptr<andy::lang::structure> create_false_class(andy::lang::interpreter* interpreter)
+void create_false_class()
 {
-    auto FalseClass = std::make_shared<andy::lang::structure>("False");
+    lavi::lang::false_class = lavi::lang::klass::create_builtin("False");
 
-        FalseClass->instance_functions["present?"] = std::make_shared<andy::lang::function>("present?", [FalseClass](andy::lang::interpreter* interpreter) {
-                return std::make_shared<andy::lang::object>(FalseClass);
+        lavi::lang::false_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
+                return lavi::lang::api::to_object(interpreter, false);
     });
 
-        FalseClass->instance_functions["to_string"] = std::make_shared<andy::lang::function>("to_string", [](andy::lang::interpreter* interpreter) {
-                return andy::lang::api::to_object(interpreter, "false");
+        lavi::lang::false_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
+                return lavi::lang::api::to_object(interpreter, "false");
     });
 
-    FalseClass->instance_functions["||"] = std::make_shared<andy::lang::function>("||", std::initializer_list<std::string>{"other"}, [FalseClass](andy::lang::interpreter* interpreter) {
+    lavi::lang::false_class->instance_functions["||"] = std::make_shared<lavi::lang::function>("||", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
         auto other = interpreter->current_context->positional_params[0];
-        //return other->cls->instance_functions["present?"]->call(other);
-        andy::lang::error::internal("Temporary disabled code reached at " + std::string(__FILE__) + ":" + std::to_string(__LINE__));
-
-        return std::make_shared<andy::lang::object>(FalseClass);
+        return lavi::lang::api::to_object(interpreter, lavi::lang::api::is_truthy(interpreter, other));
     });
     
-        FalseClass->instance_functions["!"] = std::make_shared<andy::lang::function>("!", [](andy::lang::interpreter* interpreter) {
-                return std::make_shared<andy::lang::object>(interpreter->TrueClass);
+        lavi::lang::false_class->instance_functions["!"] = std::make_shared<lavi::lang::function>("!", [](lavi::lang::interpreter* interpreter) {
+                return lavi::lang::api::to_object(interpreter, true);
     });
     
-        FalseClass->instance_functions["=="] = std::make_shared<andy::lang::function>("==", std::initializer_list<std::string>{"other"}, [FalseClass](andy::lang::interpreter* interpreter) {
+        lavi::lang::false_class->instance_functions["=="] = std::make_shared<lavi::lang::function>("==", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
                 auto other = interpreter->current_context->positional_params[0];
-        return std::make_shared<andy::lang::object>(other->cls == FalseClass ? interpreter->TrueClass : interpreter->FalseClass);
+        return lavi::lang::api::to_object(interpreter, other->klass == lavi::lang::false_class);
     });
-    
-    return FalseClass;
+
+    lavi::lang::false_class->instance_functions["&&"] = std::make_shared<lavi::lang::function>("&&", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
+        return lavi::lang::api::to_object(interpreter, false);
+    });
 }

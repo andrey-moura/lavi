@@ -1,30 +1,28 @@
-#include <andy/lang/lang.hpp>
-#include <andy/lang/interpreter.hpp>
+#include <lavi/lang/lang.hpp>
+#include <lavi/lang/classes.hpp>
 
 #include "add_operators.hpp"
 
-std::shared_ptr<andy::lang::structure> create_double_class(andy::lang::interpreter* interpreter)
+void create_double_class()
 {
-    std::shared_ptr<andy::lang::structure> DoubleClass = std::make_shared<andy::lang::structure>("Double");
+    lavi::lang::double_class = lavi::lang::klass::create_builtin("Double");
 
-        DoubleClass->instance_functions["present?"] = std::make_shared<andy::lang::function>("present?", [](andy::lang::interpreter* interpreter) {
+        lavi::lang::double_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
             double i = interpreter->current_context->self->as<double>();
             
             if(i == 0) {
-                return std::make_shared<andy::lang::object>(interpreter->FalseClass);
+                return lavi::lang::api::to_object(interpreter, false);
             }
 
-            return std::make_shared<andy::lang::object>(interpreter->TrueClass);
+            return lavi::lang::api::to_object(interpreter, true);
         });
 
-        DoubleClass->instance_functions["to_string"] = std::make_shared<andy::lang::function>("to_string", [](andy::lang::interpreter* interpreter) {
+        lavi::lang::double_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
             double value = interpreter->current_context->self->as<double>();
 
-            return andy::lang::object::instantiate(interpreter, interpreter->StringClass, std::move(std::to_string(value)));
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(std::to_string(value)));
         });
 
 
-    andy::lang::add_operators<double>(DoubleClass, interpreter);
-
-    return DoubleClass;
+    lavi::lang::add_operators<double>(lavi::lang::double_class);
 }

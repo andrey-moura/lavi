@@ -1,0 +1,8 @@
+#!/bin/sh
+
+# Everything runs with sudo: the files of release-build are owned by root after the first install, so building
+# without sudo cannot write them
+sudo mkdir -p release-build
+sudo cmake -DCMAKE_BUILD_TYPE=Release -B release-build .
+sudo cmake --build release-build --config Release --parallel
+sudo cmake --install release-build --config Release

@@ -1,0 +1,3 @@
+# The file to be executed when lavi project run is invoked
+entry: src/main.lv
+load_paths: lib

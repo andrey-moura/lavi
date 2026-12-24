@@ -1,0 +1,10 @@
+class AddressFromSymbol
+  var executable = null
+  fn init(exe)
+    executable = exe
+  end
+
+  fn missing(name, aargs, kwargs)
+    name
+  end
+end

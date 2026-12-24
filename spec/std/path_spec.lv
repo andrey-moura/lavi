@@ -1,0 +1,59 @@
+describe 'Path' do
+  describe 'Path.new' do
+    it 'accepts a Dir' do
+      var path = Path.new(Dir.new('spec/fixtures'))
+
+      expect(path == Path.new('spec/fixtures')).to eq(true)
+    end
+    it 'accepts a Path' do
+      var path = Path.new(Path.new('spec/fixtures'))
+
+      expect(path == Path.new('spec/fixtures')).to eq(true)
+    end
+  end
+  describe 'operator==' do
+    context 'when two paths are equal' do
+      it 'returns true' do
+        var path1 = Path.new('spec/fixtures/glob/1.txt')
+        var path2 = Path.new('spec/fixtures/glob/1.txt')
+
+        expect(path1 == path2).to eq(true)
+      end
+    end
+    context 'when two paths are not equal' do
+      it 'returns false' do
+        var path1 = Path.new('spec/fixtures/glob/1.txt')
+        var path2 = Path.new('spec/fixtures/glob/2.txt')
+
+        expect(path1 == path2).to eq(false)
+      end
+    end
+  end
+  describe 'operator<' do
+    context 'when the first path is less than the second path' do
+      it 'returns true' do
+        var path1 = Path.new('spec/fixtures/glob/1.txt')
+        var path2 = Path.new('spec/fixtures/glob/2.txt')
+
+        expect(path1 < path2).to eq(true)
+      end
+    end
+    context 'when the first path is not less than the second path' do
+      it 'returns false' do
+        var path1 = Path.new('spec/fixtures/glob/2.txt')
+        var path2 = Path.new('spec/fixtures/glob/1.txt')
+
+        expect(path1 < path2).to eq(false)
+      end
+    end
+  end
+  describe 'operator/' do
+    context 'when chaining multiple segments' do
+      it 'joins them from left to right' do
+        var path = Path.new('spec') / 'fixtures' / 'glob'
+
+        expect(path == Path.new('spec/fixtures/glob')).to eq(true)
+      end
+    end
+  end
+end

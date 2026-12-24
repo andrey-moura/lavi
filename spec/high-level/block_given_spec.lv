@@ -1,0 +1,107 @@
+fn block_given_result
+  block_given?
+end
+
+fn block_given_yield_or(value)
+  if block_given?
+    yield
+  else
+    value
+  end
+end
+
+fn block_given_inside_if
+  if true
+    return block_given?
+  end
+end
+
+fn block_given_inside_loop
+  loop while true
+    return block_given?
+  end
+end
+
+fn block_given_calls_without_block
+  block_given_result
+end
+
+class BlockGivenUser
+  fn instance_result
+    block_given?
+  end
+
+  static fn static_result
+    block_given?
+  end
+end
+
+describe 'block_given?' do
+  it 'is true with a block' do
+    var result = block_given_result do
+      1
+    end
+
+    expect(result).to eq(true)
+  end
+  it 'is false without a block' do
+    expect(block_given_result).to eq(false)
+  end
+  it 'does not run the block' do
+    var count = 0
+
+    block_given_result do
+      count += 1
+    end
+
+    expect(count).to eq(0)
+  end
+  it 'chooses between the block and a value' do
+    var result = block_given_yield_or(1) do
+      2
+    end
+
+    expect(result).to eq(2)
+    expect(block_given_yield_or(1)).to eq(1)
+  end
+  it 'works inside an if' do
+    var result = block_given_inside_if do
+      1
+    end
+
+    expect(result).to eq(true)
+    expect(block_given_inside_if).to eq(false)
+  end
+  it 'works inside a loop' do
+    var result = block_given_inside_loop do
+      1
+    end
+
+    expect(result).to eq(true)
+    expect(block_given_inside_loop).to eq(false)
+  end
+  it 'does not see the block of the calling function' do
+    var result = block_given_calls_without_block do
+      1
+    end
+
+    expect(result).to eq(false)
+  end
+  it 'works in an instance function' do
+    var user = BlockGivenUser.new
+    var result = user.instance_result do
+      1
+    end
+
+    expect(result).to eq(true)
+    expect(user.instance_result).to eq(false)
+  end
+  it 'works in a static function' do
+    var result = BlockGivenUser.static_result do
+      1
+    end
+
+    expect(result).to eq(true)
+    expect(BlockGivenUser.static_result).to eq(false)
+  end
+end

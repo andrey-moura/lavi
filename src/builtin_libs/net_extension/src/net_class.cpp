@@ -1,7 +1,8 @@
-#include <andy/lang/api.hpp>
+#include <lavi/lang/api.hpp>
 
-std::shared_ptr<andy::lang::structure> create_net_class(andy::lang::interpreter* interpreter)
+std::shared_ptr<lavi::lang::klass> net_class = nullptr;
+
+void create_net_class()
 {
-    auto net_class = std::make_shared<andy::lang::structure>("Net");
-    return net_class;
+    net_class = lavi::lang::klass::create_builtin("Net");
 }
