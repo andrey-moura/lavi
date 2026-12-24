@@ -15,7 +15,7 @@ void lavi::lang::interpreter_context::use_lexical_context_of(const lavi::lang::f
 
     lexical_parent = function.lexical_context;
 
-    if(!given_block && function.lexical_given_block.childrens().size()) {
+    if(!given_block && !given_native_block && function.lexical_given_block.childrens().size()) {
         given_block = &function.lexical_given_block;
         given_block_lexical_context = function.lexical_context->given_block_lexical_context;
     }

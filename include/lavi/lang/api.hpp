@@ -39,13 +39,15 @@ namespace lavi
             /// @param interpreter The interpreter.
             /// @param object The object.
             /// @param function_name The function name.
+            /// @param block The block given to the function.
             /// @return Returns a shared pointer to the object.
             std::shared_ptr<lavi::lang::object> call(
                 lavi::lang::interpreter* interpreter,
                 std::string_view function_name,
                 std::shared_ptr<lavi::lang::object> object,
                 std::vector<std::shared_ptr<lavi::lang::object>> positional_params = {},
-                std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params = {}
+                std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params = {},
+                lavi::lang::native_block block = nullptr
             );
 
             /// @brief Yield a value to the caller block.

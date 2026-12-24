@@ -80,7 +80,8 @@ namespace lavi
                 std::string_view function_name,
                 std::shared_ptr<lavi::lang::object> object,
                 std::vector<std::shared_ptr<lavi::lang::object>> positional_params,
-                std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params
+                std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params,
+                lavi::lang::native_block block
             )
             {
                 if(object) {
@@ -101,6 +102,7 @@ namespace lavi
 
                 interpreter->current_context->positional_params = std::move(positional_params);
                 interpreter->current_context->named_params = std::move(named_params);
+                interpreter->current_context->given_native_block = std::move(block);
 
                 std::shared_ptr<lavi::lang::function> function = nullptr;
 
@@ -211,6 +213,13 @@ namespace lavi
             )
             {
                 auto* block = interpreter->current_context->given_block;
+
+                if(!block && interpreter->current_context->given_native_block) {
+                    return interpreter->execute_native_block(
+                        interpreter->current_context->given_native_block,
+                        std::move(position_params)
+                    );
+                }
 
                 if(!block) {
                     throw std::runtime_error("No block given to yield to");

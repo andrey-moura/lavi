@@ -229,11 +229,17 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
     klass->instance_functions["instance_eval"] = std::make_shared<lavi::lang::function>("instance_eval", [](lavi::lang::interpreter* interpreter) {
         auto object = interpreter->current_context->self;
         auto* block = interpreter->current_context->given_block;
+        auto native_block = interpreter->current_context->given_native_block;
         auto lexical_context = interpreter->current_context->given_block_lexical_context;
 
-        if(!block && lexical_context) {
+        if(!block && !native_block && lexical_context) {
             block = lexical_context->given_block;
+            native_block = lexical_context->given_native_block;
             lexical_context = lexical_context->given_block_lexical_context;
+        }
+
+        if(!block && native_block) {
+            return interpreter->execute_native_block(native_block, {}, object->shared_from_this());
         }
 
         if(!block) {

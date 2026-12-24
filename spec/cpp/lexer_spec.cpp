@@ -1,7 +1,10 @@
-#include <andy/tests.hpp>
+#include <lavi/spec.hpp>
 #include <lavi/lang/lexer.hpp>
 
-describe of("lexer", []() {
+using namespace lavi::spec;
+
+LAVI_SPEC {
+describe("lexer", []() {
   describe("tokenization", []() {
     describe("delimiters", []() {
       describe("delimiter tokens", []() {
@@ -19,7 +22,7 @@ describe of("lexer", []() {
               {
                 lavi::lang::lexer l("", std::string(1, c));
                 l.tokenize();
-                expect(l.tokens().front().type).to<eq>(lavi::lang::lexer::token_type::token_delimiter);
+                expect(l.tokens().front().type).to(eq(lavi::lang::lexer::token_type::token_delimiter));
               }
               break;
               default:
@@ -49,7 +52,7 @@ describe of("lexer", []() {
               {
                 lavi::lang::lexer l("", std::string(1, c));
                 l.tokenize();
-                expect(l.tokens().front().type).to_not<eq>(lavi::lang::lexer::token_type::token_delimiter);
+                expect(l.tokens().front().type).to_not(eq(lavi::lang::lexer::token_type::token_delimiter));
               }
               break;
             }
@@ -80,7 +83,7 @@ describe of("lexer", []() {
               case '.': {
                 lavi::lang::lexer l("", std::string(1, c));
                 l.tokenize();
-                expect(l.tokens().front().type).to<eq>(lavi::lang::lexer::token_type::token_operator);
+                expect(l.tokens().front().type).to(eq(lavi::lang::lexer::token_type::token_operator));
               }
               break;
               case '"':
@@ -121,7 +124,7 @@ describe of("lexer", []() {
               {
                 lavi::lang::lexer l("", std::string(1, c));
                 l.tokenize();
-                expect(l.tokens().front().type).to_not<eq>(lavi::lang::lexer::token_type::token_operator);
+                expect(l.tokens().front().type).to_not(eq(lavi::lang::lexer::token_type::token_operator));
               }
               break;
             }
@@ -131,3 +134,4 @@ describe of("lexer", []() {
     });
   });
 });
+}
