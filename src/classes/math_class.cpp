@@ -11,7 +11,7 @@ static double number_param(lavi::lang::interpreter* interpreter, size_t index)
     const auto& object = interpreter->current_context->positional_params[index];
 
     if(object->klass == lavi::lang::integer_class) {
-        return object->as<int>();
+        return static_cast<double>(object->as<lavi::lang::int_t>());
     }
 
     if(object->klass == lavi::lang::double_class) {

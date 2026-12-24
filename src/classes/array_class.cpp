@@ -54,7 +54,7 @@ void create_array_class()
 
         lavi::lang::array_class->instance_functions["reserve"] = std::make_shared<lavi::lang::function>("reserve", std::vector<std::string>{"new_capacity"}, [](lavi::lang::interpreter* interpreter) {
             std::vector<std::shared_ptr<lavi::lang::object>>& items = interpreter->current_context->self->as<std::vector<std::shared_ptr<lavi::lang::object>>>();
-            size_t new_capacity = interpreter->current_context->positional_params[0]->as<int>();
+            size_t new_capacity = interpreter->current_context->positional_params[0]->as<lavi::lang::int_t>();
             items.reserve(new_capacity);
             return nullptr;
         });
@@ -62,7 +62,7 @@ void create_array_class()
         lavi::lang::array_class->instance_functions["size"] = std::make_shared<lavi::lang::function>("size", [](lavi::lang::interpreter* interpreter) {
             std::vector<std::shared_ptr<lavi::lang::object>>& items = interpreter->current_context->self->as<std::vector<std::shared_ptr<lavi::lang::object>>>();
 
-            return lavi::lang::api::to_object(interpreter, (int)items.size());
+            return lavi::lang::api::to_object(interpreter, items.size());
         });
 
     lavi::lang::array_class->instance_functions["push"] = std::make_shared<lavi::lang::function>("push", std::initializer_list<std::string>{"item"}, [](lavi::lang::interpreter* interpreter) {
@@ -112,9 +112,9 @@ void create_array_class()
     lavi::lang::array_class->instance_functions["[]"] = std::make_shared<lavi::lang::function>("[]", std::initializer_list<std::string>{"index"}, [](lavi::lang::interpreter* interpreter) {
         std::vector<std::shared_ptr<lavi::lang::object>>& items = interpreter->current_context->self->as<std::vector<std::shared_ptr<lavi::lang::object>>>();
 
-        auto index = interpreter->current_context->positional_params[0]->as<int>();
+        auto index = interpreter->current_context->positional_params[0]->as<lavi::lang::int_t>();
 
-        if(index < 0 || index >= static_cast<int>(items.size())) {
+        if(index < 0 || index >= static_cast<lavi::lang::int_t>(items.size())) {
             return lavi::lang::api::to_object(interpreter, nullptr);
         }
 

@@ -1,3 +1,5 @@
+#include <cerrno>
+#include <cstdlib>
 #include <lavi/lang/lang.hpp>
 #include <lavi/lang/interpreter.hpp>
 #include <lavi/lang/api.hpp>
@@ -33,7 +35,7 @@ void create_string_class()
     lavi::lang::string_class->instance_functions["hash"] = std::make_shared<lavi::lang::function>("hash", [](lavi::lang::interpreter* interpreter) {
         const std::string& value = interpreter->current_context->self->as<std::string>();
         size_t hash_value = std::hash<std::string>{}(value);
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (int)hash_value);
+        return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, static_cast<lavi::lang::int_t>(hash_value));
     });
 
     lavi::lang::string_class->instance_functions["*"] = std::make_shared<lavi::lang::function>("*", std::initializer_list<std::string>{"what"}, [](lavi::lang::interpreter* interpreter) {
@@ -45,9 +47,9 @@ void create_string_class()
             throw std::runtime_error("undefined operator * (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")");
         }
    
-        int times = params[0]->as<int>();
+        lavi::lang::int_t times = params[0]->as<lavi::lang::int_t>();
 
-        for(int i = 0; i < times; i++) {
+        for(lavi::lang::int_t i = 0; i < times; i++) {
             result += value;
         }
 
@@ -62,7 +64,7 @@ void create_string_class()
             throw std::runtime_error("undefined operator [] (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")");
         }
 
-        int index = params[0]->as<int>();
+        lavi::lang::int_t index = params[0]->as<lavi::lang::int_t>();
 
         if(index < 0 || (size_t)index >= value.size()) {
             return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
@@ -97,26 +99,26 @@ void create_string_class()
             const std::string& value = interpreter->current_context->self->as<std::string>();
             const auto& params = interpreter->current_context->positional_params;
             const std::string& what = params[0]->as<std::string>();
-            int32_t start = interpreter->current_context->named_params["start"]->as<int32_t>();
+            lavi::lang::int_t start = interpreter->current_context->named_params["start"]->as<lavi::lang::int_t>();
 
             if(start < 0 || (size_t)start > value.size()) {
-                return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (int32_t)-1);
+                return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, lavi::lang::int_t(-1));
             }
 
             size_t pos = value.find(what, start);
 
             if(pos == std::string::npos) {
-                return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (int32_t)-1);
+                return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, lavi::lang::int_t(-1));
             }
 
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (int32_t)pos);
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, static_cast<lavi::lang::int_t>(pos));
         });
 
         lavi::lang::string_class->instance_functions["slice"] = std::make_shared<lavi::lang::function>("substring", std::initializer_list<std::string>{"start", "size"}, [](lavi::lang::interpreter* interpreter) {
             const std::string& value = interpreter->current_context->self->as<std::string>();
             const auto& params = interpreter->current_context->positional_params;
-            size_t start = params[0]->as<int32_t>();
-            size_t size = params[1]->as<int32_t>();
+            size_t start = params[0]->as<lavi::lang::int_t>();
+            size_t size = params[1]->as<lavi::lang::int_t>();
 
             return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, value.substr(start, size));
         });
@@ -124,8 +126,8 @@ void create_string_class()
         lavi::lang::string_class->instance_functions["slice!"] = std::make_shared<lavi::lang::function>("slice!", std::initializer_list<std::string>{"start", "size"}, [](lavi::lang::interpreter* interpreter) {
             std::string& value = interpreter->current_context->self->as<std::string>();
             const auto& params = interpreter->current_context->positional_params;
-            size_t start = params[0]->as<int32_t>();
-            size_t size = params[1]->as<int32_t>();
+            size_t start = params[0]->as<lavi::lang::int_t>();
+            size_t size = params[1]->as<lavi::lang::int_t>();
 
             auto copy = value.substr(start, size);
 
@@ -246,10 +248,15 @@ void create_string_class()
 
             if(!isdigit(value[0])) return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
 
-            size_t pos = 0;
-            int result = std::stoi(value, &pos);
+            errno = 0;
+            char* end = nullptr;
+            lavi::lang::int_t result = std::strtoll(value.c_str(), &end, 10);
 
-            if(pos != value.size()) return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+            if(errno == ERANGE) {
+                throw lavi::lang::exception(interpreter, "'" + value + "' is out of the range of Integer", lavi::lang::runtime_error_class);
+            }
+
+            if(end != value.c_str() + value.size()) return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
 
             return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, result);
         });
@@ -257,8 +264,8 @@ void create_string_class()
         lavi::lang::string_class->instance_functions["erase!"] = std::make_shared<lavi::lang::function>("erase!", std::initializer_list<std::string>{"start", "size"}, [](lavi::lang::interpreter* interpreter) {
             std::string& value = interpreter->current_context->self->as<std::string>();
             const auto& params = interpreter->current_context->positional_params;
-            size_t start = params[0]->as<int32_t>();
-            size_t size = params[1]->as<int32_t>();
+            size_t start = params[0]->as<lavi::lang::int_t>();
+            size_t size = params[1]->as<lavi::lang::int_t>();
 
             value.erase(start, size);
 

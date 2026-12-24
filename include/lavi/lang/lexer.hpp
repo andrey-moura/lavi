@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lavi/lang/int.hpp"
 #include <vector>
 #include <map>
 #include <string>
@@ -96,7 +97,7 @@ namespace lavi
                 token_position end;
                 struct {
                     union {
-                        int integer_literal;
+                        lavi::lang::int_t integer_literal;
                         double double_literal;
                         float float_literal;
                         bool boolean_literal;

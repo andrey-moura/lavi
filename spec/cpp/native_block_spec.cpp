@@ -30,7 +30,7 @@ LAVI_SPEC {
         return api::to_object(interpreter, 42);
       });
 
-      expect(result->as<int>()).to(eq(42));
+      expect(result->as<lavi::lang::int_t>()).to(eq(42));
     });
 
     it("receives the parameters of yield", [] {
@@ -38,13 +38,13 @@ LAVI_SPEC {
 
       auto result = call("native_yield_params", [](auto* interpreter) {
         auto& params = interpreter->current_context->positional_params;
-        int sum = params[0]->template as<int>() +
-          params[1]->template as<int>();
+        int sum = params[0]->template as<lavi::lang::int_t>() +
+          params[1]->template as<lavi::lang::int_t>();
 
         return api::to_object(interpreter, sum);
       });
 
-      expect(result->as<int>()).to(eq(3));
+      expect(result->as<lavi::lang::int_t>()).to(eq(3));
     });
 
     it("is run by yield inside try", [] {
@@ -66,7 +66,7 @@ LAVI_SPEC {
 
       api::call(interpreter(), "each", array, {}, {}, [&](auto* interpreter) {
         auto& params = interpreter->current_context->positional_params;
-        sum += params[0]->template as<int>();
+        sum += params[0]->template as<lavi::lang::int_t>();
         return object();
       });
 
@@ -101,7 +101,7 @@ LAVI_SPEC {
         }
       );
 
-      expect(result->as<int>()).to(eq(2));
+      expect(result->as<lavi::lang::int_t>()).to(eq(2));
     });
 
     it("is run by instance_eval with the object as self", [] {

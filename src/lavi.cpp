@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
 
         // Only an Integer can be used as the exit code
         if(ret->klass == lavi::lang::integer_class) {
-            return ret->as<int>();
+            return static_cast<int>(ret->as<lavi::lang::int_t>());
         }
     } catch (const lavi::lang::exception& e) {
         std::cerr << e.exception_object->klass->name << ": " << e.what() << std::endl;
