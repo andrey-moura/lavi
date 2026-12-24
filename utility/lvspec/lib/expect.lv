@@ -9,6 +9,23 @@ class Expect
     end
 end
 
-fn expect(value)
-  Expect.new(value)
+// Expects something from a value, or from a block:
+//
+//   expect(value).to eq(1)
+//
+//   expect do
+//     something
+//   end.to raise_error
+fn expect(value = null)
+  return Expect.new(value) if !block_given?
+
+  var thrown = null
+
+  try
+    yield
+  catch(e)
+    thrown = e
+  end
+
+  Expect.new(BlockResult.new(thrown))
 end

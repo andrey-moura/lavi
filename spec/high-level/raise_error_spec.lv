@@ -1,0 +1,99 @@
+class RaiseErrorCustomError extends Exception
+  var message = null
+
+  fn init(msg)
+    message = msg
+  end
+end
+
+describe 'raise_error' do
+  context 'without arguments' do
+    it 'matches any error' do
+      expect do
+        throw TypeError.new('wrong type')
+      end.to raise_error
+    end
+    it 'matches a thrown string' do
+      expect do
+        throw 'some error'
+      end.to raise_error(Exception, 'some error')
+    end
+    it 'fails when nothing is thrown' do
+      expect do
+        expect do
+          42
+        end.to raise_error
+      end.to raise_error(
+        ExpectationNotMetError,
+        'Expected Exception, but nothing was thrown'
+      )
+    end
+  end
+
+  context 'with a class' do
+    it 'matches an error of the class' do
+      expect do
+        throw RaiseErrorCustomError.new('custom')
+      end.to raise_error(RaiseErrorCustomError)
+    end
+    it 'matches an error of a derived class' do
+      expect do
+        throw RaiseErrorCustomError.new('custom')
+      end.to raise_error(Exception)
+    end
+    it 'matches an error thrown by the interpreter' do
+      expect do
+        null.undefined_function
+      end.to raise_error(NoFunctionError)
+    end
+    it 'fails with an error of another class' do
+      expect do
+        expect do
+          throw TypeError.new('wrong type')
+        end.to raise_error(RuntimeError)
+      end.to raise_error(
+        ExpectationNotMetError,
+        'Expected RuntimeError, but got TypeError: wrong type'
+      )
+    end
+  end
+
+  context 'with a class and a message' do
+    it 'matches the same message' do
+      expect do
+        throw TypeError.new('wrong type')
+      end.to raise_error(TypeError, 'wrong type')
+    end
+    it 'fails with another message' do
+      expect do
+        expect do
+          throw TypeError.new('wrong type')
+        end.to raise_error(TypeError, 'other')
+      end.to raise_error(
+        ExpectationNotMetError,
+        'Expected TypeError: other, but got TypeError: wrong type'
+      )
+    end
+  end
+
+  it 'fails when expect receives a value' do
+    expect do
+      expect(42).to raise_error
+    end.to raise_error(ExpectationNotMetError, 'raise_error needs a block')
+  end
+
+  it 'uses the variables around the block' do
+    var count = 0
+
+    expect do
+      count += 1
+      throw 'error'
+    end.to raise_error
+
+    expect(count).to eq(1)
+  end
+
+  it 'keeps accepting null as a value' do
+    expect(null).to eq(null)
+  end
+end
