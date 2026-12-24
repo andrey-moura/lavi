@@ -324,8 +324,8 @@ void lavi::lang::interpreter::define_class_body(const std::shared_ptr<lavi::lang
         }
         break;
         case lavi::lang::parser::ast_node_type::ast_node_alias: {
-            bool is_static = class_child.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declstatic) || source_code.decl_type() == "namespace";
-            define_class_alias(interpreter, *klass, class_child, is_static);
+            bool is_static = class_child.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declstatic) || is_namespace;
+            define_class_alias(this, *klass, class_child, is_static);
         }
         break;
         case lavi::lang::parser::ast_node_type::ast_node_vardecl: {

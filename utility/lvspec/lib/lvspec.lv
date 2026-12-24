@@ -1,4 +1,11 @@
+// Base of the classes created by describe and context
+class ExampleGroup
+end
+
 var describe_stack = []
+// The class of each describe and context being executed
+var group_stack = []
+group_stack.push(ExampleGroup)
 var current_describe_level = 0
 var errors = []
 var total_tests = 0
@@ -23,28 +30,30 @@ fn warning(str)
     "\x1b[33m${str}\x1b[0m"
 end
 
-fn describe(what)
-    out indent what
-    current_describe_level += 1
-    describe_stack.push(what)
-    yield
-    current_describe_level -= 1
-    describe_stack.pop
+fn current_group
+    group_stack[group_stack.size - 1]
 end
 
-fn context(what)
+// Creates a class for the group. It extends the class of the outer group.
+fn describe(what)
     out indent "${what}"
     current_describe_level += 1
     describe_stack.push(what)
+    group_stack.push(Class.new("${what}", extends: current_group))
     yield
+    group_stack.pop
     current_describe_level -= 1
     describe_stack.pop
 end
 
+alias context describe
+
+// Runs the block on a new instance of the class of the group
 fn it(what)
     var error_msg = null
     try
-        yield
+        var example = current_group.new
+        example.instance_eval
     catch(ExpectationNotMetError e)
         error_msg = e.message
         errors.push("${describe_stack.join(' ')} ${what}\n${error_msg}")
