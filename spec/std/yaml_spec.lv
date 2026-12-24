@@ -46,6 +46,9 @@ describe 'YAML' do
         expect(parsed.positive).to eq(42)
         expect(parsed.negative).to eq(-1)
       end
+      it 'converts integers which need 64 bits' do
+        expect(parse('big: 99999999999').big).to eq(99999999999)
+      end
       it 'converts floating point numbers to Double' do
         var parsed = parse("simple: 1.5\nexponent: -2e3")
         expect(parsed.simple).to be_a(Double)
@@ -56,7 +59,7 @@ describe 'YAML' do
         expect(parse('version: 1.10.0').version).to eq('1.10.0')
       end
       it 'throws when the integer is out of range' do
-        expect(parse_error('big: 99999999999')).to include('out of the range')
+        expect(parse_error('big: 99999999999999999999')).to include('out of the range')
       end
     end
     describe 'booleans' do

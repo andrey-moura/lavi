@@ -106,7 +106,7 @@ int main(int argc, char** argv)
       argv
     );
 
-    return failed_tests->as<int>() ? 1 : 0;
+    return failed_tests->as<lavi::lang::int_t>() ? 1 : 0;
   } catch(const std::exception& e) {
     std::cerr << e.what() << std::endl;
     return 1;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lavi/lang/int.hpp"
 #include <filesystem>
 
 #include <lavi/lang/lang.hpp>
@@ -104,8 +105,9 @@ namespace lavi
             template<typename T>
             inline std::shared_ptr<lavi::lang::object> to_object(lavi::lang::interpreter* interpreter, T value)
             {
-                if constexpr(std::is_same_v<T, int>) {
-                    auto obj = lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, value);
+                if constexpr(std::is_integral_v<T> && !std::is_same_v<T, bool> && !std::is_same_v<T, char>) {
+                    // An Integer always stores an int_t
+                    auto obj = lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, static_cast<lavi::lang::int_t>(value));
                     return obj;
                 } else if constexpr(std::is_same_v<T, std::string>) {
                     auto obj = lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(value));

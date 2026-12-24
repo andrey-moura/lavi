@@ -30,7 +30,7 @@ void lavi::lang::hash::set(const std::shared_ptr<object>& key, const std::shared
 {
     auto hash = lavi::lang::api::call(interpreter, "hash", key);
 
-    int hash_value = hash->as<int>();
+    lavi::lang::int_t hash_value = hash->as<lavi::lang::int_t>();
 
     hash_key k{ (size_t)hash_value, key.get() };
 
@@ -48,7 +48,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::hash::get(const std::shared_ptr<
 {
     auto hash = lavi::lang::api::call(interpreter, "hash", key);
 
-    int hash_value = hash->as<int>();
+    lavi::lang::int_t hash_value = hash->as<lavi::lang::int_t>();
 
     hash_key k{ (size_t)hash_value, key.get() };
 

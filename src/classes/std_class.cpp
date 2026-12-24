@@ -64,7 +64,7 @@ void create_std_class()
 #ifdef __linux__
         code = WEXITSTATUS(code);
 #endif
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, code);
+        return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, static_cast<lavi::lang::int_t>(code));
     });
 
     lavi::lang::std_class->functions["import"] = std::make_shared<lavi::lang::function>("import",std::initializer_list<std::string>{"module"}, [](lavi::lang::interpreter* interpreter) {

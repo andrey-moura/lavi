@@ -23,11 +23,11 @@ static std::shared_ptr<lavi::lang::object> yaml_to_object(lavi::lang::interprete
             errno = 0;
             long long integer = std::strtoll(value.value.c_str(), nullptr, 10);
 
-            if(errno == ERANGE || integer < std::numeric_limits<int>::min() || integer > std::numeric_limits<int>::max()) {
+            if(errno == ERANGE) {
                 throw lavi::lang::exception(interpreter, "The YAML integer " + value.value + " is out of the range of Integer", lavi::lang::runtime_error_class);
             }
 
-            return lavi::lang::api::to_object(interpreter, static_cast<int>(integer));
+            return lavi::lang::api::to_object(interpreter, integer);
         }
         case yaml_value_type::floating: {
             std::string_view text = value.value;

@@ -13,7 +13,7 @@
       return lavi::lang::api::to_object(interpreter, duration_as_##name.count()); \
     } else { \
       auto duration_as_##name = std::chrono::duration_cast<std::chrono::name>(duration); \
-      return lavi::lang::api::to_object(interpreter, (int)duration_as_##name.count()); \
+      return lavi::lang::api::to_object(interpreter, static_cast<lavi::lang::int_t>(duration_as_##name.count())); \
     } \
   });
 

@@ -1,11 +1,15 @@
 #pragma once
 
+#include "lavi/lang/int.hpp"
 #include <cstring>
 #include <string>
+#include <type_traits>
+#include <typeinfo>
 #include <vector>
 #include <map>
 #include <memory>
 
+#include "lavi/lang/error.hpp"
 #include "lavi/lang/function.hpp"
 #include "lavi/lang/class.hpp"
 #include "lavi/lang/scope.hpp"
@@ -17,6 +21,10 @@ namespace lavi
         class klass;
         class interpreter;
         constexpr size_t max_native_size = 40;
+        /// @brief Whether an object can store a T. An Integer always stores an int_t, so the other integer types,
+        /// such as int, would read or write only a part of the value.
+        template<typename T>
+        constexpr bool is_valid_native = !std::is_integral_v<T> || std::is_same_v<T, bool> || std::is_same_v<T, lavi::lang::int_t>;
         class object : public std::enable_shared_from_this<object>, public scope
         {
         public:
@@ -49,7 +57,7 @@ namespace lavi
             // The native object copy function ptr.
             std::shared_ptr<object> (*native_copy_ptr)(lavi::lang::object* obj) = nullptr;
 #ifdef __ANDY_DEBUG__
-            int* native_int = (int*)native;
+            lavi::lang::int_t* native_int = (lavi::lang::int_t*)native;
             std::string* native_string = (std::string*)native;
 #endif
             std::string string_representation_cache;
@@ -132,6 +140,10 @@ namespace lavi
             }
             template<typename T>
             void set_native(T value) {
+                if constexpr(!is_valid_native<T>) {
+                    lavi::lang::error::internal("Integer written as '{}' instead of lavi::lang::int_t", typeid(T).name());
+                }
+
                 if(native_destructor) {
                     native_destructor(this);
                 }
@@ -157,6 +169,10 @@ namespace lavi
 
             template<typename T>
             void set_native_ptr(T* ptr) {
+                if constexpr(!is_valid_native<T>) {
+                    lavi::lang::error::internal("Integer written as '{}' instead of lavi::lang::int_t", typeid(T).name());
+                }
+
                 this->native_ptr = (void*)ptr;
                 set_destructor<T>(this);
             }
@@ -245,6 +261,10 @@ namespace lavi
         public:
             template<typename T>
             const T& as() const {
+                if constexpr(!is_valid_native<T>) {
+                    lavi::lang::error::internal("Integer read as '{}' instead of lavi::lang::int_t", typeid(T).name());
+                }
+
                 if(base_instance) {
                     return base_instance->as<T>();
                 }
@@ -256,6 +276,10 @@ namespace lavi
             }
             template<typename T>
             T& as() {
+                if constexpr(!is_valid_native<T>) {
+                    lavi::lang::error::internal("Integer read as '{}' instead of lavi::lang::int_t", typeid(T).name());
+                }
+
                 if(base_instance) {
                     return base_instance->as<T>();
                 }

@@ -1,5 +1,7 @@
 #include "lavi/lang/lexer.hpp"
 
+#include <cerrno>
+#include <cstdlib>
 #include <algorithm>
 #include <stdexcept>
 #include <cstdint>
@@ -312,7 +314,12 @@ void lavi::lang::lexer::push_token(token_type type, token_kind kind, operator_ty
         switch(t.kind)
         {
         case token_kind::token_integer:
-            t.integer_literal = atoi(t.content.data());
+            errno = 0;
+            t.integer_literal = std::strtoll(t.content.c_str(), nullptr, 10);
+
+            if(errno == ERANGE) {
+                throw std::runtime_error(t.error_message_at_current_position("The number is out of the range of Integer"));
+            }
             break;
         case token_kind::token_float:
             t.float_literal = atof(t.content.data());

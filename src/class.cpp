@@ -281,7 +281,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
             void* ptr = object.get();
             std::hash<void*> hasher;
             size_t hash_value = hasher(ptr);
-            return lavi::lang::api::to_object(interpreter, (int)hash_value);
+            return lavi::lang::api::to_object(interpreter, static_cast<lavi::lang::int_t>(hash_value));
         });
     }
 
