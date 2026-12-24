@@ -690,6 +690,8 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
         exit(1);
     }
 
+    current_context->use_lexical_context_of(*method_to_call);
+
     if(method_to_call->block_ast.childrens().size()) {
         for(size_t i = 0; i < method_to_call->positional_params.size(); i++) {
             current_context->variables[method_to_call->positional_params[i].name] = current_context->positional_params[i];
@@ -712,12 +714,15 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
         ret = method_to_call->native_function(this);
     }
 
-    for (auto& [name, value] : current_context->variables) {
-        if(value && value->base_instance) {
-            if(value.use_count() == 2) {
-                // used by base_instance and current_context->variables
-                value->base_instance = nullptr;
-                // Now the use count is 1, it will be destroyed when the current_context is destroyed
+    // The variables of a captured context are still in use
+    if(!current_context->is_captured) {
+        for (auto& [name, value] : current_context->variables) {
+            if(value && value->base_instance) {
+                if(value.use_count() == 2) {
+                    // used by base_instance and current_context->variables
+                    value->base_instance = nullptr;
+                    // Now the use count is 1, it will be destroyed when the current_context is destroyed
+                }
             }
         }
     }
