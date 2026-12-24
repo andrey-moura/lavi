@@ -1,0 +1,223 @@
+class DefineFunctionMacros
+  var x = 42
+
+  static fn define_constant(name, value)
+    define_function(name) do
+      value
+    end
+  end
+
+  static fn define_with_block(name)
+    define_function(name) do
+      yield
+    end
+  end
+end
+
+class DefineFunctionBase
+  var x = 42
+end
+
+class DefineFunctionDerived extends DefineFunctionBase
+end
+
+fn define_function_with_object(object)
+  DefineFunctionMacros.define_function('object_x') do
+    object.x
+  end
+end
+
+fn define_function_error
+  try
+    yield
+  catch(e)
+    return e
+  end
+
+  null
+end
+
+describe 'define_function' do
+  it 'creates an instance function' do
+    class DefinedSimple
+    end
+
+    DefinedSimple.define_function('answer') do
+      42
+    end
+
+    expect(DefinedSimple.new.answer).to eq(42)
+  end
+
+  it 'accepts a name created at runtime' do
+    class DefinedRuntimeName
+    end
+
+    ['first', 'second'].each do (name)
+      DefinedRuntimeName.define_function("${name}_name") do
+        name
+      end
+    end
+
+    var object = DefinedRuntimeName.new
+
+    expect(object.first_name).to eq('first')
+    expect(object.second_name).to eq('second')
+  end
+
+  it 'uses the parameters of the block' do
+    class DefinedWithParams
+    end
+
+    DefinedWithParams.define_function('sum') do (a, b)
+      a + b
+    end
+
+    expect(DefinedWithParams.new.sum(1, 2)).to eq(3)
+  end
+
+  it 'runs on the object which receives the call' do
+    class DefinedOnObject
+      var count = 0
+    end
+
+    DefinedOnObject.define_function('add') do (n)
+      count += n
+      self
+    end
+
+    var first = DefinedOnObject.new
+    var second = DefinedOnObject.new
+    first.add(2).add(3)
+
+    expect(first.count).to eq(5)
+    expect(second.count).to eq(0)
+  end
+
+  it 'can be called by another function of the class' do
+    class DefinedCalledInside
+      fn call_defined
+        defined + 1
+      end
+    end
+
+    DefinedCalledInside.define_function('defined') do
+      1
+    end
+
+    expect(DefinedCalledInside.new.call_defined).to eq(2)
+  end
+
+  it 'returns from the function with return' do
+    class DefinedWithReturn
+    end
+
+    DefinedWithReturn.define_function('early') do (stop)
+      if stop
+        return 'early'
+      end
+
+      'late'
+    end
+
+    expect(DefinedWithReturn.new.early(true)).to eq('early')
+    expect(DefinedWithReturn.new.early(false)).to eq('late')
+  end
+
+  it 'replaces an existing function' do
+    class DefinedReplace
+      fn value
+        1
+      end
+    end
+
+    DefinedReplace.define_function('value') do
+      2
+    end
+
+    expect(DefinedReplace.new.value).to eq(2)
+  end
+
+  context 'when the block uses variables from outside' do
+    it 'reads and changes them' do
+      class DefinedClosure
+      end
+
+      var calls = 0
+
+      DefinedClosure.define_function('call') do
+        calls += 1
+      end
+
+      DefinedClosure.new.call
+      DefinedClosure.new.call
+
+      expect(calls).to eq(2)
+    end
+
+    it 'reads them inside a nested block' do
+      class DefinedNested
+      end
+
+      var factor = 10
+
+      DefinedNested.define_function('sum') do (items)
+        var total = 0
+
+        items.each do (item)
+          total += item * factor
+        end
+
+        total
+      end
+
+      expect(DefinedNested.new.sum([1, 2])).to eq(30)
+    end
+
+    it 'keeps them after the function which defined them returns' do
+      DefineFunctionMacros.define_constant('one', 1)
+      DefineFunctionMacros.define_constant('two', 2)
+
+      expect(DefineFunctionMacros.new.one).to eq(1)
+      expect(DefineFunctionMacros.new.two).to eq(2)
+    end
+
+    it 'keeps the base of an object' do
+      define_function_with_object(DefineFunctionDerived.new)
+
+      expect(DefineFunctionMacros.new.object_x).to eq(42)
+      expect(DefineFunctionMacros.new.object_x).to eq(42)
+    end
+  end
+
+  context 'when the block uses yield' do
+    it 'yields to the block of the function which defined it' do
+      var value = 5
+
+      DefineFunctionMacros.define_with_block('from_block') do
+        value + 1
+      end
+
+      expect(DefineFunctionMacros.new.from_block).to eq(6)
+    end
+  end
+
+  context 'when it is not possible to create the function' do
+    it 'throws an error without a block' do
+      var error = define_function_error do
+        DefineFunctionMacros.define_function('without_block')
+      end
+
+      expect(error.class).to eq(RuntimeError)
+    end
+
+    it 'throws an error when the name is not a string' do
+      var error = define_function_error do
+        DefineFunctionMacros.define_function(1) do
+        end
+      end
+
+      expect(error.class).to eq(TypeError)
+    end
+  end
+end
