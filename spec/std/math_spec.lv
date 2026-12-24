@@ -48,15 +48,9 @@ describe 'Math' do
     end
 
     it 'throws TypeError when it is not a number' do
-      var exception = null
-
-      try
+      expect do
         Math.sin('a')
-      catch(e)
-        exception = e
-      end
-
-      expect(exception.class).to eq(TypeError)
+      end.to raise_error(TypeError)
     end
   end
 end

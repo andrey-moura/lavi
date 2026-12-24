@@ -133,15 +133,9 @@ describe 'YAML' do
     end
     describe 'invalid syntax' do
       it 'throws RuntimeError' do
-        var exception = null
-
-        try
+        expect do
           parse("name: 'value")
-        catch(e)
-          exception = e
-        end
-
-        expect(exception.class).to eq(RuntimeError)
+        end.to raise_error(RuntimeError)
       end
       it 'has the line in the message' do
         expect(parse_error("a: 1\na: 2")).to include('line 2: duplicated key')
