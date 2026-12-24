@@ -51,6 +51,9 @@ namespace lavi {
 
       f.read(content.data(), len);
 
+      // On Windows, each CRLF is read as a single character
+      content.resize(f.gcount());
+
       return content;
     }
 
