@@ -46,5 +46,9 @@ describe 'File' do
       var content = File.read('spec/fixtures/1.txt')
       expect(content).to eq('1')
     end
+    it 'reads the content of a file with multiple lines' do
+      var content = File.read('spec/fixtures/multiple_lines.txt')
+      expect(content).to eq("first\nsecond\n")
+    end
   end
 end
