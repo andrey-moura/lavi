@@ -108,9 +108,74 @@ lavi::lang::klass::~klass()
     lavi::console::log_debug("{}#Class destroyed", name);
 }
 
+// Creates a function from the block given to the current context
+static std::shared_ptr<lavi::lang::function> function_from_given_block(lavi::lang::interpreter* interpreter, std::string_view name)
+{
+    auto& context = interpreter->current_context;
+
+    if(!context->given_block) {
+        throw lavi::lang::exception(
+            interpreter,
+            "No block given to define_function",
+            lavi::lang::runtime_error_class
+        );
+    }
+
+    std::vector<std::string> params;
+
+    if(auto* params_node = context->given_block->child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_params)) {
+        params.reserve(params_node->childrens().size());
+
+        for(auto& param : params_node->childrens()) {
+            if(param.type() != lavi::lang::parser::ast_node_type::ast_node_declname) {
+                throw lavi::lang::exception(
+                    interpreter,
+                    "The block given to define_function only accepts parameters without default values",
+                    lavi::lang::runtime_error_class
+                );
+            }
+
+            params.push_back(std::string(param.token().content));
+        }
+    }
+
+    auto function = std::make_shared<lavi::lang::function>(name, std::move(params), *context->given_block);
+    function->storage_type = lavi::lang::function_storage_type::instance_function;
+    function->lexical_context = context->given_block_lexical_context;
+
+    if(function->lexical_context) {
+        if(function->lexical_context->given_block) {
+            function->lexical_given_block = *function->lexical_context->given_block;
+        }
+
+        for(auto ctx = function->lexical_context; ctx; ctx = ctx->lexical_parent) {
+            ctx->is_captured = true;
+        }
+    }
+
+    return function;
+}
+
 std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view name)
 {
     auto klass = std::make_shared<lavi::lang::klass>(name);
+
+    klass->functions["define_function"] = std::make_shared<lavi::lang::function>("define_function", std::initializer_list<std::string>{ "name" }, [klass](lavi::lang::interpreter* interpreter) -> std::shared_ptr<lavi::lang::object> {
+        auto name = interpreter->current_context->positional_params[0];
+
+        if(name->klass != lavi::lang::string_class) {
+            throw lavi::lang::exception(
+                interpreter,
+                "The name given to define_function must be a String, but it is a " + name->klass->name,
+                lavi::lang::type_error_class
+            );
+        }
+
+        const std::string& function_name = name->as<std::string>();
+        klass->instance_functions[function_name] = function_from_given_block(interpreter, function_name);
+
+        return nullptr;
+    });
 
     klass->functions["subclasses"] = std::make_shared<lavi::lang::function>("subclasses", [klass](lavi::lang::interpreter* interpreter) {
         std::vector<std::shared_ptr<lavi::lang::object>> subclasses;
@@ -164,11 +229,17 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
     klass->instance_functions["instance_eval"] = std::make_shared<lavi::lang::function>("instance_eval", [](lavi::lang::interpreter* interpreter) {
         auto object = interpreter->current_context->self;
         auto* block = interpreter->current_context->given_block;
+        auto native_block = interpreter->current_context->given_native_block;
         auto lexical_context = interpreter->current_context->given_block_lexical_context;
 
-        if(!block && lexical_context) {
+        if(!block && !native_block && lexical_context) {
             block = lexical_context->given_block;
+            native_block = lexical_context->given_native_block;
             lexical_context = lexical_context->given_block_lexical_context;
+        }
+
+        if(!block && native_block) {
+            return interpreter->execute_native_block(native_block, {}, object->shared_from_this());
         }
 
         if(!block) {

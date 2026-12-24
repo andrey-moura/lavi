@@ -814,6 +814,7 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword(lavi::lang::lexer
         { "throw",     &lavi::lang::parser::parse_keyword_throw         },
         { "try",       &lavi::lang::parser::parse_keyword_try           },
         { "enum",      &lavi::lang::parser::parse_keyword_enum          },
+        { "alias",     &lavi::lang::parser::parse_keyword_alias         },
     };
 
     auto keyword_parser = keyword_parsers.find(token.content);
@@ -1120,10 +1121,41 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_static(lavi::lang
             node.add_child(ast_node(std::move(static_token), ast_node_type::ast_node_declstatic));
 
             return node;
+        } else if(next_token.content == "alias") {
+            ast_node node = parse_keyword_alias(lexer);
+            node.add_child(ast_node(std::move(static_token), ast_node_type::ast_node_declstatic));
+
+            return node;
         }
     }
     
-    throw std::runtime_error(next_token.error_message_at_current_position("Expected keyword 'fun' or 'var' after 'static'"));
+    throw std::runtime_error(next_token.error_message_at_current_position("Expected keyword 'fn', 'var' or 'alias' after 'static'"));
+}
+
+lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_alias(lavi::lang::lexer &lexer)
+{
+    // alias [new name] [existing name]
+
+    ast_node alias_node(ast_node_type::ast_node_alias);
+    alias_node.add_child(ast_node(std::move(lexer.next_token()), ast_node_type::ast_node_decltype));
+
+    const lavi::lang::lexer::token& new_name_token = lexer.see_next();
+
+    if(new_name_token.type != lexer::token_type::token_identifier) {
+        throw std::runtime_error(new_name_token.error_message_at_current_position("Expected new function name after 'alias'"));
+    }
+
+    alias_node.add_child(ast_node(std::move(lexer.next_token()), ast_node_type::ast_node_declname));
+
+    const lavi::lang::lexer::token& existing_name_token = lexer.see_next();
+
+    if(existing_name_token.type != lexer::token_type::token_identifier) {
+        throw std::runtime_error(existing_name_token.error_message_at_current_position("Expected existing function name after the new name in 'alias'"));
+    }
+
+    alias_node.add_child(ast_node(std::move(lexer.next_token()), ast_node_type::ast_node_alias_existing));
+
+    return alias_node;
 }
 
 lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_within(lavi::lang::lexer &lexer)

@@ -1,4 +1,14 @@
+// Base of the classes created by describe and context
+class ExampleGroup
+    // The names and the values of the let functions already called by the example
+    var let_names = []
+    var let_values = []
+end
+
 var describe_stack = []
+// The class of each describe and context being executed
+var group_stack = []
+group_stack.push(ExampleGroup)
 var current_describe_level = 0
 var errors = []
 var total_tests = 0
@@ -23,28 +33,49 @@ fn warning(str)
     "\x1b[33m${str}\x1b[0m"
 end
 
-fn describe(what)
-    out indent what
-    current_describe_level += 1
-    describe_stack.push(what)
-    yield
-    current_describe_level -= 1
-    describe_stack.pop
+fn current_group
+    group_stack[group_stack.size - 1]
 end
 
-fn context(what)
+// Creates a class for the group. It extends the class of the outer group.
+fn describe(what)
     out indent "${what}"
     current_describe_level += 1
     describe_stack.push(what)
+    group_stack.push(Class.new("${what}", extends: current_group))
     yield
+    group_stack.pop
     current_describe_level -= 1
     describe_stack.pop
 end
 
+alias context describe
+
+// Defines a function which returns the value of the block. The block runs on the first call of each example.
+fn let(name)
+    current_group.define_function(name) do
+        var i = 0
+
+        loop while i < let_names.size
+            return let_values[i] if let_names[i] == name
+            i += 1
+        end
+
+        // Runs the block given to let
+        let_values.push(self.instance_eval)
+        let_names.push(name)
+
+        // push stores a copy, so return the stored value
+        let_values[let_values.size - 1]
+    end
+end
+
+// Runs the block on a new instance of the class of the group
 fn it(what)
     var error_msg = null
     try
-        yield
+        var example = current_group.new
+        example.instance_eval
     catch(ExpectationNotMetError e)
         error_msg = e.message
         errors.push("${describe_stack.join(' ')} ${what}\n${error_msg}")

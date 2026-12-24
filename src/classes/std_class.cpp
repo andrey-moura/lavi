@@ -186,7 +186,7 @@ void create_std_class()
     lavi::lang::std_class->functions["block_given?"] = std::make_shared<lavi::lang::function>("block_given?", [](lavi::lang::interpreter* interpreter) {
         auto& caller = interpreter->current_context->given_block_lexical_context;
 
-        return lavi::lang::api::to_object(interpreter, caller && caller->given_block != nullptr);
+        return lavi::lang::api::to_object(interpreter, caller && (caller->given_block || caller->given_native_block));
     });
 
     lavi::lang::std_class->functions["__args__"] = std::make_shared<lavi::lang::function>("__args__", [](lavi::lang::interpreter* interpreter) {

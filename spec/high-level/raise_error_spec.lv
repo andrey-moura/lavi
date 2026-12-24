@@ -93,6 +93,18 @@ describe 'raise_error' do
     expect(count).to eq(1)
   end
 
+  context 'with let' do
+    let('error_message') do
+      'from let'
+    end
+
+    it 'uses the value inside the block' do
+      expect do
+        throw error_message
+      end.to raise_error(Exception, 'from let')
+    end
+  end
+
   it 'keeps accepting null as a value' do
     expect(null).to eq(null)
   end

@@ -27,7 +27,6 @@ option(BUILD_LAVI_ANALYZER "Build lavi-analyzer" ON)
 get_filename_component(LAVILANG_PARENT_DIRECTORY ${CMAKE_CURRENT_LIST_DIR} DIRECTORY)
 include_directories(${CMAKE_CURRENT_LIST_DIR}/include)
 
-include(${CMAKE_CURRENT_LIST_DIR}/modules/andy-tests/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/modules/andy/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/modules/andy-console/CMakeLists.txt)
 
@@ -76,15 +75,13 @@ add_library(lavi-lang
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/high_resolution_time.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/math_class.cpp
 
-    ${CMAKE_CURRENT_LIST_DIR}/modules/andy-tests/src/andy-tests.cpp
-    
     ${LAVI_YAML_EXTENSION_SOURCES}
-    ${ANDY_NET_EXTENSION_SOURCES}
+    ${LAVI_NET_EXTENSION_SOURCES}
 
     $<TARGET_OBJECTS:andy-console>
 )
 
-target_link_libraries(lavi-lang PRIVATE ${ANDY_NET_LIBRARIES} ${LAVI_DRAWING_BACKEND_LIBRARIES})
+target_link_libraries(lavi-lang PRIVATE ${LAVI_NET_LIBRARIES} ${LAVI_DRAWING_BACKEND_LIBRARIES})
 
 add_executable(lavi
     ${CMAKE_CURRENT_LIST_DIR}/src/lavi.cpp
@@ -212,5 +209,24 @@ install(TARGETS lavi-lang
     EXPORT LaviTargets
 )
 
-andy_tests_configure(lavi)
-andy_tests_configure(lavi-lang)
+# The specs written in C++. Each file is an executable, which is run by lvspec
+file(GLOB_RECURSE LAVI_CPP_SPECS CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_LIST_DIR}/spec/*_spec.cpp
+)
+
+# Built by lvspec before it runs the C++ specs
+add_custom_target(cpp_specs)
+
+add_library(lavi-spec OBJECT ${CMAKE_CURRENT_LIST_DIR}/src/spec.cpp)
+
+foreach(LAVI_CPP_SPEC ${LAVI_CPP_SPECS})
+    get_filename_component(LAVI_CPP_SPEC_NAME ${LAVI_CPP_SPEC} NAME_WE)
+
+    add_executable(${LAVI_CPP_SPEC_NAME}
+        ${LAVI_CPP_SPEC}
+        $<TARGET_OBJECTS:lavi-spec>
+    )
+
+    target_link_libraries(${LAVI_CPP_SPEC_NAME} PRIVATE lavi-lang)
+    add_dependencies(cpp_specs ${LAVI_CPP_SPEC_NAME})
+endforeach()

@@ -44,6 +44,7 @@ static size_t utf8_char_length(const char& c)
 
 // Keep ordered as it is used in binary search
 const static std::vector<std::string_view> keywords_lookup = {
+    "alias",
     "break",
     "catch",
     "class",

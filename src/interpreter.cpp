@@ -200,6 +200,63 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_decl(con
     return nullptr;
 }
 
+std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_alias(const lavi::lang::parser::ast_node& source_code)
+{
+    std::string_view existing_name = source_code.child_content_from_type(lavi::lang::parser::ast_node_type::ast_node_alias_existing);
+    std::shared_ptr<lavi::lang::function> function;
+
+    for(auto ctx = current_context; ctx && !function; ctx = ctx->lexical_parent) {
+        auto it = ctx->functions.find(existing_name);
+
+        if(it != ctx->functions.end()) {
+            function = it->second;
+        }
+    }
+
+    if(!function) {
+        auto it = global_context->functions.find(existing_name);
+
+        if(it == global_context->functions.end()) {
+            throw lavi::lang::exception(
+                this,
+                "'" + std::string(existing_name) + "'",
+                lavi::lang::no_function_error_class
+            );
+        }
+
+        function = it->second;
+    }
+
+    current_context->functions[std::string(source_code.decname())] = std::move(function);
+    return nullptr;
+}
+
+// Adds the alias to the class. The existing function can be inherited.
+static void define_class_alias(lavi::lang::interpreter* interpreter, lavi::lang::klass& klass, const lavi::lang::parser::ast_node& alias_node, bool is_static)
+{
+    std::string_view existing_name = alias_node.child_content_from_type(lavi::lang::parser::ast_node_type::ast_node_alias_existing);
+
+    auto functions_of = [is_static](lavi::lang::klass& k) -> auto& {
+        return is_static ? k.functions : k.instance_functions;
+    };
+
+    for(auto* k = &klass; k; k = k->base.get()) {
+        auto it = functions_of(*k).find(existing_name);
+
+        if(it != functions_of(*k).end()) {
+            auto function = it->second;
+            functions_of(klass)[std::string(alias_node.decname())] = std::move(function);
+            return;
+        }
+    }
+
+    throw lavi::lang::exception(
+        interpreter,
+        "'" + std::string(existing_name) + "' for class '" + klass.name + "'",
+        lavi::lang::no_function_error_class
+    );
+}
+
 static std::shared_ptr<lavi::lang::klass> do_execute_classdecl(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& source_code)
 {
     std::string class_name = interpreter->current_context->fully_qualified_name(source_code.decname());
@@ -245,18 +302,30 @@ static std::shared_ptr<lavi::lang::klass> do_execute_classdecl(lavi::lang::inter
         base_class->deriveds.push_back(klass);
     }
 
-    interpreter->push_context_with_object(lavi::lang::api::to_object(interpreter, klass));
+    interpreter->define_class_body(klass, *source_code.context(), source_code.decl_type() == "namespace");
 
-    for(const auto& class_child : source_code.context()->childrens()) {
+    return klass;
+}
+
+void lavi::lang::interpreter::define_class_body(const std::shared_ptr<lavi::lang::klass>& klass, const lavi::lang::parser::ast_node& body, bool is_namespace)
+{
+    push_context_with_object(lavi::lang::api::to_object(this, klass));
+
+    for(const auto& class_child : body.childrens()) {
         switch (class_child.type())
         {
         case lavi::lang::parser::ast_node_type::ast_node_fn_decl: {
             auto method = execute_method_definition(class_child);
-            if(method->storage_type == lavi::lang::function_storage_type::class_function || source_code.decl_type() == "namespace") {
+            if(method->storage_type == lavi::lang::function_storage_type::class_function || is_namespace) {
                 klass->functions[method->name] = method;
             } else {
                 klass->instance_functions[method->name] = method;
             }
+        }
+        break;
+        case lavi::lang::parser::ast_node_type::ast_node_alias: {
+            bool is_static = class_child.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declstatic) || is_namespace;
+            define_class_alias(this, *klass, class_child, is_static);
         }
         break;
         case lavi::lang::parser::ast_node_type::ast_node_vardecl: {
@@ -272,8 +341,8 @@ static std::shared_ptr<lavi::lang::klass> do_execute_classdecl(lavi::lang::inter
         }
         break;
         case lavi::lang::parser::ast_node_type::ast_node_classdecl: {
-            auto child_cls = do_execute_classdecl(interpreter, class_child);
-            interpreter->load(child_cls);
+            auto child_cls = do_execute_classdecl(this, class_child);
+            load(child_cls);
         }
         break;
         case lavi::lang::parser::ast_node_type::ast_node_enum: {
@@ -311,9 +380,7 @@ static std::shared_ptr<lavi::lang::klass> do_execute_classdecl(lavi::lang::inter
         }
     }
 
-    interpreter->pop_context();
-
-    return klass;
+    pop_context();
 }
 
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_unit(const lavi::lang::parser::ast_node& source_code)
@@ -365,6 +432,63 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_valuedecl(c
             throw std::runtime_error("interpreter: unknown node kind");
         break;
     }
+}
+
+// Class.new(name, extends: base) do ... end
+// The class is only returned, it is not found by its name. So, it never replaces another class.
+static std::shared_ptr<lavi::lang::object> create_class(
+    lavi::lang::interpreter* interpreter,
+    const lavi::lang::parser::ast_node& source_code,
+    const std::vector<std::shared_ptr<lavi::lang::object>>& positional_params,
+    const std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>>& named_params
+)
+{
+    if(positional_params.size() != 1) {
+        throw lavi::lang::exception(
+            interpreter,
+            "Class.new expects the name of the class, but " + std::to_string(positional_params.size()) + " parameters were given",
+            lavi::lang::runtime_error_class
+        );
+    }
+
+    const auto& name = positional_params[0];
+
+    if(name->klass != lavi::lang::string_class) {
+        throw lavi::lang::exception(
+            interpreter,
+            "The name of a class must be a String, but it is a " + name->klass->name,
+            lavi::lang::type_error_class
+        );
+    }
+
+    std::shared_ptr<lavi::lang::klass> base;
+    auto base_it = named_params.find("extends");
+
+    if(base_it != named_params.end()) {
+        if(!base_it->second || base_it->second->klass != lavi::lang::class_class) {
+            throw lavi::lang::exception(
+                interpreter,
+                "The base of a class must be a Class",
+                lavi::lang::type_error_class
+            );
+        }
+
+        base = base_it->second->as<std::shared_ptr<lavi::lang::klass>>();
+    }
+
+    auto klass = lavi::lang::klass::create(name->as<std::string>());
+    klass->is_defined = true;
+
+    if(base) {
+        klass->base = base;
+        base->deriveds.push_back(klass);
+    }
+
+    if(auto* block = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_yield_block)) {
+        interpreter->define_class_body(klass, *block->block());
+    }
+
+    return lavi::lang::api::to_object(interpreter, klass);
 }
 
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(const lavi::lang::parser::ast_node& source_code)
@@ -439,11 +563,9 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
     if(function_name == "new") {
         // Class.new
         if(current_context->klass == lavi::lang::class_class) {
-            throw lavi::lang::exception(
-                this,
-                "Class.new is not supported",
-                lavi::lang::runtime_error_class
-            );
+            pop_context_from_node_object_if_any(this, source_code);
+
+            return create_class(this, source_code, positional_params, named_params);
         }
 
         auto ret = lavi::lang::api::new_object(
@@ -699,6 +821,8 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
         exit(1);
     }
 
+    current_context->use_lexical_context_of(*method_to_call);
+
     if(method_to_call->block_ast.childrens().size()) {
         for(size_t i = 0; i < method_to_call->positional_params.size(); i++) {
             current_context->variables[method_to_call->positional_params[i].name] = current_context->positional_params[i];
@@ -721,12 +845,15 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
         ret = method_to_call->native_function(this);
     }
 
-    for (auto& [name, value] : current_context->variables) {
-        if(value && value->base_instance) {
-            if(value.use_count() == 2) {
-                // used by base_instance and current_context->variables
-                value->base_instance = nullptr;
-                // Now the use count is 1, it will be destroyed when the current_context is destroyed
+    // The variables of a captured context are still in use
+    if(!current_context->is_captured) {
+        for (auto& [name, value] : current_context->variables) {
+            if(value && value->base_instance) {
+                if(value.use_count() == 2) {
+                    // used by base_instance and current_context->variables
+                    value->base_instance = nullptr;
+                    // Now the use count is 1, it will be destroyed when the current_context is destroyed
+                }
             }
         }
     }
@@ -899,10 +1026,38 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_return(c
     return ret;
 }
 
+std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_native_block(
+    lavi::lang::native_block block,
+    std::vector<std::shared_ptr<lavi::lang::object>> positional_params,
+    std::shared_ptr<lavi::lang::object> self
+)
+{
+    push_context(std::move(self));
+    current_context->positional_params = std::move(positional_params);
+
+    auto ret = block(this);
+
+    pop_context();
+
+    return ret;
+}
+
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_yield(const lavi::lang::parser::ast_node& source_code)
 {
     // Previous block
     auto block = current_context->given_block;
+
+    if(!block && current_context->given_native_block) {
+        std::vector<std::shared_ptr<lavi::lang::object>> params;
+
+        if(auto* params_node = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_params)) {
+            for(auto& param : params_node->childrens()) {
+                params.push_back(execute(param));
+            }
+        }
+
+        return execute_native_block(current_context->given_native_block, std::move(params));
+    }
 
     if(!block) {
         throw lavi::lang::exception(
@@ -1123,6 +1278,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute(const lavi:
         set(lavi::lang::parser::ast_node_type::ast_node_context,              &lavi::lang::interpreter::execute_context);
         set(lavi::lang::parser::ast_node_type::ast_node_fn_return,            &lavi::lang::interpreter::execute_fn_return);
         set(lavi::lang::parser::ast_node_type::ast_node_fn_decl,              &lavi::lang::interpreter::execute_fn_decl);
+        set(lavi::lang::parser::ast_node_type::ast_node_alias,                &lavi::lang::interpreter::execute_alias);
         set(lavi::lang::parser::ast_node_type::ast_node_valuedecl,            &lavi::lang::interpreter::execute_valuedecl);
         set(lavi::lang::parser::ast_node_type::ast_node_fn_call,              &lavi::lang::interpreter::execute_fn_call);
         set(lavi::lang::parser::ast_node_type::ast_node_interpolated_string,  &lavi::lang::interpreter::execute_interpolated_string);
@@ -1261,6 +1417,7 @@ void lavi::lang::interpreter::push_block_context()
     auto ctx = std::make_shared<interpreter_context>();
     ctx->is_block_context = true;
     ctx->given_block = current_context->given_block;
+    ctx->given_native_block = current_context->given_native_block;
     ctx->given_block_lexical_context = current_context->given_block_lexical_context;
 
     // Always inherit the immediate parent context as lexical_parent so that a loop or

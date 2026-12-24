@@ -13,7 +13,10 @@ namespace lavi {
         class klass;
         class function;
         class interpreter;
+        struct interpreter_context;
         using inline_function = std::shared_ptr<lavi::lang::object>(*)(lavi::lang::interpreter*, std::shared_ptr<lavi::lang::object>&, const lavi::lang::parser::ast_node&);
+        // A block written in C++. Its parameters are the positional_params of the current context.
+        using native_block = std::function<std::shared_ptr<lavi::lang::object>(lavi::lang::interpreter*)>;
         enum class function_storage_type {
             instance_function,
             class_function,
@@ -38,6 +41,11 @@ namespace lavi {
             std::vector<fn_parameter> positional_params;
             std::vector<fn_parameter> named_params;
             std::function<std::shared_ptr<lavi::lang::object>(lavi::lang::interpreter*)> native_function;
+
+            // Only for functions created from a block: the context where the block was written, and the block which
+            // was given to that context, used by yield. The block is a copy, because the function can live longer.
+            std::shared_ptr<lavi::lang::interpreter_context> lexical_context;
+            lavi::lang::parser::ast_node lexical_given_block;
 
             function() = default;
 

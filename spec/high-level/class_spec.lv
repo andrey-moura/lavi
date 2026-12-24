@@ -497,11 +497,181 @@ describe 'class' do
         Class.find(1)
       end.to raise_error(TypeError)
     end
+  end
+  context 'when using Class.new' do
+    class ClassCreateAnimal
+      var species = 'generic animal'
+      var name = null
 
-    it 'throws an error when new is used instead' do
-      expect do
-        Class.new('ClassToFind')
-      end.to raise_error(RuntimeError)
+      fn init(n)
+        name = n
+      end
+
+      fn describe_animal
+        "${name}: ${species}"
+      end
+    end
+
+    class ClassCreateEmptyBase
+      fn value
+        42
+      end
+    end
+
+    fn class_create_error
+      try
+        yield
+      catch(e)
+        return e
+      end
+
+      null
+    end
+
+    it 'returns a class with the given name' do
+      var created = Class.new('ClassCreatedNamed')
+
+      expect(created.name).to eq('ClassCreatedNamed')
+    end
+
+    it 'creates instances' do
+      var created = Class.new('ClassCreatedInstance')
+      var object = created.new
+
+      expect(object.class == created).to eq(true)
+      expect(object.is_a?(created)).to eq(true)
+    end
+
+    it 'accepts a name created at runtime' do
+      ['First', 'Second'].each do (prefix)
+        var created = Class.new("${prefix}Class")
+
+        expect(created.name).to eq("${prefix}Class")
+      end
+    end
+
+    it 'creates a different class each time' do
+      var first = Class.new('ClassCreatedTwice')
+      var second = Class.new('ClassCreatedTwice')
+
+      expect(first == second).to eq(false)
+      expect(first.new.is_a?(second)).to eq(false)
+    end
+
+    it 'does not replace a class with the same name' do
+      var created = Class.new('ClassCreateEmptyBase')
+
+      expect(created == ClassCreateEmptyBase).to eq(false)
+      expect(ClassCreateEmptyBase.new.value).to eq(42)
+    end
+
+    context 'with a base' do
+      it 'inherits the functions' do
+        var created = Class.new('ClassCreatedDerived', extends: ClassCreateEmptyBase)
+
+        expect(created.new.value).to eq(42)
+        expect(created.new.is_a?(ClassCreateEmptyBase)).to eq(true)
+      end
+
+      it 'calls the init of the base with super' do
+        var created = Class.new('ClassCreatedDog', extends: ClassCreateAnimal) do
+          fn init(n)
+            super(n)
+            species = 'dog'
+          end
+        end
+
+        expect(created.new('Rex').describe_animal).to eq('Rex: dog')
+      end
+
+      it 'accepts a created class as the base' do
+        var base = Class.new('ClassCreatedBase') do
+          fn value
+            7
+          end
+        end
+        var derived = Class.new('ClassCreatedFromCreated', extends: base)
+
+        expect(derived.new.value).to eq(7)
+      end
+
+      it 'is one of the subclasses of the base' do
+        var base = Class.new('ClassCreatedWithSubclasses')
+        Class.new('ClassCreatedSubclass', extends: base)
+
+        expect(base.subclasses.size).to eq(1)
+        expect(base.subclasses[0].name).to eq('ClassCreatedSubclass')
+      end
+    end
+
+    context 'with a block' do
+      it 'accepts variables and functions' do
+        var created = Class.new('ClassCreatedCounter') do
+          var count = 1
+
+          fn add(n)
+            count += n
+          end
+        end
+
+        var first = created.new
+        var second = created.new
+        first.add(2)
+
+        expect(first.count).to eq(3)
+        expect(second.count).to eq(1)
+      end
+
+      it 'accepts static functions' do
+        var created = Class.new('ClassCreatedStatic') do
+          static fn double(n)
+            n * 2
+          end
+        end
+
+        expect(created.double(4)).to eq(8)
+      end
+
+      it 'accepts enums' do
+        var created = Class.new('ClassCreatedEnum') do
+          enum Status
+            active
+            inactive
+          end
+        end
+
+        var object = created.new
+        object.status = :active
+
+        expect(object.active?).to eq(true)
+        expect(object.inactive?).to eq(false)
+      end
+    end
+
+    context 'when it is not possible to create the class' do
+      it 'throws an error without a name' do
+        var error = class_create_error do
+          Class.new
+        end
+
+        expect(error.class).to eq(RuntimeError)
+      end
+
+      it 'throws an error when the name is not a string' do
+        var error = class_create_error do
+          Class.new(1)
+        end
+
+        expect(error.class).to eq(TypeError)
+      end
+
+      it 'throws an error when the base is not a class' do
+        var error = class_create_error do
+          Class.new('ClassCreatedWrongBase', extends: 'text')
+        end
+
+        expect(error.class).to eq(TypeError)
+      end
     end
   end
 end
