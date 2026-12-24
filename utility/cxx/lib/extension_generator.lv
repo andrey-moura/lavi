@@ -6,10 +6,13 @@ namespace CXX
     // The name of the extension, such as 'lavi-gui'.
     var name = null
     var bindings = []
+    // The names of the functions which load the functions declared outside of the classes
+    var functions_loaders = []
 
-    fn init(n, b)
+    fn init(n, b, f)
       name = n
       bindings = b
+      functions_loaders = f
     end
 
     // The name of the C++ class of the extension, such as 'lavi_gui_extension'. The characters which are not
@@ -51,6 +54,10 @@ namespace CXX
         source += "extern std::shared_ptr<lavi::lang::klass> create_${binding.identifier}_class();\n"
       end
 
+      functions_loaders.each do (loader)
+        source += "extern void ${loader}(lavi::lang::interpreter* interpreter);\n"
+      end
+
       source += "\n"
       source += "class ${extension} : public lavi::lang::extension\n"
       source += "{\n"
@@ -64,6 +71,10 @@ namespace CXX
 
       bindings.each do (binding)
         source += "    interpreter->load(create_${binding.identifier}_class());\n"
+      end
+
+      functions_loaders.each do (loader)
+        source += "    ${loader}(interpreter);\n"
       end
 
       source += "  }\n"

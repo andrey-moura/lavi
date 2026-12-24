@@ -37,14 +37,19 @@ namespace CXX
     end
   end
 
-  // Generates the C++ source which creates the Lavi classes for the classes declared in a header, like the
-  // classes in src/classes of the Lavi language.
+  // Generates the C++ source which creates the Lavi classes for the classes and the functions declared in a header,
+  // like the classes in src/classes of the Lavi language.
   //
   // The 'lavi' namespace is ignored and the other namespaces and the classes are converted to PascalCase, so
   // 'lavi::engine::main_window' is created as 'Engine::MainWindow'.
+  //
+  // The functions of a namespace are static functions of a Lavi class with its name, so 'lavi::process::start' is
+  // called as 'Process.start'. The functions without a namespace, or in the 'lavi' namespace, are global functions.
   class Generator
     var header_path = null
     var bindings = []
+    // The namespaces with functions (CXX::Binding). The lavi_path is empty for the global functions.
+    var function_bindings = []
     // The bindings of all the headers of the library, which can be returned by the classes of this header
     var external_bindings = []
 
@@ -71,26 +76,29 @@ namespace CXX
 
       var empty = []
 
-      collect(unit, empty, empty, empty)
+      collect(unit, empty, empty, empty, true)
     end
 
     // Collects the classes declared in the children of a node. cxx_scope has all the C++ names, cxx_path and
-    // lavi_path don't have the 'lavi' namespace.
-    fn collect(node, cxx_scope, cxx_path, lavi_path)
+    // lavi_path don't have the 'lavi' namespace. The functions are not collected in classes, where they are methods,
+    // and in anonymous namespaces, which are private to the header.
+    fn collect(node, cxx_scope, cxx_path, lavi_path, collect_functions)
       node.children.each do (child)
         if child.namespacedecl?
-          collect_namespace(child, cxx_scope, cxx_path, lavi_path)
+          collect_namespace(child, cxx_scope, cxx_path, lavi_path, collect_functions)
         else if child.linkagedecl?
-          collect(child, cxx_scope, cxx_path, lavi_path)
+          collect(child, cxx_scope, cxx_path, lavi_path, collect_functions)
         else if child.context?
-          collect(child, cxx_scope, cxx_path, lavi_path)
+          collect(child, cxx_scope, cxx_path, lavi_path, collect_functions)
         else if child.classdecl?
           collect_class(child, cxx_scope, cxx_path, lavi_path)
+        else if child.fn_decl? && collect_functions
+          collect_function(child, cxx_scope, cxx_path, lavi_path)
         end
       end
     end
 
-    fn collect_namespace(namespace_node, cxx_scope, cxx_path, lavi_path)
+    fn collect_namespace(namespace_node, cxx_scope, cxx_path, lavi_path, collect_functions)
       var inner_cxx_scope = copy(cxx_scope)
       var inner_cxx_path = copy(cxx_path)
       var inner_lavi_path = copy(lavi_path)
@@ -108,7 +116,69 @@ namespace CXX
         end
       end
 
-      collect(namespace_node.child_from_type(:context), inner_cxx_scope, inner_cxx_path, inner_lavi_path)
+      var named = namespace_node.decname != null
+
+      collect(namespace_node.child_from_type(:context), inner_cxx_scope, inner_cxx_path, inner_lavi_path, collect_functions && named)
+    end
+
+    // Collects a function declared outside of a class.
+    fn collect_function(function_node, cxx_scope, cxx_path, lavi_path)
+      var name = function_node.decname
+
+      // Out of class definitions, such as 'window::show', are bound by the class
+      return if name.include?('::')
+      return if name.starts_with?('operator') && lavi_name_of(name, name) != name
+
+      var scope = copy(cxx_scope)
+
+      scope.push(name)
+
+      var where = scope.join('::')
+      var function = method_from(function_node, null, where, true)
+
+      return if function == null
+
+      var index = function_binding_index(cxx_scope, cxx_path, lavi_path)
+      var existing = function_bindings[index].methods.find do (other)
+        other.lavi_name == function.lavi_name
+      end
+
+      if existing == null
+        function_bindings[index].methods.push(function)
+      else if existing.name != function.name || !same_parameters?(existing, function)
+        throw "${where}: overloaded functions are not supported"
+      end
+    end
+
+    // The index of the namespace in function_bindings, which is added when it is not found.
+    fn function_binding_index(cxx_scope, cxx_path, lavi_path)
+      var cxx_name = cxx_scope.join('::')
+      var index = 0
+
+      loop while index < function_bindings.size
+        return index if function_bindings[index].cxx_name == cxx_name
+
+        index += 1
+      end
+
+      function_bindings.push(CXX::Binding.new(cxx_scope, cxx_path, lavi_path, [], []))
+
+      return index
+    end
+
+    // Whether the functions have the same parameter types, such as a function which is declared and then defined.
+    fn same_parameters?(left, right)
+      return false unless left.parameters.size == right.parameters.size
+
+      var index = 0
+
+      loop while index < left.parameters.size
+        return false unless left.parameters[index].type == right.parameters[index].type
+
+        index += 1
+      end
+
+      return true
     end
 
     fn collect_class(class_node, cxx_scope, cxx_path, lavi_path)
@@ -131,7 +201,7 @@ namespace CXX
       bindings.push(CXX::Binding.new(class_cxx_scope, class_cxx_path, class_lavi_path, methods, constructor_parameters))
 
       // Nested classes
-      collect(body, class_cxx_scope, class_cxx_path, class_lavi_path)
+      collect(body, class_cxx_scope, class_cxx_path, class_lavi_path, false)
     end
 
     // Methods
@@ -150,7 +220,8 @@ namespace CXX
         if member.access?
           access = member.content
         else if member.fn_decl? && access == 'public'
-          var method = method_from(member, class_name)
+          var where = "${class_name}::${member.decname}"
+          var method = method_from(member, class_name, where, has_specifier?(member, 'static'))
 
           if method != null
             var key = "${method.class_function} ${method.lavi_name}"
@@ -169,10 +240,9 @@ namespace CXX
     end
 
     // The method of a member function, or null when it is not bound: constructors, destructors, deleted
-    // functions and friends.
-    fn method_from(member, class_name)
+    // functions and friends. class_name is null for the functions declared outside of a class.
+    fn method_from(member, class_name, where, class_function)
       var name = member.decname
-      var where = "${class_name}::${name}"
 
       return null if has_specifier?(member, 'friend')
       return null if has_qualifier?(member, '= delete')
@@ -187,7 +257,6 @@ namespace CXX
 
       var return_type = cast_type(member.child_from_type(:decltype).content)
       var lavi_name = lavi_name_of(name, where)
-      var class_function = has_specifier?(member, 'static')
       var parameters = parameters_of(member, where)
 
       // Predicates are named with a question mark in Lavi, such as 'open?' for 'bool is_open()'
@@ -369,6 +438,8 @@ namespace CXX
         source += generate_class(binding)
       end
 
+      source += generate_functions
+
       return source
     end
 
@@ -439,6 +510,63 @@ namespace CXX
 
       source += "\n"
       source += "  return ${klass};\n"
+      source += "}\n"
+
+      return source
+    end
+
+    // The name of the function which loads the functions of the header, such as 'load_process_functions'.
+    fn functions_loader
+      var parts = header_path.split('/')
+      var file_name = parts[parts.size - 1].split('.')[0]
+      var identifier = ''
+      var index = 0
+
+      loop while index < file_name.size
+        var character = file_name[index]
+
+        if character.alnum? || character == '_'
+          identifier += character
+        else
+          identifier += '_'
+        end
+
+        index += 1
+      end
+
+      return "load_${identifier}_functions"
+    end
+
+    // The function which loads the functions declared outside of the classes. More than one header can add functions
+    // to the same namespace, so its class is created only when it does not exist.
+    fn generate_functions
+      return '' if function_bindings.empty?
+
+      var source = "\n"
+
+      source += "void ${functions_loader}(lavi::lang::interpreter* interpreter)\n"
+      source += "{\n"
+
+      function_bindings.each do (binding)
+        var target = 'interpreter->global_context'
+
+        unless binding.lavi_path.empty?
+          target = "${binding.identifier}_namespace"
+
+          source += "\n"
+          source += "  auto ${target} = interpreter->find_class(\"${binding.name}\");\n"
+          source += "\n"
+          source += "  if (!${target}) {\n"
+          source += "    ${target} = lavi::lang::klass::create_builtin(\"${binding.name}\");\n"
+          source += "    interpreter->load(${target});\n"
+          source += "  }\n"
+        end
+
+        binding.methods.each do (method)
+          source += generate_method(binding, target, method)
+        end
+      end
+
       source += "}\n"
 
       return source
