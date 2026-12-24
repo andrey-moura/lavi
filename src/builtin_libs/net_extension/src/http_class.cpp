@@ -1,5 +1,5 @@
 #include <lavi/lang/api.hpp>
-#include <andy/net/http.hpp>
+#include <lavi/lang/http.hpp>
 
 #include <iostream>
 
@@ -14,7 +14,7 @@ void create_http_class()
     http_class->functions["get"] = std::make_shared<lavi::lang::function>("get", std::initializer_list<std::string>{ "url" }, [](lavi::lang::interpreter* interpreter) {
         const auto& url = interpreter->current_context->positional_params[0]->as<std::string>();
 
-        auto response = lavi::net::http::get(url);
+        auto response = lavi::lang::http::get(url);
         int status_code = response.status_code;
         std::shared_ptr<lavi::lang::object> response_object = lavi::lang::object::create(interpreter, response_class, std::move(response));
 
