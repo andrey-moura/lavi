@@ -85,6 +85,25 @@ LAVI_SPEC {
       expect(api::is_truthy(interpreter(), without_block)).to(eq(false));
     });
 
+    it("is run by a function created with define_function", [] {
+      eval(
+        "class NativeDefined\nend\n"
+        "fn native_define\n"
+        "  NativeDefined.define_function('run') do\n    yield\n  end\n"
+        "end\n"
+        "native_define do\n  1\nend"
+      );
+
+      auto defined = eval("NativeDefined.new");
+      auto result = api::call(
+        interpreter(), "run", defined, {}, {}, [](auto* interpreter) {
+          return api::to_object(interpreter, 2);
+        }
+      );
+
+      expect(result->as<int>()).to(eq(2));
+    });
+
     it("is run by instance_eval with the object as self", [] {
       eval("fn native_instance_eval\n  'object'.instance_eval\nend");
 

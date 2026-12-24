@@ -54,6 +54,8 @@ namespace lavi
                 ast_node_classdecl_base,
 
                 ast_node_fn_decl,
+                ast_node_alias,
+                ast_node_alias_existing,
                 ast_node_fn_return,
                 ast_node_fn_call,
                 ast_node_fn_params,
@@ -284,6 +286,7 @@ namespace lavi
             lavi::lang::parser::ast_node parse_keyword_throw(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_try(lavi::lang::lexer& lexer);
             lavi::lang::parser::ast_node parse_keyword_enum(lavi::lang::lexer& lexer);
+            lavi::lang::parser::ast_node parse_keyword_alias(lavi::lang::lexer& lexer);
         };
     }
 }; // namespace lavi

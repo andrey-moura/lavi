@@ -31,6 +31,8 @@ namespace lavi
             bool catching_exception = false;
             std::shared_ptr<lavi::lang::object> return_value;
             bool is_block_context = false;
+            // A function created from a block uses the variables of this context, even after it is popped.
+            bool is_captured = false;
             std::shared_ptr<lavi::lang::interpreter_context> lexical_parent = nullptr;
             std::shared_ptr<lavi::lang::interpreter_context> given_block_lexical_context = nullptr;
             const lavi::lang::parser::ast_node* caller_node = nullptr;
@@ -38,6 +40,10 @@ namespace lavi
             std::map<std::string, std::shared_ptr<lavi::lang::klass>, std::less<>> forward_declarations;
 
             std::string fully_qualified_name(std::string_view name) const;
+
+            /// @brief Give access to the context where the block of the function was written, if it was created from one.
+            /// @param function The function which will be executed in this context.
+            void use_lexical_context_of(const lavi::lang::function& function);
         };
     }; // namespace lang
 }; // namespace lavi
