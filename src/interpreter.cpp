@@ -200,6 +200,63 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_decl(con
     return nullptr;
 }
 
+std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_alias(const lavi::lang::parser::ast_node& source_code)
+{
+    std::string_view existing_name = source_code.child_content_from_type(lavi::lang::parser::ast_node_type::ast_node_alias_existing);
+    std::shared_ptr<lavi::lang::function> function;
+
+    for(auto ctx = current_context; ctx && !function; ctx = ctx->lexical_parent) {
+        auto it = ctx->functions.find(existing_name);
+
+        if(it != ctx->functions.end()) {
+            function = it->second;
+        }
+    }
+
+    if(!function) {
+        auto it = global_context->functions.find(existing_name);
+
+        if(it == global_context->functions.end()) {
+            throw lavi::lang::exception(
+                this,
+                "'" + std::string(existing_name) + "'",
+                lavi::lang::no_function_error_class
+            );
+        }
+
+        function = it->second;
+    }
+
+    current_context->functions[std::string(source_code.decname())] = std::move(function);
+    return nullptr;
+}
+
+// Adds the alias to the class. The existing function can be inherited.
+static void define_class_alias(lavi::lang::interpreter* interpreter, lavi::lang::klass& klass, const lavi::lang::parser::ast_node& alias_node, bool is_static)
+{
+    std::string_view existing_name = alias_node.child_content_from_type(lavi::lang::parser::ast_node_type::ast_node_alias_existing);
+
+    auto functions_of = [is_static](lavi::lang::klass& k) -> auto& {
+        return is_static ? k.functions : k.instance_functions;
+    };
+
+    for(auto* k = &klass; k; k = k->base.get()) {
+        auto it = functions_of(*k).find(existing_name);
+
+        if(it != functions_of(*k).end()) {
+            auto function = it->second;
+            functions_of(klass)[std::string(alias_node.decname())] = std::move(function);
+            return;
+        }
+    }
+
+    throw lavi::lang::exception(
+        interpreter,
+        "'" + std::string(existing_name) + "' for class '" + klass.name + "'",
+        lavi::lang::no_function_error_class
+    );
+}
+
 static std::shared_ptr<lavi::lang::klass> do_execute_classdecl(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& source_code)
 {
     std::string class_name = interpreter->current_context->fully_qualified_name(source_code.decname());
@@ -264,6 +321,11 @@ void lavi::lang::interpreter::define_class_body(const std::shared_ptr<lavi::lang
             } else {
                 klass->instance_functions[method->name] = method;
             }
+        }
+        break;
+        case lavi::lang::parser::ast_node_type::ast_node_alias: {
+            bool is_static = class_child.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declstatic) || is_namespace;
+            define_class_alias(this, *klass, class_child, is_static);
         }
         break;
         case lavi::lang::parser::ast_node_type::ast_node_vardecl: {
@@ -1188,6 +1250,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute(const lavi:
         set(lavi::lang::parser::ast_node_type::ast_node_context,              &lavi::lang::interpreter::execute_context);
         set(lavi::lang::parser::ast_node_type::ast_node_fn_return,            &lavi::lang::interpreter::execute_fn_return);
         set(lavi::lang::parser::ast_node_type::ast_node_fn_decl,              &lavi::lang::interpreter::execute_fn_decl);
+        set(lavi::lang::parser::ast_node_type::ast_node_alias,                &lavi::lang::interpreter::execute_alias);
         set(lavi::lang::parser::ast_node_type::ast_node_valuedecl,            &lavi::lang::interpreter::execute_valuedecl);
         set(lavi::lang::parser::ast_node_type::ast_node_fn_call,              &lavi::lang::interpreter::execute_fn_call);
         set(lavi::lang::parser::ast_node_type::ast_node_interpolated_string,  &lavi::lang::interpreter::execute_interpolated_string);
