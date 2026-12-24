@@ -4,9 +4,6 @@
 [submodule "modules/andy-console"]
 	path = modules/andy-console
 	url = https://github.com/andrey-moura/andy-console.git
-[submodule "modules/andy-tests"]
-	path = modules/andy-tests
-	url = https://github.com/andrey-moura/andy-tests.git
 [submodule "modules/asio"]
 	path = modules/asio
 	url = https://github.com/chriskohlhoff/asio.git

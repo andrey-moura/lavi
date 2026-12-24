@@ -14,6 +14,8 @@ namespace lavi {
         class function;
         class interpreter;
         using inline_function = std::shared_ptr<lavi::lang::object>(*)(lavi::lang::interpreter*, std::shared_ptr<lavi::lang::object>&, const lavi::lang::parser::ast_node&);
+        // A block written in C++. Its parameters are the positional_params of the current context.
+        using native_block = std::function<std::shared_ptr<lavi::lang::object>(lavi::lang::interpreter*)>;
         enum class function_storage_type {
             instance_function,
             class_function,

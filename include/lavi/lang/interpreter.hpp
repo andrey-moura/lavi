@@ -60,6 +60,12 @@ namespace lavi
             std::shared_ptr<lavi::lang::object> execute_else(const lavi::lang::parser::ast_node& source_code);
             std::shared_ptr<lavi::lang::object> execute_condition(const lavi::lang::parser::ast_node& source_code);
             std::shared_ptr<lavi::lang::object> execute_yield(const lavi::lang::parser::ast_node& source_code);
+            // Runs a C++ block in a new context.
+            std::shared_ptr<lavi::lang::object> execute_native_block(
+                lavi::lang::native_block block,
+                std::vector<std::shared_ptr<lavi::lang::object>> positional_params = {},
+                std::shared_ptr<lavi::lang::object> self = nullptr
+            );
             std::shared_ptr<lavi::lang::object> execute_try(const lavi::lang::parser::ast_node& source_code);
             std::shared_ptr<lavi::lang::object> execute_throw(const lavi::lang::parser::ast_node& source_code);
 

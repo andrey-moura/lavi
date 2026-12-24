@@ -21,6 +21,8 @@ namespace lavi
             std::vector<std::shared_ptr<lavi::lang::object>> positional_params;
             
             const lavi::lang::parser::ast_node* given_block = nullptr;
+            // Used instead of given_block when the function is called from C++.
+            lavi::lang::native_block given_native_block;
 
             bool did_break = false;
             bool did_next = false;

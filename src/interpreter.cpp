@@ -899,10 +899,38 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_return(c
     return ret;
 }
 
+std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_native_block(
+    lavi::lang::native_block block,
+    std::vector<std::shared_ptr<lavi::lang::object>> positional_params,
+    std::shared_ptr<lavi::lang::object> self
+)
+{
+    push_context(std::move(self));
+    current_context->positional_params = std::move(positional_params);
+
+    auto ret = block(this);
+
+    pop_context();
+
+    return ret;
+}
+
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_yield(const lavi::lang::parser::ast_node& source_code)
 {
     // Previous block
     auto block = current_context->given_block;
+
+    if(!block && current_context->given_native_block) {
+        std::vector<std::shared_ptr<lavi::lang::object>> params;
+
+        if(auto* params_node = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_params)) {
+            for(auto& param : params_node->childrens()) {
+                params.push_back(execute(param));
+            }
+        }
+
+        return execute_native_block(current_context->given_native_block, std::move(params));
+    }
 
     if(!block) {
         throw lavi::lang::exception(
@@ -1261,6 +1289,7 @@ void lavi::lang::interpreter::push_block_context()
     auto ctx = std::make_shared<interpreter_context>();
     ctx->is_block_context = true;
     ctx->given_block = current_context->given_block;
+    ctx->given_native_block = current_context->given_native_block;
     ctx->given_block_lexical_context = current_context->given_block_lexical_context;
 
     // Always inherit the immediate parent context as lexical_parent so that a loop or

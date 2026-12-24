@@ -33,6 +33,11 @@ Every change in behavior must have specs. Write them in Lavi, inside the
 - `spec/high-level/` for language features, such as classes and loops.
 - `spec/std/` for the built-in classes, such as `String` and `File`.
 
+To test C++ code which can't be tested from Lavi, such as the lexer, write
+the specs in C++, inside `spec/cpp/`. CMake builds one executable for each
+file, and `lvspec` runs them before the Lavi specs.
+It builds them first when something changed.
+
 Make sure that the new specs fail without your change and pass with it.
 
 Before you commit, build the project and run all the specs from the root of
