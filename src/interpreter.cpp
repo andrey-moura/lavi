@@ -1281,7 +1281,12 @@ void lavi::lang::interpreter::push_context(std::shared_ptr<lavi::lang::object> o
 
 void lavi::lang::interpreter::push_context_with_object(std::shared_ptr<lavi::lang::object> object)
 {
-    std::string_view class_name = object->klass ? object->klass->name : "null";
+    std::string_view class_name = "null";
+
+    if(object->klass) {
+        class_name = object->klass->name;
+    }
+
     auto new_context = std::make_shared<interpreter_context>();
 
     stack.push_back(new_context);
