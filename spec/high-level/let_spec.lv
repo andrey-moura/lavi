@@ -1,0 +1,131 @@
+class LetUser
+  var name = null
+
+  fn init(n)
+    name = n
+  end
+
+  fn rename(n)
+    name = n
+  end
+end
+
+describe 'let' do
+  var calls = [0]
+
+  let(:name) do
+    'John'
+  end
+
+  let(:greeting) do
+    "hello ${name}"
+  end
+
+  let(:counted) do
+    calls.push(1)
+    calls.size
+  end
+
+  let(:empty) do
+    calls.push(1)
+    null
+  end
+
+  let(:group_name) do
+    self.class.name
+  end
+
+  let(:list) do
+    [1, 2]
+  end
+
+  let(:user) do
+    LetUser.new(name)
+  end
+
+  it 'returns the value' do
+    expect(name).to eq('John')
+  end
+
+  it 'uses another let' do
+    expect(greeting).to eq('hello John')
+  end
+
+  it 'is lazy' do
+    expect(calls.size).to eq(1)
+  end
+
+  it 'runs once in an example' do
+    expect(counted).to eq(2)
+    expect(counted).to eq(2)
+  end
+
+  it 'runs again in another example' do
+    expect(counted).to eq(3)
+  end
+
+  it 'runs once when the value is null' do
+    var size = calls.size
+    empty
+    empty
+
+    expect(calls.size).to eq(size + 1)
+  end
+
+  it 'uses the functions of the example' do
+    expect(group_name).to eq('let')
+  end
+
+  it 'keeps the changes made to the value in the example' do
+    list.push(3)
+
+    expect(list.size).to eq(3)
+  end
+
+  it 'accepts an object of a class' do
+    expect(user.name).to eq('John')
+    user.rename('Ana')
+
+    expect(user.name).to eq('Ana')
+    expect(user.is_a?(LetUser)).to eq(true)
+  end
+
+  it 'does not keep the changes made by another example' do
+    expect(user.name).to eq('John')
+    expect(list.size).to eq(2)
+  end
+
+  it 'works inside a nested block' do
+    var result = null
+
+    [1, 2].each do (i)
+      result = name
+    end
+
+    expect(result).to eq('John')
+  end
+
+  context 'when overridden' do
+    let(:name) do
+      'Mary'
+    end
+
+    it 'uses the new value' do
+      expect(name).to eq('Mary')
+    end
+
+    it 'is used by the outer let' do
+      expect(greeting).to eq('hello Mary')
+    end
+  end
+
+  context 'sibling' do
+    it 'keeps the outer value' do
+      expect(greeting).to eq('hello John')
+    end
+  end
+
+  it 'keeps the value after the inner context' do
+    expect(name).to eq('John')
+  end
+end
