@@ -25,6 +25,16 @@ As the writer of this language is not a native English speaker, please write in 
 
 When writing a bug fix in a patch, please make it with as few modifications as possible
 
+## Where to fix a bug
+
+The current release is the most recent branch which ends with `x`, such as
+`1.9.x`.
+
+- **The bug is in the current release:** fix it in the release branch, with a
+  pull request. Then bring the fix to `master`.
+- **The bug is only in `master`:** it can be fixed directly in `master`,
+  because the change was not released yet.
+
 ## Test your changes
 
 Every change in behavior must have specs. Write them in Lavi, inside the
