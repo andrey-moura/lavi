@@ -434,6 +434,63 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_valuedecl(c
     }
 }
 
+// Class.new(name, extends: base) do ... end
+// The class is only returned, it is not found by its name. So, it never replaces another class.
+static std::shared_ptr<lavi::lang::object> create_class(
+    lavi::lang::interpreter* interpreter,
+    const lavi::lang::parser::ast_node& source_code,
+    const std::vector<std::shared_ptr<lavi::lang::object>>& positional_params,
+    const std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>>& named_params
+)
+{
+    if(positional_params.size() != 1) {
+        throw lavi::lang::exception(
+            interpreter,
+            "Class.new expects the name of the class, but " + std::to_string(positional_params.size()) + " parameters were given",
+            lavi::lang::runtime_error_class
+        );
+    }
+
+    const auto& name = positional_params[0];
+
+    if(name->klass != lavi::lang::string_class) {
+        throw lavi::lang::exception(
+            interpreter,
+            "The name of a class must be a String, but it is a " + name->klass->name,
+            lavi::lang::type_error_class
+        );
+    }
+
+    std::shared_ptr<lavi::lang::klass> base;
+    auto base_it = named_params.find("extends");
+
+    if(base_it != named_params.end()) {
+        if(!base_it->second || base_it->second->klass != lavi::lang::class_class) {
+            throw lavi::lang::exception(
+                interpreter,
+                "The base of a class must be a Class",
+                lavi::lang::type_error_class
+            );
+        }
+
+        base = base_it->second->as<std::shared_ptr<lavi::lang::klass>>();
+    }
+
+    auto klass = lavi::lang::klass::create(name->as<std::string>());
+    klass->is_defined = true;
+
+    if(base) {
+        klass->base = base;
+        base->deriveds.push_back(klass);
+    }
+
+    if(auto* block = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_yield_block)) {
+        interpreter->define_class_body(klass, *block->block());
+    }
+
+    return lavi::lang::api::to_object(interpreter, klass);
+}
+
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(const lavi::lang::parser::ast_node& source_code)
 {
     std::string_view function_name;
@@ -506,11 +563,9 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
     if(function_name == "new") {
         // Class.new
         if(current_context->klass == lavi::lang::class_class) {
-            throw lavi::lang::exception(
-                this,
-                "Class.new is not supported",
-                lavi::lang::runtime_error_class
-            );
+            pop_context_from_node_object_if_any(this, source_code);
+
+            return create_class(this, source_code, positional_params, named_params);
         }
 
         auto ret = lavi::lang::api::new_object(
