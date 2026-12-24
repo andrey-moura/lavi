@@ -142,6 +142,8 @@ namespace lavi
                     throw std::runtime_error("function '" + std::string(function_name) + "' expects " + std::to_string(function->positional_params.size()) + " positional parameters, but " + std::to_string(interpreter->current_context->positional_params.size()) + " were given");
                 }
 
+                interpreter->current_context->use_lexical_context_of(*function);
+
                 if(function->block_ast.childrens().size()) {
 
                     for(size_t i = 0; i < function->positional_params.size(); i++) {
