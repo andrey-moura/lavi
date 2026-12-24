@@ -76,13 +76,9 @@ describe 'conditional expressions' do
           throw 'error'
         end
         it 'executes the function call when condition is true' do
-          var error_thrown = false
-          try
+          expect do
             throw_error_when_called if true
-          catch(Exception e)
-            error_thrown = e
-          end
-          expect(error_thrown.message).to eq('error')
+          end.to raise_error(Exception, 'error')
         end
 
         it 'skips the function call when condition is false' do
@@ -241,13 +237,9 @@ describe 'conditional expressions' do
           throw_error_when_called unless true
         end
         it 'executes the method when the condition is false' do
-          var error_thrown = false
-          try
+          expect do
             throw_error_when_called unless false
-          catch(Exception e)
-            error_thrown = e
-          end
-          expect(error_thrown.message).to eq('error')
+          end.to raise_error(Exception, 'error')
         end
       end
       context 'of a return statement' do

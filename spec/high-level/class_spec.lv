@@ -320,19 +320,9 @@ describe 'class' do
             class BaseDerivedFromUndefined extends UndefinedBase
             end
 
-            var exception = null
-
-            try
-              var instance = BaseDerivedFromUndefined.new
-            catch(e)
-              exception = e
-            end
-
-            if exception
-              expect(exception.class).to eq(UndefinedClassError)
-            else
-              throw ExpectationNotMetError.new('no exception thrown')
-            end
+            expect do
+              BaseDerivedFromUndefined.new
+            end.to raise_error(UndefinedClassError)
           end
         end
       end
@@ -362,19 +352,9 @@ describe 'class' do
       var f = FooWithBarFunction.new
       expect(f.bar).to eq(42)
 
-      var exeception = null
-
-      try
+      expect do
         f.x
-      catch(e)
-        exeception = e
-      end
-
-      if exeception
-        expect(exeception.class).to eq(NoFunctionError)
-      else
-        throw ExpectationNotMetError.new('no exception thrown')
-      end
+      end.to raise_error(NoFunctionError)
     end
   end
   context 'declared inside a namespace' do
@@ -471,15 +451,9 @@ describe 'class' do
     end
 
     it 'throws an error without a block' do
-      var error = null
-
-      try
+      expect do
         instance_eval_forward(InstanceEvalUser.new)
-      catch(e)
-        error = e
-      end
-
-      expect(error.class).to eq(RuntimeError)
+      end.to raise_error(RuntimeError)
     end
   end
   context 'when using Class.find' do
@@ -492,16 +466,6 @@ describe 'class' do
     namespace ClassFindNamespace
       class Inner
       end
-    end
-
-    fn class_find_error
-      try
-        yield
-      catch(e)
-        return e
-      end
-
-      null
     end
 
     it 'returns the class with the given name' do
@@ -523,19 +487,15 @@ describe 'class' do
     end
 
     it 'throws an error when the class does not exist' do
-      var error = class_find_error do
+      expect do
         Class.find('ClassWhichDoesNotExist')
-      end
-
-      expect(error.class).to eq(UndefinedClassError)
+      end.to raise_error(UndefinedClassError)
     end
 
     it 'throws an error when the name is not a string' do
-      var error = class_find_error do
+      expect do
         Class.find(1)
-      end
-
-      expect(error.class).to eq(TypeError)
+      end.to raise_error(TypeError)
     end
   end
   context 'when using Class.new' do

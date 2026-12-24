@@ -1,0 +1,40 @@
+// Matches when the block given to expect throws an error of the given class,
+// or of a class derived from it. The message is only checked when given.
+class RaiseError extends Matcher
+  var expected_class = null
+  var expected_message = null
+
+  fn init(error_class, message)
+    expected_class = error_class
+    expected_message = message
+  end
+
+  fn matches?(actual)
+    return false if actual.class != BlockResult
+    return false if actual.thrown == null
+    return false if !actual.thrown.is_a?(expected_class)
+    return true if expected_message == null
+
+    actual.thrown.message == expected_message
+  end
+
+  fn failure_message(actual)
+    return "raise_error needs a block" if actual.class != BlockResult
+
+    var expected = "${expected_class}"
+
+    if expected_message != null
+      expected = "${expected}: ${expected_message}"
+    end
+
+    var thrown = actual.thrown
+
+    return "Expected ${expected}, but nothing was thrown" if thrown == null
+
+    "Expected ${expected}, but got ${thrown.class}: ${thrown.message}"
+  end
+end
+
+fn raise_error(error_class = Exception, message = null)
+  RaiseError.new(error_class, message)
+end
