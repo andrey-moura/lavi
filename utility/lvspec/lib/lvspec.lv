@@ -1,5 +1,8 @@
 // Base of the classes created by describe and context
 class ExampleGroup
+    // The names and the values of the let functions already called by the example
+    var let_names = []
+    var let_values = []
 end
 
 var describe_stack = []
@@ -47,6 +50,25 @@ fn describe(what)
 end
 
 alias context describe
+
+// Defines a function which returns the value of the block. The block runs on the first call of each example.
+fn let(name)
+    current_group.define_function(name) do
+        var i = 0
+
+        loop while i < let_names.size
+            return let_values[i] if let_names[i] == name
+            i += 1
+        end
+
+        // Runs the block given to let
+        let_values.push(self.instance_eval)
+        let_names.push(name)
+
+        // push stores a copy, so return the stored value
+        let_values[let_values.size - 1]
+    end
+end
 
 // Runs the block on a new instance of the class of the group
 fn it(what)
