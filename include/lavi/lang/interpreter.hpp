@@ -41,6 +41,7 @@ namespace lavi
             std::shared_ptr<lavi::lang::object> execute_classdecl(const lavi::lang::parser::ast_node& source_code);
             std::shared_ptr<lavi::lang::object> execute_classdecl_base(const lavi::lang::parser::ast_node& source_code);
             std::shared_ptr<lavi::lang::object> execute_fn_decl(const lavi::lang::parser::ast_node& source_code);
+            std::shared_ptr<lavi::lang::object> execute_alias(const lavi::lang::parser::ast_node& source_code);
             std::shared_ptr<lavi::lang::object> execute_fn_return(const lavi::lang::parser::ast_node& source_code);
             std::shared_ptr<lavi::lang::object> execute_fn_call(const lavi::lang::parser::ast_node& source_code);
             std::shared_ptr<lavi::lang::object> execute_fn_params(const lavi::lang::parser::ast_node& source_code);
