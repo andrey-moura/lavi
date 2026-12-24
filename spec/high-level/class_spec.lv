@@ -404,6 +404,84 @@ describe 'class' do
       end
     end
   end
+  context 'when using instance_eval' do
+    class InstanceEvalUser
+      var name = 'andrey'
+
+      fn greeting
+        "hello ${name}"
+      end
+    end
+
+    class InstanceEvalDerived extends InstanceEvalUser
+    end
+
+    fn instance_eval_forward(object)
+      object.instance_eval
+    end
+
+    it 'runs the block on the object' do
+      var user = InstanceEvalUser.new
+
+      var result = user.instance_eval do
+        name = 'maria'
+        greeting
+      end
+
+      expect(result).to eq('hello maria')
+      expect(user.name).to eq('maria')
+    end
+
+    it 'sets self to the object' do
+      var user = InstanceEvalUser.new
+
+      var same = user.instance_eval do
+        self == user
+      end
+
+      expect(same).to eq(true)
+    end
+
+    it 'keeps the variables from outside the block' do
+      var user = InstanceEvalUser.new
+      var suffix = '!'
+      var result = null
+
+      user.instance_eval do
+        result = greeting + suffix
+      end
+
+      expect(result).to eq('hello andrey!')
+    end
+
+    it 'finds the functions and variables of the base' do
+      var result = InstanceEvalDerived.new.instance_eval do
+        "${name}: ${greeting}"
+      end
+
+      expect(result).to eq('andrey: hello andrey')
+    end
+
+    it 'runs the block given to the function which calls it' do
+      var result = instance_eval_forward(InstanceEvalUser.new) do
+        greeting
+      end
+
+      expect(result).to eq('hello andrey')
+    end
+
+    it 'throws an error without a block' do
+      var error = null
+
+      try
+        instance_eval_forward(InstanceEvalUser.new)
+      catch(e)
+        error = e
+      end
+
+      expect(error.class).to eq(RuntimeError)
+    end
+  end
   context 'when using Class.find' do
     class ClassToFind
       fn value

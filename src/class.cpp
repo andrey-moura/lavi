@@ -225,6 +225,39 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
         });
     }
 
+    // Runs a block with the object as self. Without a block, it runs the block given to the function which calls it.
+    klass->instance_functions["instance_eval"] = std::make_shared<lavi::lang::function>("instance_eval", [](lavi::lang::interpreter* interpreter) {
+        auto object = interpreter->current_context->self;
+        auto* block = interpreter->current_context->given_block;
+        auto lexical_context = interpreter->current_context->given_block_lexical_context;
+
+        if(!block && lexical_context) {
+            block = lexical_context->given_block;
+            lexical_context = lexical_context->given_block_lexical_context;
+        }
+
+        if(!block) {
+            throw lavi::lang::exception(
+                interpreter,
+                "No block given to instance_eval",
+                lavi::lang::runtime_error_class
+            );
+        }
+
+        auto block_context = std::make_shared<lavi::lang::interpreter_context>();
+        block_context->is_block_context = true;
+        block_context->lexical_parent = lexical_context;
+        interpreter->stack.push_back(block_context);
+        interpreter->update_current_context();
+        interpreter->set_current_context_object(object);
+
+        auto ret = interpreter->execute_inline(*block->block());
+
+        interpreter->pop_context();
+
+        return ret;
+    });
+
     auto to_string_instance_function = klass->instance_functions.find("to_string");
 
     if(to_string_instance_function == klass->instance_functions.end()) {
