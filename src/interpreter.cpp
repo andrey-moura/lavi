@@ -135,7 +135,20 @@ struct assignment_target {
     std::shared_ptr<lavi::lang::object> object;
     // Not empty when the object has a setter, which must be called instead
     std::string setter_name;
+    // The parameters of the setter before the value, such as the key in 'object[key] = value'
+    std::vector<std::shared_ptr<lavi::lang::object>> params;
 };
+
+static bool has_instance_function(const std::shared_ptr<lavi::lang::object>& object, const std::string& name)
+{
+    for(auto klass = object->klass; klass; klass = klass->base) {
+        if(klass->instance_functions.contains(name)) {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 // The operators which change the object of a variable
 static bool is_assignment_operator(std::string_view name)
@@ -303,10 +316,8 @@ static assignment_target own_attribute(lavi::lang::interpreter* interpreter, con
     if(is_replaced) {
         std::string setter_name = std::string(name) + "=";
 
-        for(auto klass = object->klass; klass; klass = klass->base) {
-            if(klass->instance_functions.contains(setter_name)) {
-                return { std::move(object), std::move(setter_name) };
-            }
+        if(has_instance_function(object, setter_name)) {
+            return { std::move(object), std::move(setter_name) };
         }
     }
 
@@ -336,9 +347,10 @@ static assignment_target own_attribute(lavi::lang::interpreter* interpreter, con
     return {};
 }
 
-// Returns the item to be changed in 'object[key] = value'. The arrays and hashes can have the same items, such as
-// after a copy, so the item is replaced by its own object before, when it is needed.
-static std::shared_ptr<lavi::lang::object> own_item(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& target, bool is_replaced)
+// The object to be changed in 'object[key] = value'. For '=', it is the setter '[]=' when the class of the object (or a
+// base class) has one. Otherwise it is the item. The arrays and hashes can have the same items, such as after a copy, so
+// the item is replaced by its own object before, when it is needed. The object and the key are executed only once.
+static assignment_target own_item(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& target, bool is_replaced)
 {
     auto object = interpreter->execute(target.fn_object()->childrens().front());
 
@@ -353,6 +365,10 @@ static std::shared_ptr<lavi::lang::object> own_item(lavi::lang::interpreter* int
             auto value = interpreter->execute(param);
             params.push_back(value ? value : lavi::lang::object::instantiate(interpreter, lavi::lang::null_class));
         }
+    }
+
+    if(is_replaced && has_instance_function(object, "[]=")) {
+        return { std::move(object), "[]=", std::move(params) };
     }
 
     if(params.size() == 1) {
@@ -370,7 +386,7 @@ static std::shared_ptr<lavi::lang::object> own_item(lavi::lang::interpreter* int
 
     auto item = lavi::lang::api::call(interpreter, "[]", object, std::move(params));
 
-    return item ? item : lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+    return { item ? item : lavi::lang::object::instantiate(interpreter, lavi::lang::null_class), "" };
 }
 
 static void push_context_from_node(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& node)
@@ -759,12 +775,16 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
                 own_variable(this, target.token().content, function_name == "=");
             }
         } else if(target.type() == lavi::lang::parser::ast_node_type::ast_node_fn_call && target.fn_object() && target.decname() == "[]") {
-            assigned.object = own_item(this, target, function_name == "=");
+            assigned = own_item(this, target, function_name == "=");
         }
     }
 
     if(!assigned.setter_name.empty()) {
-        return lavi::lang::api::call(this, assigned.setter_name, assigned.object, std::move(positional_params));
+        for(auto& param : positional_params) {
+            assigned.params.push_back(std::move(param));
+        }
+
+        return lavi::lang::api::call(this, assigned.setter_name, assigned.object, std::move(assigned.params));
     }
 
     if(assigned.object) {

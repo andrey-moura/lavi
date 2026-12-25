@@ -688,6 +688,16 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_identifier_or_literal(
                 // The token was seen, so we need to consume it
                 lexer.consume_token();
 
+                // Check the type too, so string keys such as "}" are not mistaken for delimiters
+                auto is_delimiter = [](const lavi::lang::lexer::token& t, std::string_view content) {
+                    return t.type == lavi::lang::lexer::token_type::token_delimiter && t.content == content;
+                };
+
+                if(is_delimiter(lexer.see_next(), "}")) {
+                    lexer.consume_token();
+                    return map_node;
+                }
+
                 while(true) {
                     ast_node pair_node = parse_identifier_or_literal(lexer);
 
@@ -698,11 +708,6 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_identifier_or_literal(
                     map_node.add_child(std::move(pair_node));
 
                     const lavi::lang::lexer::token& comma_token = lexer.next_token();
-
-                    // Check the type too, so string keys such as "}" are not mistaken for delimiters
-                    auto is_delimiter = [](const lavi::lang::lexer::token& t, std::string_view content) {
-                        return t.type == lavi::lang::lexer::token_type::token_delimiter && t.content == content;
-                    };
 
                     if(is_delimiter(comma_token, ",")) {
                         if(is_delimiter(lexer.see_next(), "}")) {
