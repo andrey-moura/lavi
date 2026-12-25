@@ -178,7 +178,7 @@ jobs:
         with:
           name: lavi-${{ matrix.os }}
           path: |
-            lavi/artifacts/*.zip
+            lavi/*.zip
 
   release:
     if: |
