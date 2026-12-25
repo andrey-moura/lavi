@@ -1092,6 +1092,23 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_within(lavi::lang
     return within_node;
 }
 
+// Whether the token can be the first one of a parameter without parentheses
+static bool starts_expression(const lavi::lang::lexer::token& token)
+{
+    switch(token.type) {
+        case lavi::lang::lexer::token_type::token_literal:
+            return true;
+        case lavi::lang::lexer::token_type::token_identifier:
+            return token.content != "do";
+        case lavi::lang::lexer::token_type::token_operator:
+            return token.content == "[" || token.content == "[]" || token.content == "!";
+        case lavi::lang::lexer::token_type::token_delimiter:
+            return token.content == "{";
+        default:
+            return false;
+    }
+}
+
 lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_yield(lavi::lang::lexer &lexer)
 {
     lavi::lang::parser::ast_node node(std::move(lexer.next_token()), ast_node_type::ast_node_yield);
@@ -1102,6 +1119,9 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_yield(lavi::lang:
         lexer.consume_token(); // Consume the '(' token
         node.add_child(extract_fn_call_params(lexer));
         lexer.consume_token(); // Consume the ')' token
+    } else if(next_token.start.line == node.token().start.line && starts_expression(next_token)) {
+        // yield 1, 2
+        node.add_child(extract_fn_call_params(lexer));
     }
 
     return node;

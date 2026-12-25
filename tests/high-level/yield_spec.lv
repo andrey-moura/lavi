@@ -25,6 +25,61 @@ describe 'yield' do
 
         expect(result).to eq(3)
       end
+
+      it 'accepts parameters without parentheses' do
+        var received = []
+
+        fn yield_without_parentheses
+          yield 1, 2
+
+          'the result of the function'
+        end
+
+        yield_without_parentheses do (a, b)
+          received.push(a)
+          received.push(b)
+        end
+
+        expect(received.join(',')).to eq('1,2')
+      end
+
+      it 'uses the variables of the function which yields' do
+        var received = []
+
+        fn yield_variables(list)
+          var number = 1
+
+          yield number
+          yield(number + 1)
+          yield list[0]
+          yield list.size + 3
+
+          'the result of the function'
+        end
+
+        yield_variables([3]) do (item)
+          received.push(item)
+        end
+
+        expect(received.join(',')).to eq('1,2,3,4')
+      end
+
+      it 'does not use the next line as a parameter' do
+        var received = 'nothing'
+
+        fn yield_without_parameters
+          yield
+          'the result of the function'
+        end
+
+        yield_without_parameters do (item)
+          if item
+            received = 'a parameter'
+          end
+        end
+
+        expect(received).to eq('nothing')
+      end
     end
   end
 end
