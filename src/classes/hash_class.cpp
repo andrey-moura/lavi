@@ -41,6 +41,6 @@ void create_hash_class()
                 result += lavi::lang::api::call(interpreter, "inspect", value)->as<std::string>();
             }
             result += "}";
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(result));
+            return lavi::lang::api::to_object(interpreter, std::move(result));
         });
 }

@@ -22,7 +22,7 @@ void create_array_class()
 
         result += "]";
 
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(result));
+        return lavi::lang::api::to_object(interpreter, std::move(result));
     });
 
         lavi::lang::array_class->instance_functions["join"] = std::make_shared<lavi::lang::function>("join", std::vector<std::string>{"separator"}, [](lavi::lang::interpreter* interpreter) {
@@ -39,14 +39,14 @@ void create_array_class()
                 result += lavi::lang::api::call(interpreter, "to_string", item)->as<std::string>();
             }
 
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(result));
+            return lavi::lang::api::to_object(interpreter, std::move(result));
         });
 
         lavi::lang::array_class->instance_functions["front"] = std::make_shared<lavi::lang::function>("front", [](lavi::lang::interpreter* interpreter) {
             std::vector<std::shared_ptr<lavi::lang::object>>& items = interpreter->current_context->self->as<std::vector<std::shared_ptr<lavi::lang::object>>>();
 
             if(items.empty()) {
-                return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+                return lavi::lang::api::to_object(interpreter, nullptr);
             }
 
             return items.front();
@@ -77,7 +77,7 @@ void create_array_class()
         std::vector<std::shared_ptr<lavi::lang::object>>& items = interpreter->current_context->self->as<std::vector<std::shared_ptr<lavi::lang::object>>>();
 
         if(items.empty()) {
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+            return lavi::lang::api::to_object(interpreter, nullptr);
         }
 
             auto item = items.back();
@@ -161,7 +161,7 @@ void create_array_class()
             new_items.push_back(result);
         }
 
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::array_class, std::move(new_items));
+        return lavi::lang::api::to_object(interpreter, std::move(new_items));
     });
 
     lavi::lang::array_class->instance_functions["map!"] = std::make_shared<lavi::lang::function>("map!", [](lavi::lang::interpreter* interpreter) {

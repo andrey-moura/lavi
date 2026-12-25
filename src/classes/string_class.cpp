@@ -29,13 +29,13 @@ void create_string_class()
             }
         }
         result += "\"";
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(result));
+        return lavi::lang::api::to_object(interpreter, std::move(result));
     });
 
     lavi::lang::string_class->instance_functions["hash"] = std::make_shared<lavi::lang::function>("hash", [](lavi::lang::interpreter* interpreter) {
         const std::string& value = interpreter->current_context->self->as<std::string>();
         size_t hash_value = std::hash<std::string>{}(value);
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, static_cast<lavi::lang::int_t>(hash_value));
+        return lavi::lang::api::to_object(interpreter, hash_value);
     });
 
     lavi::lang::string_class->instance_functions["*"] = std::make_shared<lavi::lang::function>("*", std::initializer_list<std::string>{"what"}, [](lavi::lang::interpreter* interpreter) {
@@ -53,7 +53,7 @@ void create_string_class()
             result += value;
         }
 
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, result);
+        return lavi::lang::api::to_object(interpreter, result);
     });
 
     lavi::lang::string_class->instance_functions["[]"] = std::make_shared<lavi::lang::function>("[]", std::initializer_list<std::string>{"what"}, [](lavi::lang::interpreter* interpreter) {
@@ -67,7 +67,7 @@ void create_string_class()
         lavi::lang::int_t index = params[0]->as<lavi::lang::int_t>();
 
         if(index < 0 || (size_t)index >= value.size()) {
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+            return lavi::lang::api::to_object(interpreter, nullptr);
         }
 
         return lavi::lang::api::to_object(interpreter, std::move(std::string(1, value[index])));
@@ -92,7 +92,7 @@ void create_string_class()
 
         lavi::lang::string_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
             const std::string& value = interpreter->current_context->self->as<std::string>();
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, value);
+            return lavi::lang::api::to_object(interpreter, value);
         });
 
         lavi::lang::string_class->instance_functions["find"] = std::make_shared<lavi::lang::function>("find", std::initializer_list<std::string>{"what", "start: 0"}, [](lavi::lang::interpreter* interpreter) {
@@ -102,16 +102,16 @@ void create_string_class()
             lavi::lang::int_t start = interpreter->current_context->named_params["start"]->as<lavi::lang::int_t>();
 
             if(start < 0 || (size_t)start > value.size()) {
-                return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, lavi::lang::int_t(-1));
+                return lavi::lang::api::to_object(interpreter, -1);
             }
 
             size_t pos = value.find(what, start);
 
             if(pos == std::string::npos) {
-                return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, lavi::lang::int_t(-1));
+                return lavi::lang::api::to_object(interpreter, -1);
             }
 
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, static_cast<lavi::lang::int_t>(pos));
+            return lavi::lang::api::to_object(interpreter, pos);
         });
 
         lavi::lang::string_class->instance_functions["slice"] = std::make_shared<lavi::lang::function>("substring", std::initializer_list<std::string>{"start", "size"}, [](lavi::lang::interpreter* interpreter) {
@@ -120,7 +120,7 @@ void create_string_class()
             size_t start = params[0]->as<lavi::lang::int_t>();
             size_t size = params[1]->as<lavi::lang::int_t>();
 
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, value.substr(start, size));
+            return lavi::lang::api::to_object(interpreter, value.substr(start, size));
         });
 
         lavi::lang::string_class->instance_functions["slice!"] = std::make_shared<lavi::lang::function>("slice!", std::initializer_list<std::string>{"start", "size"}, [](lavi::lang::interpreter* interpreter) {
@@ -198,7 +198,7 @@ void create_string_class()
                 c = std::tolower(c);
             }
 
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, value);
+            return lavi::lang::api::to_object(interpreter, value);
         });
 
         lavi::lang::string_class->instance_functions["upper!"] = std::make_shared<lavi::lang::function>("upper!", [](lavi::lang::interpreter* interpreter) {
@@ -218,7 +218,7 @@ void create_string_class()
                 c = std::toupper(c);
             }
 
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, value);
+            return lavi::lang::api::to_object(interpreter, value);
         });
 
         lavi::lang::string_class->instance_functions["strip"] = std::make_shared<lavi::lang::function>("strip", [](lavi::lang::interpreter* interpreter) {
@@ -244,9 +244,9 @@ void create_string_class()
         lavi::lang::string_class->instance_functions["to_integer"] = std::make_shared<lavi::lang::function>("to_integer", [](lavi::lang::interpreter* interpreter) {
             std::string value = interpreter->current_context->self->as<std::string>();
 
-            if(value.empty()) return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+            if(value.empty()) return lavi::lang::api::to_object(interpreter, nullptr);
 
-            if(!isdigit(value[0])) return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+            if(!isdigit(value[0])) return lavi::lang::api::to_object(interpreter, nullptr);
 
             errno = 0;
             char* end = nullptr;
@@ -256,9 +256,9 @@ void create_string_class()
                 throw lavi::lang::exception(interpreter, "'" + value + "' is out of the range of Integer", lavi::lang::runtime_error_class);
             }
 
-            if(end != value.c_str() + value.size()) return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+            if(end != value.c_str() + value.size()) return lavi::lang::api::to_object(interpreter, nullptr);
 
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, result);
+            return lavi::lang::api::to_object(interpreter, result);
         });
 
         lavi::lang::string_class->instance_functions["erase!"] = std::make_shared<lavi::lang::function>("erase!", std::initializer_list<std::string>{"start", "size"}, [](lavi::lang::interpreter* interpreter) {
@@ -321,7 +321,7 @@ void create_string_class()
             const std::string& value = interpreter->current_context->self->as<std::string>();
             const std::string& other = interpreter->current_context->positional_params[0]->as<std::string>();
 
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, value + other);
+            return lavi::lang::api::to_object(interpreter, value + other);
         });
 
         lavi::lang::string_class->instance_functions["<"] = std::make_shared<lavi::lang::function>("<", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
@@ -385,7 +385,7 @@ void create_string_class()
     const std::string& value = interpreter->current_context->self->as<std::string>();
 
     if(value.empty()) {
-      return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+      return lavi::lang::api::to_object(interpreter, nullptr);
     }
 
     std::string result;

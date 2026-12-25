@@ -52,7 +52,7 @@ static std::shared_ptr<lavi::lang::object> yaml_to_object(lavi::lang::interprete
         case yaml_value_type::boolean:
             return lavi::lang::api::to_object(interpreter, value.value == "true");
         case yaml_value_type::null:
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+            return lavi::lang::api::to_object(interpreter, nullptr);
         case yaml_value_type::sequence: {
             std::vector<std::shared_ptr<lavi::lang::object>> items;
 

@@ -112,7 +112,7 @@ static void push_context_from_node_object_if_any(lavi::lang::interpreter* interp
         object_node = object_node->childrens().data();
         auto object = interpreter->execute(*object_node);
         if(object == nullptr) {
-            object = lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+            object = lavi::lang::api::to_object(interpreter, nullptr);
         }
         if(object) {
             interpreter->push_context_with_object(object);
@@ -424,7 +424,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_valuedecl(c
         }
         break;
         case lexer::token_kind::token_null: {
-            std::shared_ptr<lavi::lang::object> obj = lavi::lang::object::instantiate(this, lavi::lang::null_class);
+            std::shared_ptr<lavi::lang::object> obj = lavi::lang::api::to_object(this, nullptr);
             return obj;
         }
         break;
@@ -537,7 +537,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
                 named_params[name->token().content] = value;
             } else {
                 if(!value) {
-                    value = lavi::lang::object::instantiate(this, lavi::lang::null_class);
+                    value = lavi::lang::api::to_object(this, nullptr);
                 }
                 positional_params.push_back(value);
             }
@@ -613,7 +613,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
             throw std::runtime_error("assignment operator '=' requires exactly one parameter");
         }
         if(positional_params[0] == nullptr) {
-            *current_context->self = std::move(*lavi::lang::object::instantiate(this, lavi::lang::null_class).get());
+            *current_context->self = std::move(*lavi::lang::api::to_object(this, nullptr).get());
         } else {
             // If the parameter is only used once (on the right side of the assignment only),
             // we can move it instead of copying it.
@@ -864,7 +864,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_arraydecl(c
         array.push_back(execute(child));
     }
 
-    return lavi::lang::object::instantiate(this, lavi::lang::array_class, std::move(array));
+    return lavi::lang::api::to_object(this, std::move(array));
 }
 
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_hashdecl(const lavi::lang::parser::ast_node& source_code)
@@ -881,7 +881,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_hashdecl(co
         hash.set(std::move(key), std::move(value));
     }
 
-    return lavi::lang::object::instantiate(this, lavi::lang::hash_class, std::move(hash));
+    return lavi::lang::api::to_object(this, std::move(hash));
 }
 
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_pair(const lavi::lang::parser::ast_node& source_code)
@@ -895,7 +895,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_pair(const 
     lavi::lang::hash hash(this);
     hash.set(std::move(key), std::move(value));
 
-    return lavi::lang::object::instantiate(this, lavi::lang::hash_class, std::move(hash));
+    return lavi::lang::api::to_object(this, std::move(hash));
 }
 
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_interpolated_string(const lavi::lang::parser::ast_node& source_code) 
@@ -943,7 +943,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_interpolate
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_vardecl(const lavi::lang::parser::ast_node& source_code)
 {
     std::string_view var_name = source_code.decname();
-    std::shared_ptr<lavi::lang::object> value = lavi::lang::object::instantiate(this, lavi::lang::null_class);
+    std::shared_ptr<lavi::lang::object> value = lavi::lang::api::to_object(this, nullptr);
     current_context->variables[std::string(var_name)] = value;
 
     if(auto fn_call = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_call)) {
@@ -1090,7 +1090,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_yield(const
                 auto& param_call = fn_params_call_node->childrens()[i];
                 value = execute(param_call);
             } else {
-                value = lavi::lang::object::instantiate(this, lavi::lang::null_class);
+                value = lavi::lang::api::to_object(this, nullptr);
             }
 
             current_context->variables[param_definition.token().content] = value;

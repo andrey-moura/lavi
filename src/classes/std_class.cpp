@@ -55,7 +55,7 @@ void create_std_class()
         std::string line;
         std::getline(std::cin, line);
 
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(line));
+        return lavi::lang::api::to_object(interpreter, std::move(line));
     });
 
     lavi::lang::std_class->functions["system"] = std::make_shared<lavi::lang::function>("system",std::initializer_list<std::string>{"command"}, [](lavi::lang::interpreter* interpreter) {
@@ -64,7 +64,7 @@ void create_std_class()
 #ifdef __linux__
         code = WEXITSTATUS(code);
 #endif
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, static_cast<lavi::lang::int_t>(code));
+        return lavi::lang::api::to_object(interpreter, code);
     });
 
     lavi::lang::std_class->functions["import"] = std::make_shared<lavi::lang::function>("import",std::initializer_list<std::string>{"module"}, [](lavi::lang::interpreter* interpreter) {
