@@ -110,6 +110,10 @@ namespace lavi
         protected:
             /// @brief Initialize the interpreter. This method will create the global classes and objects. It also load extensions.
             void init();
+        public:
+            // At the end, so it does not move the other members, which are used by the extensions already built
+            /// @brief The contexts used by the functions created from blocks. They can be out of the stack.
+            std::vector<std::weak_ptr<interpreter_context>> captured_contexts;
         };
     }  
 }; // namespace lavi

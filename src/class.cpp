@@ -149,7 +149,10 @@ static std::shared_ptr<lavi::lang::function> function_from_given_block(lavi::lan
         }
 
         for(auto ctx = function->lexical_context; ctx; ctx = ctx->lexical_parent) {
-            ctx->is_captured = true;
+            if(!ctx->is_captured) {
+                ctx->is_captured = true;
+                interpreter->captured_contexts.push_back(ctx);
+            }
         }
     }
 

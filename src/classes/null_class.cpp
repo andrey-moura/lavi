@@ -8,6 +8,11 @@ void create_null_class()
 {
     lavi::lang::null_class = lavi::lang::klass::create_builtin("Null");
 
+    lavi::lang::null_class->instance_functions["hash"] = std::make_shared<lavi::lang::function>("hash", [](lavi::lang::interpreter* interpreter) {
+        // All the objects of this class are the same key
+        return lavi::lang::api::to_object(interpreter, 2);
+    });
+
     lavi::lang::null_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
         return lavi::lang::api::to_object(interpreter, false);
     });

@@ -1283,6 +1283,12 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_try(lavi::lang::l
             }
 
             lexer.consume_token(); // Consume the ')' token
+        } else if(possible_parenthesis_token.type == lavi::lang::lexer::token_type::token_identifier && possible_parenthesis_token.start.line == catch_node.token().start.line) {
+            /*
+                catch variable_name
+                      ^^^^^^^^^^^^^ The variable must be in parentheses
+            */
+            throw std::runtime_error(possible_parenthesis_token.error_message_at_current_position("Expected '(' before the variable name in 'catch'"));
         }
 
         ast_node catch_context = extract_context(lexer, *this, &valid_following_tokens);

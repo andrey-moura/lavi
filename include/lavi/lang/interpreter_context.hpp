@@ -1,6 +1,7 @@
 #pragma once
 
 #include <deque>
+#include <set>
 #include "lavi/lang/function.hpp"
 #include "lavi/lang/scope.hpp"
 
@@ -44,6 +45,12 @@ namespace lavi
             /// @brief Give access to the context where the block of the function was written, if it was created from one.
             /// @param function The function which will be executed in this context.
             void use_lexical_context_of(const lavi::lang::function& function);
+
+            // At the end, so it does not move the other members, which are used by the extensions already built
+            /// @brief The names of the variables which are parameters. Their objects can also be used by the caller.
+            std::set<std::string, std::less<>> parameters;
+
+            void set_parameter(const std::string& name, std::shared_ptr<lavi::lang::object> value);
         };
     }; // namespace lang
 }; // namespace lavi

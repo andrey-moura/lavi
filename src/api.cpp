@@ -149,11 +149,11 @@ namespace lavi
                 if(function->block_ast.childrens().size()) {
 
                     for(size_t i = 0; i < function->positional_params.size(); i++) {
-                        interpreter->current_context->variables[function->positional_params[i].name] = interpreter->current_context->positional_params[i];
+                        interpreter->current_context->set_parameter(function->positional_params[i].name, interpreter->current_context->positional_params[i]);
                     }
 
                     for(auto& [name, value] : interpreter->current_context->named_params) {
-                        interpreter->current_context->variables[name] = value;
+                        interpreter->current_context->set_parameter(name, value);
                     }
 
                     const lavi::lang::parser::ast_node* block;
@@ -242,7 +242,7 @@ namespace lavi
 
                         auto* param_node = &fn_params_definition_node->childrens()[i];
 
-                        interpreter->current_context->variables[param_node->token().content] = position_params[i];
+                        interpreter->current_context->set_parameter(std::string(param_node->token().content), position_params[i]);
                     }
                 }
 

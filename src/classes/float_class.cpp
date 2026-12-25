@@ -7,6 +7,12 @@ void create_float_class()
 {
     lavi::lang::float_class = lavi::lang::klass::create_builtin("Float");
 
+        lavi::lang::float_class->instance_functions["hash"] = std::make_shared<lavi::lang::function>("hash", [](lavi::lang::interpreter* interpreter) {
+            float value = interpreter->current_context->self->as<float>();
+
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (lavi::lang::int_t)std::hash<float>{}(value));
+        });
+
         lavi::lang::float_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
             float i = interpreter->current_context->self->as<float>();
             

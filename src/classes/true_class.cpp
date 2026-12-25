@@ -7,6 +7,11 @@ void create_true_class()
 {
     lavi::lang::true_class = lavi::lang::klass::create_builtin("True");
 
+        lavi::lang::true_class->instance_functions["hash"] = std::make_shared<lavi::lang::function>("hash", [](lavi::lang::interpreter* interpreter) {
+            // All the objects of this class are the same key
+            return lavi::lang::api::to_object(interpreter, 1);
+        });
+
         lavi::lang::true_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
                 return lavi::lang::api::to_object(interpreter, "true");
     });

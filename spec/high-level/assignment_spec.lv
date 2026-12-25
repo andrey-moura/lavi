@@ -1,0 +1,339 @@
+class AssignmentSpecCounter
+  var count = 1
+  var items = []
+
+  fn change
+    count = 5
+    count += 1
+  end
+
+  // The attribute is changed by another function
+  fn change_and_get
+    change
+    count
+  end
+
+  fn get
+    count
+  end
+
+  fn assign_parameter(count)
+    count = 9
+    count
+  end
+
+  fn give_attribute_to_parameter
+    assign_parameter(count)
+  end
+
+  fn assign_attribute(value)
+    count = 9
+    value
+  end
+
+  fn keep_parameter
+    assign_attribute(count)
+  end
+end
+
+describe 'assignment' do
+  describe 'to a parameter' do
+    it 'does not change the variable of the caller' do
+      fn assign(value)
+        value = 2
+        value
+      end
+
+      var number = 1
+
+      expect(assign(number)).to eq(2)
+      expect(number).to eq(1)
+    end
+    it 'does not change the variable of the caller with operators' do
+      fn operate(value)
+        value += 5
+        value -= 1
+        value *= 6
+        value /= 2
+        value++
+        value--
+        value
+      end
+
+      var number = 1
+
+      expect(operate(number)).to eq(15)
+      expect(number).to eq(1)
+    end
+    it 'does not change the variable of the caller with a named parameter' do
+      fn named(value: 0)
+        value += 1
+        value
+      end
+
+      var number = 1
+
+      expect(named(value: number)).to eq(2)
+      expect(number).to eq(1)
+    end
+    it 'does not change it inside a block of the function' do
+      fn in_a_block(value)
+        [1, 2].each do (n)
+          value += n
+        end
+        value
+      end
+
+      var number = 1
+
+      expect(in_a_block(number)).to eq(4)
+      expect(number).to eq(1)
+    end
+    it 'keeps the functions which change the object' do
+      fn add(list)
+        list.push(3)
+      end
+
+      var numbers = [1, 2]
+      add(numbers)
+
+      expect(numbers.size).to eq(3)
+    end
+    it 'changes the attributes of the object' do
+      fn change_count(counter)
+        counter.count = 7
+      end
+
+      var counter = AssignmentSpecCounter.new
+      change_count(counter)
+
+      expect(counter.count).to eq(7)
+    end
+  end
+  describe 'to the parameter of a block' do
+    it 'does not change the array' do
+      var numbers = [1, 2]
+
+      numbers.each do (n)
+        n = 9
+      end
+      numbers.each do (n)
+        n += 1
+      end
+
+      expect(numbers[0]).to eq(1)
+      expect(numbers[1]).to eq(2)
+    end
+    it 'does not change the array with map' do
+      var numbers = [1, 2]
+      var mapped = numbers.map do (n)
+        n += 1
+        n
+      end
+
+      expect(mapped[0]).to eq(2)
+      expect(numbers[0]).to eq(1)
+    end
+  end
+  describe 'to a variable outside the block' do
+    it 'changes the variable' do
+      var total = 0
+      var last = 0
+
+      [1, 2].each do (n)
+        total += n
+        last = n
+      end
+
+      expect(total).to eq(3)
+      expect(last).to eq(2)
+    end
+  end
+  describe 'to a string' do
+    it 'does not change the variable of the caller with +=' do
+      fn append(text)
+        text += '!'
+        text
+      end
+
+      var text = 'oi'
+
+      expect(append(text)).to eq('oi!')
+      expect(text).to eq('oi')
+    end
+  end
+  describe 'to an attribute used by define_function' do
+    it 'changes the attribute in the function' do
+      class AssignmentSpecDefined
+      end
+
+      class AssignmentSpecDefiner
+        var count = 1
+
+        fn define
+          AssignmentSpecDefined.define_function('defined_count') do
+            count
+          end
+        end
+      end
+
+      var definer = AssignmentSpecDefiner.new
+      definer.define
+      var defined = AssignmentSpecDefined.new
+
+      expect(defined.defined_count).to eq(1)
+      definer.count = 5
+      expect(defined.defined_count).to eq(5)
+    end
+  end
+  describe 'to an item' do
+    it 'does not change the array which was copied' do
+      var numbers = [1, 2]
+      var other = numbers
+      other[0] = 9
+      other[1] += 5
+
+      expect(other[0]).to eq(9)
+      expect(other[1]).to eq(7)
+      expect(numbers[0]).to eq(1)
+      expect(numbers[1]).to eq(2)
+    end
+    it 'does not change the array which was sorted' do
+      var numbers = [1, 2]
+      var sorted = numbers.sort
+      sorted[0] = 9
+
+      expect(sorted[0]).to eq(9)
+      expect(numbers[0]).to eq(1)
+    end
+    it 'does not change the hash which was copied' do
+      var hash = { 'a': 1 }
+      var other = hash
+      other['a'] = 2
+
+      expect(other['a']).to eq(2)
+      expect(hash['a']).to eq(1)
+    end
+    it 'changes the array received by a function' do
+      fn change_first(list)
+        list[0] = 9
+      end
+
+      var numbers = [1, 2]
+      change_first(numbers)
+
+      expect(numbers[0]).to eq(9)
+    end
+    it 'runs the function which returns the array only once' do
+      fn numbers_of(calls)
+        calls.push(1)
+        [1, 2]
+      end
+
+      var list = []
+      numbers_of(list)[0] = 5
+
+      expect(list.size).to eq(1)
+    end
+  end
+  describe 'to a variable used in a hash' do
+    it 'does not change the hash' do
+      var number = 1
+      var hash = { 'a': number }
+      number = 2
+
+      expect(hash['a']).to eq(1)
+    end
+  end
+  describe 'to an object used in a hash' do
+    it 'uses the same object in the hash' do
+      var numbers = [1]
+      var counter = AssignmentSpecCounter.new
+      var hash = { 'numbers': numbers, 'counter': counter }
+
+      hash['numbers'].push(2)
+      hash['counter'].count = 5
+
+      expect(numbers.size).to eq(2)
+      expect(counter.count).to eq(5)
+    end
+    it 'does not change the variable when the key changes' do
+      var number = 1
+      var hash = { 'a': number, 'b': number }
+      hash['a'] = 2
+      hash['b'] = 3
+
+      expect(hash['a']).to eq(2)
+      expect(hash['b']).to eq(3)
+      expect(number).to eq(1)
+    end
+  end
+  describe 'to an attribute of an object' do
+    it 'does not change the parameter which received the attribute' do
+      fn assign(value, counter)
+        counter.count = 5
+        value
+      end
+      fn operate(value, counter)
+        counter.count += 1
+        value
+      end
+
+      var counter = AssignmentSpecCounter.new
+
+      expect(assign(counter.count, counter)).to eq(1)
+      expect(counter.count).to eq(5)
+      expect(counter.get).to eq(5)
+      expect(operate(counter.count, counter)).to eq(5)
+      expect(counter.count).to eq(6)
+      expect(counter.get).to eq(6)
+    end
+    it 'does not change the array which was given as a parameter' do
+      fn assign_items(items, counter)
+        counter.items = [1, 2, 3]
+        items.size
+      end
+
+      var counter = AssignmentSpecCounter.new
+
+      expect(assign_items(counter.items, counter)).to eq(0)
+      expect(counter.items.size).to eq(3)
+    end
+    it 'does not change the variable used to create an exception' do
+      var message = 'a'
+      var error = RuntimeError.new(message)
+      error.message = 'b'
+
+      expect(error.message).to eq('b')
+      expect(message).to eq('a')
+    end
+  end
+  describe 'to an attribute' do
+    it 'is seen by the function which called the one with the assignment' do
+      var counter = AssignmentSpecCounter.new
+
+      expect(counter.change_and_get).to eq(6)
+      expect(counter.get).to eq(6)
+      expect(counter.count).to eq(6)
+    end
+    it 'is different from a parameter with the same name' do
+      var counter = AssignmentSpecCounter.new
+
+      expect(counter.give_attribute_to_parameter).to eq(9)
+      expect(counter.count).to eq(1)
+    end
+    it 'does not change the parameter which received the attribute' do
+      var counter = AssignmentSpecCounter.new
+
+      expect(counter.keep_parameter).to eq(1)
+      expect(counter.count).to eq(9)
+    end
+    it 'does not change the other objects' do
+      var first = AssignmentSpecCounter.new
+      var second = AssignmentSpecCounter.new
+      first.change
+
+      expect(second.get).to eq(1)
+    end
+  end
+end
