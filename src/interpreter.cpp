@@ -907,7 +907,8 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_arraydecl(c
     array.reserve(source_code.childrens().size());
 
     for(auto& child : source_code.childrens()) {
-        array.push_back(node_to_object(child));
+        auto value = execute(child);
+        array.push_back(value ? value : lavi::lang::object::instantiate(this, lavi::lang::null_class));
     }
 
     return lavi::lang::object::instantiate(this, lavi::lang::array_class, std::move(array));

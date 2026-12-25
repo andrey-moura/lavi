@@ -590,7 +590,8 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_identifier_or_literal(lav
                 while(true) {
                     ast_node value_node = parse_identifier_or_literal(lexer);
 
-                    if(value_node.type() != ast_node_type::ast_node_valuedecl && value_node.type() != ast_node_type::ast_node_hashdecl && value_node.type() != ast_node_type::ast_node_arraydecl) {
+                    // A pair, such as 'a': 1, is not a value
+                    if(value_node.type() == ast_node_type::ast_node_pair) {
                         throw std::runtime_error(token.error_message_at_current_position("Expected value in array"));
                     }
 
