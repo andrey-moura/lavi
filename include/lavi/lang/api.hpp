@@ -138,11 +138,7 @@ namespace lavi
                     return to_object(interpreter, std::string(value));
                 }
                 else if constexpr(std::is_same_v<T, std::shared_ptr<lavi::lang::klass>>) {
-                    auto class_object = std::make_shared<lavi::lang::object>(lavi::lang::class_class);
-                    class_object->set_native<std::shared_ptr<lavi::lang::klass>>(std::move(value));
-                    class_object->initialize(interpreter);
-
-                    return class_object;
+                    return lavi::lang::object::instantiate(interpreter, lavi::lang::class_class, std::move(value));
                 } else if constexpr(std::is_same_v<T, bool>) {
                     if(value) {
                         return lavi::lang::object::instantiate(interpreter, lavi::lang::true_class);
