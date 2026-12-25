@@ -1,0 +1,64 @@
+// A version of Lavi, built from the source code in a folder.
+class LaviVersion
+  var name = null
+  var source = null
+
+  fn init(version_name, source_folder)
+    name = version_name
+    source = "${source_folder}"
+  end
+
+  fn build_folder
+    "${source}/build/lvperfcmp-build"
+  end
+
+  // cmd removes the first and the last quotes of the command
+  fn run_command(command)
+    command = "\"${command}\"" if System.windows?
+
+    system(command)
+  end
+
+  // Builds in release mode and returns if it worked
+  fn build
+    Dir.create("${source}/build")
+    Dir.create(build_folder)
+
+    var log = "${build_folder}/build.log"
+    var configure = "cmake -DCMAKE_BUILD_TYPE=Release"
+    configure += " -S \"${source}\" -B \"${build_folder}\" > \"${log}\" 2>&1"
+
+    return false if run_command(configure) != 0
+
+    var compile = "cmake --build \"${build_folder}\" --config Release"
+    compile += " --target lavi --parallel >> \"${log}\" 2>&1"
+
+    run_command(compile) == 0
+  end
+
+  fn executable
+    return "${build_folder}/lavi" unless System.windows?
+
+    // Visual Studio creates a folder for each configuration
+    var path = "${build_folder}/Release/lavi.exe"
+
+    return path if File.exists?(path)
+
+    "${build_folder}/lavi.exe"
+  end
+
+  // Runs the script and returns the row of the table. The output of the script
+  // is written to a file, so the terminal does not change the time.
+  fn run(script)
+    var command = "\"${executable}\" \"${script}\""
+    command += " > \"${build_folder}/output.log\" 2>&1"
+
+    var start = HighResolutionTime.now
+    var code = run_command(command)
+    var duration = HighResolutionTime.now - start
+    var seconds = duration.seconds.to_string
+
+    // Only the milliseconds, and not the 6 decimal places
+    "${name} | ${code} | ${seconds.slice(0, seconds.size - 3)}s"
+  end
+end

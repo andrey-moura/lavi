@@ -1,0 +1,47 @@
+require 'utility/lvperfcmp/lib/lavi_version.lv'
+
+describe 'lvperfcmp' do
+  fn run_lvperfcmp(arguments)
+    var command = "\"${__args__[0]}\" project run utility/lvperfcmp"
+    command += " ${arguments} > \"build/lvperfcmp_spec.txt\""
+
+    // cmd removes the first and the last quotes of the command
+    command = "\"${command}\"" if System.windows?
+
+    system(command)
+  end
+
+  fn output
+    File.read('build/lvperfcmp_spec.txt')
+  end
+
+  it 'shows the help when the script is not given' do
+    expect(run_lvperfcmp('')).to eq(1)
+    expect(output).to include('Usage: lvperfcmp')
+  end
+
+  it 'fails when the script does not exist' do
+    expect(run_lvperfcmp('missing.lv')).to eq(1)
+    expect(output).to include('Could not find the script missing.lv')
+  end
+
+  it 'fails when the folder does not exist' do
+    var arguments = 'spec/fixtures/1.lv --versions=missing'
+
+    expect(run_lvperfcmp(arguments)).to eq(1)
+    expect(output).to include('Could not find the folder missing')
+  end
+
+  it 'builds a version and shows the result of the script' do
+    var version = LaviVersion.new('test', 'spec/fixtures/lvperfcmp/works')
+
+    expect(version.build).to eq(true)
+    expect(version.run('spec/fixtures/1.lv')).to include('test | 3 | 0.')
+  end
+
+  it 'returns false when a version does not build' do
+    var folder = 'spec/fixtures/lvperfcmp/does_not_build'
+
+    expect(LaviVersion.new('test', folder).build).to eq(false)
+  end
+end
