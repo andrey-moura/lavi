@@ -210,6 +210,69 @@ describe 'assignment' do
       expect(hash['a']).to eq(1)
     end
   end
+  describe 'to an object used in a hash' do
+    it 'uses the same object in the hash' do
+      var numbers = [1]
+      var counter = AssignmentSpecCounter.new
+      var hash = { 'numbers': numbers, 'counter': counter }
+
+      hash['numbers'].push(2)
+      hash['counter'].count = 5
+
+      expect(numbers.size).to eq(2)
+      expect(counter.count).to eq(5)
+    end
+    it 'does not change the variable when the key changes' do
+      var number = 1
+      var hash = { 'a': number, 'b': number }
+      hash['a'] = 2
+      hash.b = 3
+
+      expect(hash['a']).to eq(2)
+      expect(hash['b']).to eq(3)
+      expect(number).to eq(1)
+    end
+  end
+  describe 'to an attribute of an object' do
+    it 'does not change the parameter which received the attribute' do
+      fn assign(value, counter)
+        counter.count = 5
+        value
+      end
+      fn operate(value, counter)
+        counter.count += 1
+        value
+      end
+
+      var counter = AssignmentSpecCounter.new
+
+      expect(assign(counter.count, counter)).to eq(1)
+      expect(counter.count).to eq(5)
+      expect(counter.get).to eq(5)
+      expect(operate(counter.count, counter)).to eq(5)
+      expect(counter.count).to eq(6)
+      expect(counter.get).to eq(6)
+    end
+    it 'does not change the array which was given as a parameter' do
+      fn assign_items(items, counter)
+        counter.items = [1, 2, 3]
+        items.size
+      end
+
+      var counter = AssignmentSpecCounter.new
+
+      expect(assign_items(counter.items, counter)).to eq(0)
+      expect(counter.items.size).to eq(3)
+    end
+    it 'does not change the variable used to create an exception' do
+      var message = 'a'
+      var error = RuntimeError.new(message)
+      error.message = 'b'
+
+      expect(error.message).to eq('b')
+      expect(message).to eq('a')
+    end
+  end
   describe 'to an attribute' do
     it 'is seen by the function which called the one with the assignment' do
       var counter = AssignmentSpecCounter.new
