@@ -781,11 +781,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
         if(current_context->positional_params.size() < method_to_call->positional_params.size()) {
             for(size_t i = current_context->positional_params.size(); i < method_to_call->positional_params.size(); i++) {
                 if(!method_to_call->positional_params[i].default_value_node.is_undefined()) {
-                    current_context->positional_params.push_back(node_to_object(
-                        method_to_call->positional_params[i].default_value_node,
-                        current_context->klass,
-                        current_context->self ? current_context->self->shared_from_this() : nullptr
-                    ));
+                    current_context->positional_params.push_back(execute(method_to_call->positional_params[i].default_value_node));
                     continue;
                 }
                 // Found 1 or more missing positional parameters without default values, throw an error.
@@ -802,11 +798,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
 
             if(it == current_context->named_params.end()) {
                 if(!param.default_value_node.is_undefined()) {
-                    current_context->named_params[param.name] = node_to_object(
-                        param.default_value_node,
-                        current_context->klass,
-                        current_context->self ? current_context->self->shared_from_this() : nullptr
-                    );
+                    current_context->named_params[param.name] = execute(param.default_value_node);
                     continue;
                 }
                 throw std::runtime_error("function '" + std::string(method_to_call->name) + "' called without named parameter " + param.name);
@@ -869,7 +861,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_arraydecl(c
     array.reserve(source_code.childrens().size());
 
     for(auto& child : source_code.childrens()) {
-        array.push_back(node_to_object(child));
+        array.push_back(execute(child));
     }
 
     return lavi::lang::object::instantiate(this, lavi::lang::array_class, std::move(array));
@@ -883,11 +875,25 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_hashdecl(co
         auto key_node = child.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname);
         auto value_node = child.child_from_type(lavi::lang::parser::ast_node_type::ast_node_valuedecl);
 
-        std::shared_ptr<lavi::lang::object> key = node_to_object(key_node->childrens().front());
-        std::shared_ptr<lavi::lang::object> value = node_to_object(value_node->childrens().front());
+        std::shared_ptr<lavi::lang::object> key = execute(key_node->childrens().front());
+        std::shared_ptr<lavi::lang::object> value = execute(value_node->childrens().front());
 
         hash.set(std::move(key), std::move(value));
     }
+
+    return lavi::lang::object::instantiate(this, lavi::lang::hash_class, std::move(hash));
+}
+
+std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_pair(const lavi::lang::parser::ast_node& source_code)
+{
+    auto key_node = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname);
+    auto value_node = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_valuedecl);
+
+    std::shared_ptr<lavi::lang::object> key = execute(key_node->childrens().front());
+    std::shared_ptr<lavi::lang::object> value = execute(value_node->childrens().front());
+
+    lavi::lang::hash hash(this);
+    hash.set(std::move(key), std::move(value));
 
     return lavi::lang::object::instantiate(this, lavi::lang::hash_class, std::move(hash));
 }
@@ -1005,7 +1011,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_context(con
 
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_condition(const lavi::lang::parser::ast_node& source_code)
 {
-    return node_to_object(source_code.childrens().front());
+    return execute(source_code.childrens().front());
 }
 
 std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_return(const lavi::lang::parser::ast_node& source_code)
@@ -1013,11 +1019,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_return(c
     std::shared_ptr<lavi::lang::object> ret = nullptr;
 
     if(source_code.childrens().size()) {
-        ret = node_to_object(
-            source_code.childrens().front(),
-            current_context->self ? current_context->self->klass : nullptr,
-            current_context->self ? current_context->self->shared_from_this() : nullptr
-        );
+        ret = execute(source_code.childrens().front());
     }
     
     current_context->did_return = true;
@@ -1280,6 +1282,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute(const lavi:
         set(lavi::lang::parser::ast_node_type::ast_node_fn_decl,              &lavi::lang::interpreter::execute_fn_decl);
         set(lavi::lang::parser::ast_node_type::ast_node_alias,                &lavi::lang::interpreter::execute_alias);
         set(lavi::lang::parser::ast_node_type::ast_node_valuedecl,            &lavi::lang::interpreter::execute_valuedecl);
+        set(lavi::lang::parser::ast_node_type::ast_node_pair,                 &lavi::lang::interpreter::execute_pair);
         set(lavi::lang::parser::ast_node_type::ast_node_fn_call,              &lavi::lang::interpreter::execute_fn_call);
         set(lavi::lang::parser::ast_node_type::ast_node_interpolated_string,  &lavi::lang::interpreter::execute_interpolated_string);
         set(lavi::lang::parser::ast_node_type::ast_node_arraydecl,            &lavi::lang::interpreter::execute_arraydecl);
@@ -1359,41 +1362,6 @@ void lavi::lang::interpreter::init()
     for(const auto& function : lavi::lang::std_class->functions) {
         global_context->functions[function.first] = function.second;
     }
-}
-
-const std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::node_to_object(const lavi::lang::parser::ast_node& node, std::shared_ptr<lavi::lang::klass> klass, std::shared_ptr<lavi::lang::object> object)
-{
-    if(node.token().type == lavi::lang::lexer::token_type::token_literal) {
-        return execute(node);
-    } else if(node.type() == lavi::lang::parser::ast_node_type::ast_node_fn_call) {
-        return execute(node);
-    } else if(node.type() == lavi::lang::parser::ast_node_type::ast_node_declname || node.type() == lavi::lang::parser::ast_node_type::ast_node_valuedecl) {
-        return execute(node);
-    } else if(node.type() == lavi::lang::parser::ast_node_type::ast_node_arraydecl) {
-        // Logic moved to execute_arraydecl to support array literals in more places
-        return execute(node);
-    }
-    else if(node.type() == lavi::lang::parser::ast_node_type::ast_node_pair) {
-        lavi::lang::hash map(this);
-
-        const lavi::lang::parser::ast_node* name_node = node.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname);
-        const lavi::lang::parser::ast_node* value_node = node.child_from_type(lavi::lang::parser::ast_node_type::ast_node_valuedecl);
-
-        std::shared_ptr<lavi::lang::object> key   = node_to_object(name_node->childrens().front());
-        std::shared_ptr<lavi::lang::object> value = node_to_object(value_node->childrens().front());
-
-        map.set(key, value);
-
-        return lavi::lang::api::to_object(this, map);
-    } else if(node.type() == lavi::lang::parser::ast_node_type::ast_node_hashdecl) {
-        return execute(node);
-    } else if(node.type() == lavi::lang::parser::ast_node_type::ast_node_interpolated_string) {
-        return execute(node);
-    }
-
-    lavi::lang::error::internal("Unknown node type ({})", (int)node.type());
-
-    return nullptr;
 }
 
 void lavi::lang::interpreter::load_extension(lavi::lang::extension* extension)
