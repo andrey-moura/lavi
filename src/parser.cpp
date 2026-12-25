@@ -162,7 +162,43 @@ lavi::lang::parser::ast_node lavi::lang::parser::extract_pair(lavi::lang::lexer 
     return pair_node;
 }
 
-lavi::lang::parser::ast_node lavi::lang::parser::extract_fn_call_params(lavi::lang::lexer &lexer)
+// Whether the token can be the first one of a parameter without parentheses
+static bool starts_expression(const lavi::lang::lexer::token& token)
+{
+    switch(token.type) {
+        case lavi::lang::lexer::token_type::token_literal:
+            return true;
+        case lavi::lang::lexer::token_type::token_identifier:
+            return token.content != "do";
+        case lavi::lang::lexer::token_type::token_operator:
+            return token.content == "[" || token.content == "[]" || token.content == "!";
+        case lavi::lang::lexer::token_type::token_delimiter:
+            return token.content == "{";
+        default:
+            return false;
+    }
+}
+
+// The yield and its parameters, without the 'if' or 'unless' at the end of the line
+static lavi::lang::parser::ast_node extract_yield(lavi::lang::parser& parser, lavi::lang::lexer& lexer)
+{
+    lavi::lang::parser::ast_node node(std::move(lexer.next_token()), lavi::lang::parser::ast_node_type::ast_node_yield);
+
+    auto next_token = lexer.see_next();
+
+    if(next_token.type == lavi::lang::lexer::token_type::token_delimiter && next_token.content == "(") {
+        lexer.consume_token(); // Consume the '(' token
+        node.add_child(parser.extract_fn_call_params(lexer));
+        lexer.consume_token(); // Consume the ')' token
+    } else if(next_token.start.line == node.token().start.line && starts_expression(next_token)) {
+        // yield 1, 2
+        node.add_child(parser.extract_fn_call_params(lexer, false));
+    }
+
+    return node;
+}
+
+lavi::lang::parser::ast_node lavi::lang::parser::extract_fn_call_params(lavi::lang::lexer &lexer, bool line_modifier)
 {
     ast_node params_node(ast_node_type::ast_node_fn_params);
 
@@ -171,10 +207,10 @@ lavi::lang::parser::ast_node lavi::lang::parser::extract_fn_call_params(lavi::la
 
         if(possible_yield.type == lavi::lang::lexer::token_type::token_keyword && possible_yield.content == "yield")
         {
-            ast_node param_node = parse_keyword(lexer);
+            ast_node param_node = extract_yield(*this, lexer);
             params_node.add_child(std::move(param_node));
         } else {
-            ast_node param_node = parse_identifier_or_literal(lexer);
+            ast_node param_node = parse_identifier_or_literal(lexer, true, true, {}, line_modifier);
             params_node.add_child(std::move(param_node));
         }
 
@@ -191,7 +227,7 @@ lavi::lang::parser::ast_node lavi::lang::parser::extract_fn_call_params(lavi::la
                 named_param.add_child(std::move(key_node));
                 params_node.childrens().pop_back();
 
-                ast_node value_node = parse_identifier_or_literal(lexer);
+                ast_node value_node = parse_identifier_or_literal(lexer, true, true, {}, line_modifier);
                 value_node.set_type(ast_node_type::ast_node_valuedecl);
                 named_param.add_child(std::move(value_node));
 
@@ -637,7 +673,8 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_identifier_or_literal(
                 while(true) {
                     ast_node value_node = parse_identifier_or_literal(lexer);
 
-                    if(value_node.type() != ast_node_type::ast_node_valuedecl && value_node.type() != ast_node_type::ast_node_hashdecl && value_node.type() != ast_node_type::ast_node_arraydecl) {
+                    // A pair, such as 'a': 1, is not a value
+                    if(value_node.type() == ast_node_type::ast_node_pair) {
                         throw std::runtime_error(token.error_message_at_current_position("Expected value in array"));
                     }
 
@@ -1178,15 +1215,9 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_within(lavi::lang
 
 lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_yield(lavi::lang::lexer &lexer)
 {
-    lavi::lang::parser::ast_node node(std::move(lexer.next_token()), ast_node_type::ast_node_yield);
+    ast_node node = extract_yield(*this, lexer);
 
-    auto next_token = lexer.see_next();
-
-    if(next_token.type == lavi::lang::lexer::token_type::token_delimiter && next_token.content == "(") {
-        lexer.consume_token(); // Consume the '(' token
-        node.add_child(extract_fn_call_params(lexer));
-        lexer.consume_token(); // Consume the ')' token
-    }
+    apply_line_modifier_if_exists(node, *this, lexer);
 
     return node;
 }

@@ -1094,7 +1094,8 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_arraydecl(c
     array.reserve(source_code.childrens().size());
 
     for(auto& child : source_code.childrens()) {
-        array.push_back(execute(child));
+        auto value = execute(child);
+        array.push_back(value ? value : lavi::lang::api::to_object(this, nullptr));
     }
 
     return lavi::lang::api::to_object(this, std::move(array));
@@ -1282,24 +1283,26 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_yield(const
     // Previous block
     auto block = current_context->given_block;
 
-    if(!block && current_context->given_native_block) {
-        std::vector<std::shared_ptr<lavi::lang::object>> params;
-
-        if(auto* params_node = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_params)) {
-            for(auto& param : params_node->childrens()) {
-                params.push_back(execute(param));
-            }
-        }
-
-        return execute_native_block(current_context->given_native_block, std::move(params));
-    }
-
-    if(!block) {
+    if(!block && !current_context->given_native_block) {
         throw lavi::lang::exception(
             this,
             "No block given to yield",
             lavi::lang::runtime_error_class
         );
+    }
+
+    // The parameters use the variables of the function which yields, so they are executed before the context of the block
+    // is created.
+    std::vector<std::shared_ptr<lavi::lang::object>> params;
+
+    if(auto* params_node = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_params)) {
+        for(auto& param : params_node->childrens()) {
+            params.push_back(execute(param));
+        }
+    }
+
+    if(!block) {
+        return execute_native_block(current_context->given_native_block, std::move(params));
     }
 
     // Create a block context whose lexical_parent is the context where the DO...END block
@@ -1313,15 +1316,12 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_yield(const
     auto* fn_params_definition_node = block->child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_params);
 
     if(fn_params_definition_node) {
-        auto* fn_params_call_node = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_params);
-
         for(size_t i = 0; i < fn_params_definition_node->childrens().size(); i++) {
             auto& param_definition = fn_params_definition_node->childrens()[i];
             std::shared_ptr<lavi::lang::object> value = nullptr;
 
-            if(fn_params_call_node && i < fn_params_call_node->childrens().size()) {
-                auto& param_call = fn_params_call_node->childrens()[i];
-                value = execute(param_call);
+            if(i < params.size() && params[i]) {
+                value = params[i];
             } else {
                 value = lavi::lang::api::to_object(this, nullptr);
             }
