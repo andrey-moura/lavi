@@ -1016,7 +1016,10 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_try(const l
         }
         auto catch_context = catcher->second->child_from_type(lavi::lang::parser::ast_node_type::ast_node_context);
         push_block_context();
-        current_context->variables[std::string(catcher->second->decname())] = e.exception_object;
+        // The variable is optional
+        if(catcher->second->child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname)) {
+            current_context->variables[std::string(catcher->second->decname())] = e.exception_object;
+        }
         execute(*catch_context);
         pop_context();
     }
