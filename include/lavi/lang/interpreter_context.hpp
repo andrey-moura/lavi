@@ -1,6 +1,7 @@
 #pragma once
 
 #include <deque>
+#include <set>
 #include "lavi/lang/function.hpp"
 #include "lavi/lang/scope.hpp"
 
@@ -33,6 +34,12 @@ namespace lavi
             std::map<std::string, std::shared_ptr<lavi::lang::klass>, std::less<>> forward_declarations;
 
             std::string fully_qualified_name(std::string_view name) const;
+
+            // At the end, so it does not move the other members, which are used by the extensions already built
+            /// @brief The names of the variables which are parameters. Their objects can also be used by the caller.
+            std::set<std::string, std::less<>> parameters;
+
+            void set_parameter(const std::string& name, std::shared_ptr<lavi::lang::object> value);
         };
     }; // namespace lang
 }; // namespace lavi
