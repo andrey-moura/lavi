@@ -95,7 +95,7 @@ void create_directory_class()
                                 filename_pattern.remove_prefix(1); // remove the first character, which is a '*'
 
                                 if(entry.path().filename().string().ends_with(filename_pattern)) {
-                                    results.push_back(lavi::lang::object::instantiate(interpreter, lavi::lang::path_class, std::move(entry.path())));
+                                    results.push_back(lavi::lang::api::to_object(interpreter, std::move(entry.path())));
                                 }
                             }
                         }
@@ -123,7 +123,7 @@ void create_directory_class()
                             filename_pattern.remove_prefix(1); // remove the first character, which is a '*'
 
                             if(entry.path().filename().string().ends_with(filename_pattern)) {
-                                results.push_back(lavi::lang::object::instantiate(interpreter, lavi::lang::path_class, std::move(entry.path())));
+                                results.push_back(lavi::lang::api::to_object(interpreter, std::move(entry.path())));
                             }
                         //}
                     }
@@ -132,14 +132,14 @@ void create_directory_class()
                     filename_pattern.remove_prefix(1); // remove the first character, which is a '*'
                     for(auto& entry : std::filesystem::directory_iterator(current_path)) {
                         if(entry.is_regular_file() && entry.path().filename().string().ends_with(filename_pattern)) {
-                            results.push_back(lavi::lang::object::instantiate(interpreter, lavi::lang::path_class, std::move(entry.path())));
+                            results.push_back(lavi::lang::api::to_object(interpreter, std::move(entry.path())));
                         }
                     }
                 }
             } else {
                 current_path /= current_part;
                 if(std::filesystem::exists(current_path) && std::filesystem::is_regular_file(current_path)) {
-                    results.push_back(lavi::lang::object::instantiate(interpreter, lavi::lang::path_class, std::move(current_path)));
+                    results.push_back(lavi::lang::api::to_object(interpreter, std::move(current_path)));
                 }
                 push_part();
             }
@@ -150,7 +150,7 @@ void create_directory_class()
             recurse();
         }
 
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::array_class, std::move(results));
+        return lavi::lang::api::to_object(interpreter, std::move(results));
     });
 
     directory_class->functions["exists?"] = std::make_shared<lavi::lang::function>("exists?", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
@@ -189,7 +189,7 @@ void create_directory_class()
         if(path.empty()) {
             throw std::runtime_error("Unable to retrieve home directory");
         }
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::path_class, std::move(path));
+        return lavi::lang::api::to_object(interpreter, std::move(path));
     });
 
     directory_class->functions["current"] = std::make_shared<lavi::lang::function>("current", [directory_class](lavi::lang::interpreter* interpreter) {

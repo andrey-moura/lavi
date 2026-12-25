@@ -20,7 +20,7 @@ void create_double_class()
         lavi::lang::double_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
             double value = interpreter->current_context->self->as<double>();
 
-            return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(std::to_string(value)));
+            return lavi::lang::api::to_object(interpreter, std::move(std::to_string(value)));
         });
 
 

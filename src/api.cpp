@@ -60,7 +60,7 @@ namespace lavi
             bool responds_to(lavi::lang::interpreter* interpreter, std::shared_ptr<lavi::lang::object> object, std::string_view function_name)
             {
                 if(!object) {
-                    object = lavi::lang::object::instantiate(interpreter, lavi::lang::null_class);
+                    object = lavi::lang::api::to_object(interpreter, nullptr);
                 }
 
                 auto klass = object->klass;

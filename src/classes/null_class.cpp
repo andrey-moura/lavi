@@ -14,7 +14,7 @@ void create_null_class()
     
     lavi::lang::null_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
         std::string str = "null";
-        return lavi::lang::object::instantiate( interpreter, lavi::lang::string_class, std::move(str) );
+        return lavi::lang::api::to_object( interpreter, std::move(str) );
     });
     
     lavi::lang::null_class->instance_functions["=="] = std::make_shared<lavi::lang::function>("==", std::initializer_list<std::string>{"other"}, [](lavi::lang::interpreter* interpreter) {
