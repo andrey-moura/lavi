@@ -9,9 +9,6 @@ describe 'Hash' do
         it 'allows accessing values with string keys' do
           expect(hash["key"]).to eq("value")
         end
-        it 'allows accessing values with the operator.' do
-          expect(hash.key).to eq("value")
-        end
       end
       context 'using string keys' do
         var hash = { "key": "value" }
@@ -20,9 +17,6 @@ describe 'Hash' do
         end
         it 'allows accessing values with string keys' do
           expect(hash["key"]).to eq("value")
-        end
-        it 'allows accessing values with the operator.' do
-          expect(hash.key).to eq("value")
         end
       end
     end
@@ -34,6 +28,14 @@ describe 'Hash' do
 
       expect(hash["items"][1]["name"]).to eq("b")
       expect(hash["items"][indexes[0]]["name"]).to eq("b")
+    end
+  end
+  describe 'a function which does not exist' do
+    it 'throws, even when there is a key with its name' do
+      expect do
+        var hash = { "key": "value" }
+        hash.key
+      end.to raise_error(NoFunctionError)
     end
   end
   describe 'declaration' do
