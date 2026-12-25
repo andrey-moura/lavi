@@ -77,8 +77,6 @@ namespace lavi
             /// @param is_namespace True to make all the functions static.
             void define_class_body(const std::shared_ptr<lavi::lang::klass>& klass, const lavi::lang::parser::ast_node& body, bool is_namespace = false);
 
-            const std::shared_ptr<lavi::lang::object> node_to_object(const lavi::lang::parser::ast_node& node, std::shared_ptr<lavi::lang::klass> klass = nullptr, std::shared_ptr<lavi::lang::object> object = nullptr);
-
             void load_extension(lavi::lang::extension* extension);
 
             std::shared_ptr<lavi::lang::interpreter_context> current_context = nullptr;
