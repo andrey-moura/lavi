@@ -482,8 +482,8 @@ void lavi::lang::lexer::read_next_token()
 
         // If the next character is also an operator, it is a double operator.
         if(m_current.size()) {
-            // No operator can be double with a dot
-            if(m_current.front() != '.') {
+            // No operator can be double with a dot, or start with ']', as in a[0][1]
+            if(m_current.front() != '.' && c != ']') {
                 if(is_operator(m_current.front())) {
                     read();
                 }
