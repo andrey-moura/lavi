@@ -43,9 +43,4 @@ void create_hash_class()
             result += "}";
             return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(result));
         });
-
-    lavi::lang::hash_class->instance_functions["missing"] = std::make_shared<lavi::lang::function>("missing", std::initializer_list<std::string>{"name", "aargs", "kwargs"}, [](lavi::lang::interpreter* interpreter) {
-        auto it = interpreter->current_context->self->as<lavi::lang::hash>().get(interpreter->current_context->positional_params[0]);
-        return it;
-    });
 }
