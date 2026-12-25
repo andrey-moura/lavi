@@ -8,6 +8,12 @@ void create_integer_class()
 {
     lavi::lang::integer_class = lavi::lang::klass::create_builtin("Integer");
 
+    lavi::lang::integer_class->instance_functions["hash"] = std::make_shared<lavi::lang::function>("hash", [](lavi::lang::interpreter* interpreter) {
+        int value = interpreter->current_context->self->as<int>();
+
+        return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (int)std::hash<int>{}(value));
+    });
+
     lavi::lang::integer_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
         int i = interpreter->current_context->self->as<int>();
         

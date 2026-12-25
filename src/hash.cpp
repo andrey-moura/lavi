@@ -21,6 +21,11 @@ auto equal_hash_key::operator()(const hash_key& a, const hash_key& b) const -> b
         return false;
     }
 
+    // Different classes can have the same hash, such as 1 and true, and some of them can't be compared
+    if(a.key->klass != b.key->klass) {
+        return false;
+    }
+
     auto ret = lavi::lang::api::call(interpreter, "==", a.key->shared_from_this(), { b.key->shared_from_this() });
 
     return lavi::lang::api::is_truthy(interpreter, ret);

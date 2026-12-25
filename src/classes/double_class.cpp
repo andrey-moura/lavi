@@ -7,6 +7,12 @@ void create_double_class()
 {
     lavi::lang::double_class = lavi::lang::klass::create_builtin("Double");
 
+        lavi::lang::double_class->instance_functions["hash"] = std::make_shared<lavi::lang::function>("hash", [](lavi::lang::interpreter* interpreter) {
+            double value = interpreter->current_context->self->as<double>();
+
+            return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (int)std::hash<double>{}(value));
+        });
+
         lavi::lang::double_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
             double i = interpreter->current_context->self->as<double>();
             

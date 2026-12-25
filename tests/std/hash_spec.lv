@@ -30,6 +30,37 @@ describe 'Hash' do
     end
   end
   describe '[]' do
+    it 'finds the keys by their values' do
+      var hash = { 10: 'integer', 1.5: 'double', 2.5f: 'float' }
+
+      expect(hash[10]).to eq('integer')
+      expect(hash[1.5]).to eq('double')
+      expect(hash[2.5f]).to eq('float')
+      expect(hash[11]).to eq(null)
+    end
+    it 'finds true, false and null' do
+      var hash = { true: 'yes', false: 'no', null: 'nothing' }
+
+      expect(hash[true]).to eq('yes')
+      expect(hash[false]).to eq('no')
+      expect(hash[null]).to eq('nothing')
+    end
+    it 'does not mix keys of different classes' do
+      var hash = { 0: 'zero', 1: 'one', 2: 'two', true: 'yes', '1': 'text' }
+
+      expect(hash[1]).to eq('one')
+      expect(hash[true]).to eq('yes')
+      expect(hash['1']).to eq('text')
+      expect(hash[false]).to eq(null)
+      expect(hash[null]).to eq(null)
+      expect(hash[1.0]).to eq(null)
+    end
+    it 'uses the last value of a repeated key' do
+      var hash = { 1: 'a', 1: 'b' }
+
+      expect(hash[1]).to eq('b')
+      expect(hash.to_string).to eq('{1: "b"}')
+    end
     it 'can be used on the result of another []' do
       var hash = { "items": [{ "name": "a" }, { "name": "b" }] }
       var indexes = [1]
