@@ -136,6 +136,7 @@ jobs:
 
           cp build/lavi artifacts/
           cp build/lavi-analyzer artifacts/
+          strip artifacts/lavi artifacts/lavi-analyzer
 
           cd artifacts
 
