@@ -36,6 +36,38 @@ describe 'class' do
       var f = Foo.new
       expect(f.x).to eq(7)
     end
+
+    it 'passes the named parameters to the constructor' do
+      class ProductWithNamedParameter
+        var product_name = null
+        var product_stock = null
+
+        fn init(name, stock: 0)
+          product_name = name
+          product_stock = stock
+        end
+      end
+
+      var product = ProductWithNamedParameter.new('Pen', stock: 3)
+      expect(product.product_name).to eq('Pen')
+      expect(product.product_stock).to eq(3)
+    end
+
+    it 'passes the named parameters to the constructor of the base' do
+      class BaseWithNamedParameter
+        var product_stock = null
+
+        fn init(stock: 0)
+          product_stock = stock
+        end
+      end
+
+      class DerivedWithoutConstructor extends BaseWithNamedParameter
+      end
+
+      var product = DerivedWithoutConstructor.new(stock: 3)
+      expect(product.product_stock).to eq(3)
+    end
   end
   context 'when defining instance methods' do
     it 'modifies internal state through method calls' do
