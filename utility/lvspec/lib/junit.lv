@@ -1,0 +1,103 @@
+// Report of the results in the JUnit XML format, which the CI can read.
+
+// The path of the spec file being run, relative to the current folder
+var junit_file = ''
+// The XML of the examples of the current file
+var junit_cases = []
+// The XML of the files already run
+var junit_suites = []
+var junit_total = 0
+var junit_failures = 0
+var junit_skipped = 0
+
+fn junit_replace(str, what, replacement)
+  var result = ''
+  var start = 0
+  var position = str.find(what)
+
+  loop while position >= 0
+    result += str.slice(start, position - start) + replacement
+    start = position + what.size
+    position = str.find(what, start: start)
+  end
+
+  result + str.slice(start, str.size - start)
+end
+
+fn junit_escape(str)
+  var result = junit_replace("${str}", '&', '&amp;')
+
+  result = junit_replace(result, '<', '&lt;')
+  result = junit_replace(result, '>', '&gt;')
+  result = junit_replace(result, "\"", '&quot;')
+  result = junit_replace(result, "\n", '&#10;')
+
+  // XML does not accept the character which starts the terminal colors
+  junit_replace(result, "\x1b", '')
+end
+
+// Adds an example to the report. The content is the XML inside of it.
+fn junit_add_case(group, name, content)
+  var attributes = "classname=\"${junit_escape(group)}\""
+
+  attributes += " name=\"${junit_escape(name)}\""
+  attributes += " file=\"${junit_escape(junit_file)}\""
+
+  junit_cases.push("<testcase ${attributes}>${content}</testcase>")
+  junit_total += 1
+end
+
+fn junit_passed(group, name)
+  junit_add_case(group, name, '')
+end
+
+fn junit_failed(group, name, message)
+  var text = junit_escape(message)
+
+  junit_add_case(group, name, "<failure message=\"${text}\">${text}</failure>")
+  junit_failures += 1
+end
+
+fn junit_pending(group, name)
+  junit_add_case(group, name, '<skipped/>')
+  junit_skipped += 1
+end
+
+// Starts the results of a spec file
+fn junit_start_file(file)
+  var root = "${Dir.current.path}"
+
+  junit_file = "${file}"
+
+  if junit_file.starts_with?(root)
+    var start = root.size + 1
+    junit_file = junit_file.slice(start, junit_file.size - start)
+  end
+
+  junit_file = junit_replace(junit_file, "\\", '/')
+  junit_cases = []
+  junit_total = 0
+  junit_failures = 0
+  junit_skipped = 0
+end
+
+// Finishes the results of a spec file
+fn junit_finish_file
+  var attributes = "name=\"${junit_escape(junit_file)}\""
+
+  attributes += " tests=\"${junit_total}\" failures=\"${junit_failures}\""
+  attributes += " errors=\"0\" skipped=\"${junit_skipped}\""
+
+  var cases = junit_cases.join("\n")
+
+  junit_suites.push("<testsuite ${attributes}>\n${cases}\n</testsuite>")
+end
+
+fn junit_write(path)
+  var xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites>\n"
+
+  xml += junit_suites.join("\n")
+  xml += "\n</testsuites>\n"
+
+  File.create(path).write(xml)
+end
