@@ -116,6 +116,8 @@ namespace lavi
             std::vector<std::weak_ptr<interpreter_context>> captured_contexts;
             /// @brief The folder where the project was built. Its extensions are imported first. It can be empty.
             std::filesystem::path build_directory;
+            /// @brief Keeps main_lexer alive after the evaluation, because it is used by the code loaded later.
+            std::shared_ptr<lavi::lang::lexer> main_lexer_owner;
         };
     }  
 }; // namespace lavi
