@@ -87,9 +87,11 @@ fn it(what)
     if error_msg.present?
         out error indent "${what}"
         failed_tests += 1
+        junit_failed(describe_stack.join(' '), what, error_msg)
     else
         out success indent "${what}"
         passed_tests += 1
+        junit_passed(describe_stack.join(' '), what)
     end
 end
 
@@ -97,6 +99,7 @@ fn pending(what)
     out indent warning "${what} (pending)"
     total_tests += 1
     pending_tests += 1
+    junit_pending(describe_stack.join(' '), what)
 end
 
 fn print_summary()
