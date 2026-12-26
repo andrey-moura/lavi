@@ -291,3 +291,11 @@ jobs:
             artifacts/**/*.tar.gz
             artifacts/**/*.zip
             SHA256SUMS.txt
+
+  wasm:
+    needs: release
+
+    permissions:
+      contents: write
+
+    uses: ./.github/workflows/build-wasm.yml

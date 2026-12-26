@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <cstdint>
+#include <cstdlib>
 #include <array>
 
 static bool is_alphanum(const char& c)
