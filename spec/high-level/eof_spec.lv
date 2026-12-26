@@ -1,0 +1,9 @@
+describe 'a file without a line break at the end' do
+  it 'can end with a name which ends with ?' do
+    expect(require 'spec/fixtures/end_of_file/question_mark.lv').to eq true
+  end
+
+  it 'can end with a name which ends with !' do
+    expect(require 'spec/fixtures/end_of_file/exclamation_mark.lv').to eq 'hi'
+  end
+end

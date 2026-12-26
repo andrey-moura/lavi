@@ -143,6 +143,7 @@ jobs:
 
           cp build/lavi artifacts/
           cp build/lavi-analyzer artifacts/
+          strip artifacts/lavi artifacts/lavi-analyzer
 
           cd artifacts
 
@@ -311,3 +312,11 @@ jobs:
             artifacts/**/*.tar.gz
             artifacts/**/*.zip
             SHA256SUMS.txt
+
+  wasm:
+    needs: release
+
+    permissions:
+      contents: write
+
+    uses: ./.github/workflows/build-wasm.yml
