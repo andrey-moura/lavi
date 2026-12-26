@@ -33,6 +33,9 @@ describe 'std functions' do
 
         expect(test).to eq '123'
       end
+      it 'should accept the path as a String' do
+        expect(require 'spec/fixtures/1.lv').to eq 1
+      end
     end
   end
   describe 'eval' do

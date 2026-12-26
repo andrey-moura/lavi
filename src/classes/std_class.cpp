@@ -82,7 +82,16 @@ void create_std_class()
     lavi::lang::std_class->functions["require"] = std::make_shared<lavi::lang::function>("require",std::initializer_list<std::string>{"module"}, [](lavi::lang::interpreter* interpreter) {
         // yep, the code is kept in memory until the program ends
 
-        const std::filesystem::path& file_path = interpreter->current_context->positional_params[0]->as<std::filesystem::path>();
+        std::filesystem::path file_path;
+        std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
+        if(path_object->klass == lavi::lang::string_class) {
+            file_path = path_object->as<std::string>();
+        } else if(path_object->klass == lavi::lang::path_class) {
+            file_path = path_object->as<std::filesystem::path>();
+        } else {
+            throw std::runtime_error("invalid path");
+        }
+
         std::string file_path_str = file_path.string();
 
         std::ifstream f(file_path, std::ios::binary);
