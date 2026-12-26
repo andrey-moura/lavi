@@ -25,15 +25,22 @@ As the writer of this language is not a native English speaker, please write in 
 
 When writing a bug fix in a patch, please make it with as few modifications as possible
 
-## Where to fix a bug
+## Where to send your changes
 
-The current release is the most recent branch which ends with `x`, such as
-`1.9.x`.
+The stable version is the most recent branch which ends with `x`, such as
+`1.9.x`. The beta version is in `master`.
 
-- **The bug is in the current release:** fix it in the release branch, with a
-  pull request. Then bring the fix to `master`.
-- **The bug is only in `master`:** it can be fixed directly in `master`,
-  because the change was not released yet.
+- **New feature, which the language never had:** open a pull request to
+  `master`.
+- **Fix of a feature which already exists in the stable version:** open a pull
+  request to the stable branch, such as `1.9.x`. Then merge the stable branch
+  into `master`.
+- **Fix of a feature which is only in the beta:** commit directly to `master`.
+
+## Issue labels
+
+- **`next-beta`:** the issue will be worked on only in the next beta, and not in
+  the current beta, which is in `master`.
 
 ## Test your changes
 

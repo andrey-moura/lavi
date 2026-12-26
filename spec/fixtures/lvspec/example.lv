@@ -1,0 +1,12 @@
+// Copied to a temporary project by lvspec_spec.lv
+describe 'report' do
+  it 'passes' do
+    expect(1).to eq 1
+  end
+
+  it 'fails with <a> & "b"' do
+    expect('<a>').to eq '&'
+  end
+
+  pending 'waits'
+end

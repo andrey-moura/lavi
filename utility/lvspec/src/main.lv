@@ -1,16 +1,36 @@
-// Called as 'lavi project run <project> [<spec file>...]'
+// Called as 'lavi project run <project> [--junit=<file>] [<spec file>...]'
 //
 // Runs the given spec files, or all of them when no file is given.
 //
+// With --junit, the results are also written to the file, as JUnit XML.
+//
 // The specs written in C++ are run by their executables, built by CMake in the
 // build folder with the name of the file, such as build/lexer_spec.
+var selected_specs = []
+var junit_path = null
+var junit_option = '--junit='
+var argument_index = 4
+
+loop while argument_index < __args__.size
+  var argument = __args__[argument_index]
+
+  if argument.starts_with?(junit_option)
+    var size = argument.size - junit_option.size
+    junit_path = argument.slice(junit_option.size, size)
+  else
+    selected_specs.push(argument)
+  end
+
+  argument_index += 1
+end
+
 fn spec_selected?(file)
-  return true if __args__.size <= 4
+  return true if selected_specs.empty?
 
-  var i = 4
+  var i = 0
 
-  loop while i < __args__.size
-    return true if file.to_string.ends_with?(__args__[i])
+  loop while i < selected_specs.size
+    return true if file.to_string.ends_with?(selected_specs[i])
     i += 1
   end
 
@@ -59,7 +79,7 @@ fn run_cpp_spec(file)
   // Removes the result of the previous spec
   File.create(result_path)
 
-  var command = "\"${executable}\" --lvspec \"${result_path}\""
+  var command = "\"${executable}\" --lvspec \"${result_path}\" \"${file}\""
 
   // cmd removes the first and the last quotes
   command = "\"${command}\"" if System.windows?
@@ -70,9 +90,17 @@ fn run_cpp_spec(file)
   if result.empty?
     total_tests += 1
     failed_tests += 1
-    errors.push("${file}\nIt stopped before the end, with code ${code}")
+
+    var message = "It stopped before the end, with code ${code}"
+
+    errors.push("${file}\n${message}")
+    junit_start_file(file)
+    junit_failed('C++ specs', "${file}", message)
+    junit_finish_file
     return null
   end
+
+  junit_suites.push(File.read("${result_path}.xml"))
 
   var lines = result.split("\n")
 
@@ -111,7 +139,9 @@ if build_error == null
 
   Dir.current.glob('spec/**/*_spec.lv').each do (file)
     if spec_selected?(file)
+      junit_start_file(file)
       require file
+      junit_finish_file
     end
   end
 
@@ -121,8 +151,13 @@ else
   // No spec is run, because the code under test could not be built
   out "\nAn error occurred outside of the examples:\n"
   out error build_error
+  junit_start_file('spec/cpp')
+  junit_failed('C++ specs', 'build', build_error)
+  junit_finish_file
   out error "\n0 total, 1 error occurred outside of the examples"
 end
+
+junit_write(junit_path) if junit_path != null
 
 // The value of the last expression is the exit code
 exit_code

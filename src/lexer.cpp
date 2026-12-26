@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <cstdint>
+#include <cstdlib>
 #include <array>
 
 static bool is_alphanum(const char& c)
@@ -572,7 +573,7 @@ void lavi::lang::lexer::read_next_token()
         return;
     }
 
-    if(m_current.size() > 1 && (m_current.front() == '?' || m_current.front() == '!')) {
+    if(m_current.size() && (m_current.front() == '?' || m_current.front() == '!')) {
         // It is identifier ended with ? or !
         read();
         push_token(token_type::token_identifier);

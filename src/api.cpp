@@ -140,8 +140,24 @@ namespace lavi
 
                 std::shared_ptr<lavi::lang::object> ret = nullptr;
 
+                for(size_t i = interpreter->current_context->positional_params.size(); i < function->positional_params.size(); i++) {
+                    const auto& default_value_node = function->positional_params[i].default_value_node;
+
+                    if(default_value_node.is_undefined()) {
+                        break;
+                    }
+
+                    interpreter->current_context->positional_params.push_back(interpreter->execute(default_value_node));
+                }
+
                 if(function->positional_params.size() != interpreter->current_context->positional_params.size()) {
                     throw std::runtime_error("function '" + std::string(function_name) + "' expects " + std::to_string(function->positional_params.size()) + " positional parameters, but " + std::to_string(interpreter->current_context->positional_params.size()) + " were given");
+                }
+
+                for(const auto& param : function->named_params) {
+                    if(!param.default_value_node.is_undefined() && !interpreter->current_context->named_params.count(param.name)) {
+                        interpreter->current_context->named_params[param.name] = interpreter->execute(param.default_value_node);
+                    }
                 }
 
                 interpreter->current_context->use_lexical_context_of(*function);

@@ -37,7 +37,6 @@ namespace lavi
         public:
             std::shared_ptr<lavi::lang::klass> klass;
             std::shared_ptr<lavi::lang::object> base_instance = nullptr;
-            std::shared_ptr<lavi::lang::object> derived_instance = nullptr;
             // #ifdef __ANDY_DEBUG__
             // lavi::lang::object* debug_object = this;
 
@@ -193,9 +192,6 @@ namespace lavi
                 if(base_instance) {
                     obj->base_instance = base_instance->native_copy();
                 }
-                if(derived_instance) {
-                    obj->derived_instance = derived_instance->native_copy();
-                }
                 return obj;
             }
         private:
@@ -233,9 +229,6 @@ namespace lavi
                     if(obj->base_instance) {
                         other->base_instance = obj->base_instance->native_copy();
                     }
-                    if(obj->derived_instance) {
-                        other->derived_instance = obj->derived_instance->native_copy();
-                    }
 
                     return other;
                 };
@@ -243,7 +236,6 @@ namespace lavi
                 obj->native_move_ptr = [](object* dest, object* src) {
                     dest->klass = std::move(src->klass);
                     dest->base_instance = std::move(src->base_instance);
-                    dest->derived_instance = std::move(src->derived_instance);
 
                     dest->variables = std::move(src->variables);
                     dest->functions = std::move(src->functions);
@@ -299,7 +291,6 @@ namespace lavi
                     } else {
                         this->klass = std::move(other.klass);
                         this->base_instance = std::move(other.base_instance);
-                        this->derived_instance = std::move(other.derived_instance);
                         this->variables = std::move(other.variables);
                         this->functions = std::move(other.functions);
                         this->inline_functions = std::move(other.inline_functions);

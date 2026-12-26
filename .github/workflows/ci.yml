@@ -120,14 +120,21 @@ jobs:
       - name: Run tests (Ubuntu)
         if: startsWith(matrix.os, 'ubuntu')
         run: |
-          lvspec
+          lvspec --junit=build/lvspec.xml
         working-directory: lavi
 
       - name: Run tests (Windows)
         if: startsWith(matrix.os, 'windows')
         run: |
-          & "C:\Program Files (x86)\lavi\bin\lvspec.cmd"
+          & "C:\Program Files (x86)\lavi\bin\lvspec.cmd" --junit=build/lvspec.xml
         working-directory: lavi
+
+      - name: Publish test results
+        if: ${{ !cancelled() }}
+        uses: mikepenz/action-junit-report@v6
+        with:
+          check_name: Test results (${{ matrix.os }})
+          report_paths: lavi/build/lvspec.xml
 
       - name: Package artifacts (Ubuntu)
         if: startsWith(matrix.os, 'ubuntu')
@@ -136,6 +143,7 @@ jobs:
 
           cp build/lavi artifacts/
           cp build/lavi-analyzer artifacts/
+          strip artifacts/lavi artifacts/lavi-analyzer
 
           cd artifacts
 
@@ -304,3 +312,11 @@ jobs:
             artifacts/**/*.tar.gz
             artifacts/**/*.zip
             SHA256SUMS.txt
+
+  wasm:
+    needs: release
+
+    permissions:
+      contents: write
+
+    uses: ./.github/workflows/build-wasm.yml
