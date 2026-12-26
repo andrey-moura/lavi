@@ -31,7 +31,8 @@ namespace lavi
                 file.close();
 
                 std::string path_str = path.string();
-                lavi::lang::lexer l(std::move(path_str), std::move(source));
+                auto main_lexer = std::make_shared<lavi::lang::lexer>(std::move(path_str), std::move(source));
+                lavi::lang::lexer& l = *main_lexer;
                 l.tokenize();
 
                 {
@@ -46,6 +47,7 @@ namespace lavi
                 create_builtin_libs();
         
                 interpreter->main_lexer = &l;
+                interpreter->main_lexer_owner = std::move(main_lexer);
 
                 for(int i = 0; i < argc; i++) {
                     interpreter->args.push_back(argv[i]);
@@ -311,8 +313,11 @@ namespace lavi
 
                 lexer.tokenize();
 
-                for(const auto& include : interpreter->main_lexer->includes()) {
-                    lexer.include_from_parent(include);
+                // It is null when nothing was evaluated yet
+                if(interpreter->main_lexer) {
+                    for(const auto& include : interpreter->main_lexer->includes()) {
+                        lexer.include_from_parent(include);
+                    }
                 }
 
                 lavi::lang::preprocessor preprocessor;
