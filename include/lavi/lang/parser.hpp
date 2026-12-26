@@ -259,6 +259,18 @@ namespace lavi
             /// @param lexer The lexer.
             /// @return A keyword node.
             lavi::lang::parser::ast_node parse_keyword(lavi::lang::lexer& lexer);
+            /// @brief Ignore a comment and parse the node after it.
+            /// @param lexer The lexer.
+            /// @return The node after the comment.
+            lavi::lang::parser::ast_node parse_comment(lavi::lang::lexer& lexer);
+            /// @brief Parse an expression which starts with an identifier or a literal.
+            /// @param lexer The lexer.
+            /// @return The expression node.
+            lavi::lang::parser::ast_node parse_expression(lavi::lang::lexer& lexer);
+            /// @brief Parse an operator at the start of a node. Only '[' is valid.
+            /// @param lexer The lexer.
+            /// @return An array node, or the expression which starts with it.
+            lavi::lang::parser::ast_node parse_operator(lavi::lang::lexer& lexer);
             /// @brief Parse a delimiter.
             /// @param lexer The lexer.
             /// @return A delimiter node.
