@@ -72,10 +72,27 @@ jobs:
           cmake -DCMAKE_BUILD_TYPE=Release -B build .
         working-directory: lavi
 
+      # Ninja needs the environment of the compiler in all the next steps
+      - name: Use Visual Studio (Windows)
+        if: startsWith(matrix.os, 'windows')
+        shell: pwsh
+        run: |
+          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+          $path = & "$installer\vswhere.exe" -latest -property installationPath
+          $vcvars = "$path\VC\Auxiliary\Build\vcvars64.bat"
+
+          cmd /c "`"$vcvars`" >nul && set" | ForEach-Object {
+            if ($_ -match '^(INCLUDE|LIB|LIBPATH|PATH)=') {
+              $_ | Out-File -Append $env:GITHUB_ENV
+            }
+          }
+
+      # Without the names of the compilers, CMake uses MinGW. The extensions of
+      # the users are built with Visual Studio, so Lavi must be too
       - name: Configure CMake (Windows)
         if: startsWith(matrix.os, 'windows')
         run: |
-          cmake -G "Ninja" -DCMAKE_BUILD_TYPE=Release -B build .
+          cmake -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -B build .
         working-directory: lavi
 
       - name: Build project
