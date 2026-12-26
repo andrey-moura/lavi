@@ -17,35 +17,35 @@ extern std::shared_ptr<lavi::lang::klass> response_class;
 class net_extension : public lavi::lang::extension
 {
 public:
-    net_extension() : lavi::lang::extension("net")
-    {
+  net_extension() : lavi::lang::extension("net")
+  {
+  }
+
+  public:
+  virtual void load(lavi::lang::interpreter* interpreter) override
+  {
+    if(!net_class) {
+      create_net_class();
+    }
+    if(!http_class) {
+      create_http_class();
+    }
+    if(!response_class) {
+      create_response_class();
     }
 
-    public:
-    virtual void load(lavi::lang::interpreter* interpreter) override
-    {
-        if(!net_class) {
-            create_net_class();
-        }
-        if(!http_class) {
-            create_http_class();
-        }
-        if(!response_class) {
-            create_response_class();
-        }
+    interpreter->load(net_class);
+    interpreter->load(http_class);
+    interpreter->load(response_class);
+  }
 
-        interpreter->load(net_class);
-        interpreter->load(http_class);
-        interpreter->load(response_class);
-    }
-
-    virtual std::vector<std::string_view> define() override
-    {
-        return { "Net", "Net::HTTP", "Net::Response" };
-    }
+  virtual std::vector<std::string_view> define() override
+  {
+    return { "Net", "Net::HTTP", "Net::Response" };
+  }
 };
 
 std::shared_ptr<lavi::lang::extension> create_net_extension()
 {
-    return std::make_shared<net_extension>();
+  return std::make_shared<net_extension>();
 }

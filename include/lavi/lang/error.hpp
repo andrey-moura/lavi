@@ -6,20 +6,20 @@
 
 namespace lavi
 {
-    namespace lang
+  namespace lang
+  {
+    namespace error
     {
-        namespace error
-        {
-            [[noreturn]]
-            void internal(std::string_view message);
+      [[noreturn]]
+      void internal(std::string_view message);
 
-            template<class... Args>
-            [[noreturn]]
-            void internal(std::string_view fmt, Args... args)
-            {
-                std::string msg = std::vformat(fmt, std::make_format_args(args...));
-                lavi::lang::error::internal(std::string_view(msg));
-            }
-        };
+      template<class... Args>
+      [[noreturn]]
+      void internal(std::string_view fmt, Args... args)
+      {
+        std::string msg = std::vformat(fmt, std::make_format_args(args...));
+        lavi::lang::error::internal(std::string_view(msg));
+      }
     };
+  };
 };

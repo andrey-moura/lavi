@@ -10,15 +10,15 @@ extern std::shared_ptr<lavi::lang::klass> response_class;
 
 void create_http_class()
 {
-    http_class = lavi::lang::klass::create_builtin("Net::HTTP");
-    http_class->functions["get"] = std::make_shared<lavi::lang::function>("get", std::initializer_list<std::string>{ "url" }, [](lavi::lang::interpreter* interpreter) {
-        const auto& url = interpreter->current_context->positional_params[0]->as<std::string>();
+  http_class = lavi::lang::klass::create_builtin("Net::HTTP");
+  http_class->functions["get"] = std::make_shared<lavi::lang::function>("get", std::initializer_list<std::string>{ "url" }, [](lavi::lang::interpreter* interpreter) {
+    const auto& url = interpreter->current_context->positional_params[0]->as<std::string>();
 
-        auto response = lavi::lang::http::get(url);
-        int status_code = response.status_code;
-        std::shared_ptr<lavi::lang::object> response_object = lavi::lang::object::create(interpreter, response_class, std::move(response));
+    auto response = lavi::lang::http::get(url);
+    int status_code = response.status_code;
+    std::shared_ptr<lavi::lang::object> response_object = lavi::lang::object::create(interpreter, response_class, std::move(response));
 
-        response_object->variables["status_code"] = lavi::lang::api::to_object(interpreter, status_code);
-        return response_object;
-    });
+    response_object->variables["status_code"] = lavi::lang::api::to_object(interpreter, status_code);
+    return response_object;
+  });
 }
