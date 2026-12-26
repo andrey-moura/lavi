@@ -1,9 +1,9 @@
-describe 'cxx' do
+describe 'lvcxx' do
   // Generates the sources in the build folder and returns the exit code
   fn generate(header)
     var executable = __args__[0]
-    var arguments = "example build spec/fixtures/cxx/${header}"
-    var command = "\"${executable}\" project run utility/cxx ${arguments}"
+    var arguments = "example build spec/fixtures/lvcxx/${header}"
+    var command = "\"${executable}\" project run utility/lvcxx ${arguments}"
 
     // cmd removes the first and the last quotes of the command
     if System.windows?

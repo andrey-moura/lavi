@@ -19,7 +19,7 @@ add_compile_definitions(
 #
 #   lavi_library(<name> <sources>...)
 #
-# The classes declared in the .hpp sources are created as Lavi classes: 'lavi cxx' generates, in a single
+# The classes declared in the .hpp sources are created as Lavi classes: 'lvcxx' generates, in a single
 # invocation, one .cpp for each header and a bindings.cpp with the extension, which loads all of them.
 function(lavi_library name)
     set(output_directory "${CMAKE_CURRENT_BINARY_DIR}/lavi")
@@ -54,7 +54,7 @@ function(lavi_library name)
 
     list(APPEND generated_sources "${output_directory}/bindings.cpp")
 
-    # 'lavi cxx' does not create the output directory
+    # 'lvcxx' does not create the output directory
     file(MAKE_DIRECTORY "${output_directory}")
 
     find_program(LAVI_EXECUTABLE lavi)
@@ -64,11 +64,11 @@ function(lavi_library name)
     endif()
 
     # The sources are generated again when the generator changes, not only the headers
-    file(GLOB_RECURSE generator_sources CONFIGURE_DEPENDS "@LAVI_UTILITY_DIR@/cxx/*.lv")
+    file(GLOB_RECURSE generator_sources CONFIGURE_DEPENDS "@LAVI_UTILITY_DIR@/lvcxx/*.lv")
 
     add_custom_command(
         OUTPUT ${generated_sources}
-        COMMAND "${LAVI_EXECUTABLE}" cxx "${name}" "${output_directory}" ${headers}
+        COMMAND "${LAVI_EXECUTABLE}" lvcxx "${name}" "${output_directory}" ${headers}
         DEPENDS ${headers} ${generator_sources} "${LAVI_EXECUTABLE}"
         VERBATIM
     )

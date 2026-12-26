@@ -3,7 +3,7 @@
 // Generates <output directory>/<header name>.cpp for each header, with the Lavi classes of the classes and
 // the functions it declares, and <output directory>/bindings.cpp, with the extension loaded by 'import :<name>'.
 if __args__.size < 7
-  out 'Usage: lavi cxx <name> <output directory> <header>...'
+  out 'Usage: lvcxx <name> <output directory> <header>...'
   return 1
 end
 

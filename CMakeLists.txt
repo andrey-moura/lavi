@@ -161,7 +161,7 @@ if(BUILD_LAVI_ANALYZER)
 endif()
 
 # Utilities that are also available as commands
-set(LAVI_COMMANDS lvspec lvperfcmp)
+set(LAVI_COMMANDS lvspec lvperfcmp lvcxx)
 
 if(WIN32)
     set(LAVI_COMMAND_EXTENSION ".cmd")
@@ -199,7 +199,7 @@ write_basic_package_version_file(
     COMPATIBILITY SameMajorVersion
 )
 
-# The directory the utilities, such as 'lavi cxx', are run from, see lavi::lang::config::src_dir
+# The directory the utilities, such as 'lvcxx', are run from, see lavi::lang::config::src_dir
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     set(LAVI_UTILITY_DIR "${CMAKE_CURRENT_LIST_DIR}/utility")
 elseif(WIN32)

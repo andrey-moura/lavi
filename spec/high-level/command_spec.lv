@@ -24,4 +24,16 @@ describe 'commands' do
       expect(exit_code_of_command('lvspec', 'exit_code_spec.lv')).to eq 0
     end
   end
+
+  describe 'lvcxx' do
+    it 'generates the sources of a header' do
+      var arguments = 'example build spec/fixtures/lvcxx/functions.hpp'
+
+      expect(exit_code_of_command('lvcxx', arguments)).to eq 0
+    end
+
+    it 'fails without a header' do
+      expect(exit_code_of_command('lvcxx', '')).to eq 1
+    end
+  end
 end
