@@ -1,0 +1,5 @@
+import :circle
+
+var circle = Circle.new(2.0)
+
+out circle.area

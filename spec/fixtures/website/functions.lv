@@ -1,0 +1,6 @@
+fn greet(name: 'World')
+  return "Hello, ${name}!"
+end
+
+out greet
+out greet(name: 'Programmer')

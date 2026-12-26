@@ -1,0 +1,7 @@
+fn discount(value)
+  return value - 10 if value > 50
+
+  return value
+end
+
+discount(price)

@@ -1,0 +1,7 @@
+var languages = ['Ruby', 'C++', 'Java', 'Python', 'Lavi']
+
+languages.each do (language)
+  unless ['Java', 'Python'].include?(language)
+    out "I like ${language}"
+  end
+end

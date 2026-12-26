@@ -1,0 +1,14 @@
+fn divide(a, b)
+  if b == 0
+    throw 'Cannot divide by zero'
+  end
+
+  return a / b
+end
+
+try
+  out divide(10, 2)
+  out divide(1, 0)
+catch(e)
+  out "Error: ${e.message}"
+end

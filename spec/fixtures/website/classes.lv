@@ -1,0 +1,13 @@
+class Counter
+  var count = 0
+
+  fn increment
+    count += 1
+  end
+end
+
+var counter = Counter.new
+counter.increment
+counter.increment
+
+out "Count: ${counter.count}"
