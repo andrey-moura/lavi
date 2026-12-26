@@ -1,0 +1,19 @@
+// Called as
+// 'lavi project run <project> [<project directory> [<build directory>]]'
+//
+// Builds the CMake project of the directory, or of the current one when it is
+// not given, in the build directory, or in its build folder.
+var directory = '.'
+
+directory = __args__[4] if __args__.size > 4
+
+var build_directory = "${directory}/build"
+
+build_directory = __args__[5] if __args__.size > 5
+
+var status = system("cmake -S \"${directory}\" -B \"${build_directory}\"")
+
+return status if status != 0
+
+// The value of the last expression is the exit code
+system("cmake --build \"${build_directory}\"")
