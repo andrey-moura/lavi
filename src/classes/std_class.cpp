@@ -70,10 +70,21 @@ void create_std_class()
     lavi::lang::std_class->functions["import"] = std::make_shared<lavi::lang::function>("import",std::initializer_list<std::string>{"module"}, [](lavi::lang::interpreter* interpreter) {
         std::string module = interpreter->current_context->positional_params[0]->as<std::string>();
 
+        // The file which called import
+        std::filesystem::path importer;
+
+        if(const auto* caller_node = interpreter->current_context->caller_node) {
+            const auto* name_node = caller_node->child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname);
+
+            if(name_node && name_node->token().file_name) {
+                importer = *name_node->token().file_name;
+            }
+        }
+
         interpreter->stack.push_back(interpreter->global_context);
         interpreter->update_current_context();
 
-        lavi::lang::extension::import(interpreter, module);
+        lavi::lang::extension::import(interpreter, module, importer);
         interpreter->stack.pop_back();
 
         return nullptr;

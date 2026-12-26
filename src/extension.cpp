@@ -42,21 +42,45 @@ lavi::lang::extension* find_builtin(std::map<std::string_view, std::shared_ptr<l
     return nullptr;
 }
 
-// The path of a non builtin extension: <directory>/build/liblavi-<module>.so (lavi-<module>.dll on Windows),
-// where directory is the one where lavi was invoked.
-std::filesystem::path find_module_path(std::string_view module, const std::filesystem::path& directory)
+// The file name of a non builtin extension: liblavi-<module>.so (lavi-<module>.dll on Windows).
+static std::string module_file_name(std::string_view module)
 {
     std::string library_name = std::string(module);
 
 #if defined(__linux__)
-    library_name = "liblavi-" + library_name + ".so";
+    return "liblavi-" + library_name + ".so";
 #elif defined(_WIN32)
-    library_name = "lavi-" + library_name + ".dll";
+    return "lavi-" + library_name + ".dll";
 #else
     throw std::runtime_error("unsupported platform");
 #endif
+}
 
-    return directory / "build" / library_name;
+// The path of a non builtin extension in the build folder of a directory, which is the one where lavi was invoked, or
+// the project of the file which imports the extension.
+std::filesystem::path find_module_path(std::string_view module, const std::filesystem::path& directory)
+{
+    return directory / "build" / module_file_name(module);
+}
+
+// The directory of the project of a file: the nearest one with a package.yaml. Empty when there is none.
+std::filesystem::path find_project_directory(const std::filesystem::path& file)
+{
+    if(file.empty()) {
+        return {};
+    }
+
+    std::filesystem::path directory = std::filesystem::absolute(file).lexically_normal().parent_path();
+
+    while(!std::filesystem::exists(directory / "package.yaml")) {
+        if(directory == directory.parent_path()) {
+            return {};
+        }
+
+        directory = directory.parent_path();
+    }
+
+    return directory;
 }
 
 bool lavi::lang::extension::exists(std::filesystem::path current_dir, std::string_view module)
@@ -75,7 +99,7 @@ bool lavi::lang::extension::exists(std::filesystem::path current_dir, std::strin
     return true;
 }
 
-void lavi::lang::extension::import(lavi::lang::interpreter* interpreter, std::string_view module)
+void lavi::lang::extension::import(lavi::lang::interpreter* interpreter, std::string_view module, const std::filesystem::path& importer)
 {
     lavi::lang::extension* builtin = find_builtin(builtins, module);
 
@@ -89,10 +113,32 @@ void lavi::lang::extension::import(lavi::lang::interpreter* interpreter, std::st
         return;
     }
 
-    std::filesystem::path module_path = find_module_path(module, std::filesystem::current_path());
+    std::filesystem::path module_path;
+
+    // Without this, an old build in the other folders could be used
+    if(!interpreter->build_directory.empty()) {
+        module_path = interpreter->build_directory / module_file_name(module);
+    }
+
+    if(module_path.empty() || !std::filesystem::exists(module_path)) {
+        module_path = find_module_path(module, std::filesystem::current_path());
+    }
 
     if(!std::filesystem::exists(module_path)) {
-        throw std::runtime_error("Module " + std::string(module) + " not found. Expect it to be builtin or to be located at " + module_path.string());
+        std::string expected_paths = module_path.string();
+        std::filesystem::path project_directory = find_project_directory(importer);
+
+        if(!project_directory.empty()) {
+            module_path = find_module_path(module, project_directory);
+
+            if(module_path.string() != expected_paths) {
+                expected_paths += " or " + module_path.string();
+            }
+        }
+
+        if(!std::filesystem::exists(module_path)) {
+            throw std::runtime_error("Module " + std::string(module) + " not found. Expect it to be builtin or to be located at " + expected_paths);
+        }
     }
 
     std::string module_path_str = module_path.string();

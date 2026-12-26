@@ -114,6 +114,8 @@ namespace lavi
             // At the end, so it does not move the other members, which are used by the extensions already built
             /// @brief The contexts used by the functions created from blocks. They can be out of the stack.
             std::vector<std::weak_ptr<interpreter_context>> captured_contexts;
+            /// @brief The folder where the project was built. Its extensions are imported first. It can be empty.
+            std::filesystem::path build_directory;
         };
     }  
 }; // namespace lavi
