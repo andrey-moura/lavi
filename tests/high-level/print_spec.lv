@@ -1,0 +1,18 @@
+#include 'std/tests'
+
+describe 'print' do
+  // The command script, which creates a terminal, has other options in macOS
+  // and does not exist in Windows
+  if System.linux?
+    context 'when the output is a terminal' do
+      it 'shows the text immediately' do
+        var output = "${Dir.current.path}/build/print_spec.txt"
+        var command = "${__args__[0]} tests/fixtures/print/before_command.lv"
+
+        system("script -qec '${command}' /dev/null > '${output}'")
+
+        expect(File.read_all_lines(output)[0]).to eq('abcdef')
+      end
+    end
+  end
+end
