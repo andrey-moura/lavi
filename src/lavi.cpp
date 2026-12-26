@@ -70,6 +70,9 @@ int main(int argc, char** argv) {
 
         std::shared_ptr<lavi::lang::object> ret = lavi::lang::api::evaluate(interpreter.get(), file_path, argc, argv);
 
+        // In WebAssembly, the runtime stays alive after main returns, so the buffer is not flushed at the exit
+        std::cout.flush();
+
         if(!ret) {
             return 0;
         }
@@ -79,9 +82,11 @@ int main(int argc, char** argv) {
             return ret->as<int>();
         }
     } catch (const lavi::lang::exception& e) {
+        std::cout.flush();
         std::cerr << e.exception_object->klass->name << ": " << e.what() << std::endl;
         return 1;
     } catch (const std::exception& e) {
+        std::cout.flush();
         std::cerr << e.what() << std::endl;
         return 1;
     }
