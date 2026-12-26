@@ -67,6 +67,32 @@ describe 'class' do
       expect(product.product_stock).to eq(3)
     end
 
+    it 'passes the positional parameters to the constructor of the base' do
+      class BaseWithPositionalParameter
+        var x = 0
+
+        fn init(value)
+          x = value
+        end
+      end
+
+      class DerivedWithDefaultInit extends BaseWithPositionalParameter
+      end
+
+      class DerivedTwiceWithDefaultInit extends DerivedWithDefaultInit
+      end
+
+      class DerivedWithSuper extends DerivedWithDefaultInit
+        fn init(value)
+          super(value)
+        end
+      end
+
+      expect(DerivedWithDefaultInit.new(2).x).to eq(2)
+      expect(DerivedTwiceWithDefaultInit.new(3).x).to eq(3)
+      expect(DerivedWithSuper.new(4).x).to eq(4)
+    end
+
     it 'uses the default values of the constructor' do
       class ProductWithDefaults
         var product_name = null

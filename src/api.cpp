@@ -15,6 +15,9 @@ namespace lavi
 {
     namespace lang
     {
+        // Defined in class.cpp
+        const std::shared_ptr<lavi::lang::function>& default_init();
+
         namespace api
         {
             std::shared_ptr<lavi::lang::object> evaluate(lavi::lang::interpreter* interpreter, std::filesystem::path path, int argc, char** argv)
@@ -152,7 +155,10 @@ namespace lavi
                     interpreter->current_context->positional_params.push_back(interpreter->execute(default_value_node));
                 }
 
-                if(function->positional_params.size() != interpreter->current_context->positional_params.size()) {
+                // The default init forwards the parameters, so they are checked by the init of the base
+                const bool checked_by_base = function == default_init() && interpreter->current_context->self->base_instance;
+
+                if(!checked_by_base && function->positional_params.size() != interpreter->current_context->positional_params.size()) {
                     throw std::runtime_error("function '" + std::string(function_name) + "' expects " + std::to_string(function->positional_params.size()) + " positional parameters, but " + std::to_string(interpreter->current_context->positional_params.size()) + " were given");
                 }
 
