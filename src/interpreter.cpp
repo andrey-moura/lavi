@@ -620,7 +620,8 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
         auto ret = lavi::lang::api::new_object(
             this,
             current_context->klass,
-            positional_params
+            positional_params,
+            named_params
         );
 
         pop_context_from_node_object_if_any(this, source_code);
