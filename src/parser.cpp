@@ -2,6 +2,7 @@
 
 #include <andy/console.hpp>
 
+#include <array>
 #include <exception>
 #include <iostream>
 #include <regex>
@@ -70,45 +71,35 @@ lavi::lang::parser::ast_node parser::parse_node(lavi::lang::lexer &lexer)
     // - A delimiter (only ';', which is ignored or '{' which is the start of a context)
     // Anything else is an syntax error.
 
+    using parser_fn = lavi::lang::parser::ast_node(lavi::lang::parser::*)(lavi::lang::lexer&);
+    constexpr size_t parser_count = static_cast<size_t>(lavi::lang::lexer::token_type::token_type_max);
+
+    // Indexed by the token type. The types which can't start a node are null.
+    static constexpr auto parsers = [] {
+        std::array<parser_fn, parser_count> table{};
+
+        table[lavi::lang::lexer::token_type::token_comment]      = &lavi::lang::parser::parse_comment;
+        table[lavi::lang::lexer::token_type::token_keyword]      = &lavi::lang::parser::parse_keyword;
+        table[lavi::lang::lexer::token_type::token_identifier]   = &lavi::lang::parser::parse_expression;
+        table[lavi::lang::lexer::token_type::token_literal]      = &lavi::lang::parser::parse_expression;
+        table[lavi::lang::lexer::token_type::token_delimiter]    = &lavi::lang::parser::parse_delimiter;
+        table[lavi::lang::lexer::token_type::token_operator]     = &lavi::lang::parser::parse_operator;
+        table[lavi::lang::lexer::token_type::token_preprocessor] = &lavi::lang::parser::parse_preprocessor;
+        table[lavi::lang::lexer::token_type::token_eof]          = &lavi::lang::parser::parse_eof;
+
+        return table;
+    }();
+
     // We need to see the next token to know what to do.
-
     const lavi::lang::lexer::token& token = lexer.see_next();
+    const size_t type_index = static_cast<size_t>(token.type);
+    const parser_fn parse = type_index < parser_count ? parsers[type_index] : nullptr;
 
-    switch (token.type)
-    {
-    case lavi::lang::lexer::token_type::token_operator:
-        if(token.content == "[") {
-            return parse_identifier_or_literal(lexer);
-        }
-        // If the operator is not '[', we raise an error on the end of parse_node
-        break;
-    case lavi::lang::lexer::token_type::token_comment:
-        // Ignore the comment and return the next node
-        lexer.consume_token();
-        return parse_node(lexer);
-        break;
-    case lavi::lang::lexer::token_type::token_identifier:
-    case lavi::lang::lexer::token_type::token_literal:
-        return parse_identifier_or_literal(lexer);
-        break;
-    case lavi::lang::lexer::token_type::token_delimiter:
-        return parse_delimiter(lexer);
-    break;
-    case lavi::lang::lexer::token_type::token_keyword:
-        return parse_keyword(lexer);
-        break;
-    case lavi::lang::lexer::token_type::token_eof:
-        return parse_eof(lexer);
-        break;
-    case lavi::lang::lexer::token_type::token_preprocessor:
-        return parse_preprocessor(lexer);
-        break;
-    default:
-        break;
+    if(!parse) {
+        throw std::runtime_error(token.error_message_at_current_position("Unexpected token"));
     }
-    
-    // If none of the above, it is an error
-    throw std::runtime_error(token.error_message_at_current_position("Unexpected token"));
+
+    return (this->*parse)(lexer);
 }
 
 lavi::lang::parser::ast_node lavi::lang::parser::parse_all(lavi::lang::lexer &lexer)
@@ -245,6 +236,30 @@ lavi::lang::parser::ast_node lavi::lang::parser::extract_fn_call_params(lavi::la
     }
 
     return params_node;
+}
+
+lavi::lang::parser::ast_node lavi::lang::parser::parse_comment(lavi::lang::lexer &lexer)
+{
+    // Ignore the comment and return the next node
+    lexer.consume_token();
+    return parse_node(lexer);
+}
+
+lavi::lang::parser::ast_node lavi::lang::parser::parse_expression(lavi::lang::lexer &lexer)
+{
+    return parse_identifier_or_literal(lexer);
+}
+
+lavi::lang::parser::ast_node lavi::lang::parser::parse_operator(lavi::lang::lexer &lexer)
+{
+    const lavi::lang::lexer::token& token = lexer.see_next();
+
+    // Only '[' can start a node, which is an array declaration
+    if(token.content != "[") {
+        throw std::runtime_error(token.error_message_at_current_position("Unexpected token"));
+    }
+
+    return parse_identifier_or_literal(lexer);
 }
 
 lavi::lang::parser::ast_node lavi::lang::parser::parse_delimiter(lavi::lang::lexer &lexer)
