@@ -3,13 +3,8 @@
 #include <string>
 #include <vector>
 
+#include <lavi/lang/export.hpp>
 #include <lavi/lang/parser.hpp>
-
-#ifdef _MSC_VER 
-    #define LAVI_EXPORT_SYMBOL __declspec(dllexport)
-#else
-    #define LAVI_EXPORT_SYMBOL __attribute__((visibility("default")))
-#endif
 
 #ifdef _WIN32
     #define LAVI_EXTENSION(name) \

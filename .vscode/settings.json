@@ -1,8 +1,6 @@
 {
     "files.associations": {
         "*.S": "arm",
-        "*.uva": "uva",
-        "*.andy": "andy",
         "any": "cpp",
         "array": "cpp",
         "atomic": "cpp",

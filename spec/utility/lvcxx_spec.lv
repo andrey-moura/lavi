@@ -1,0 +1,59 @@
+describe 'lvcxx' do
+  // Generates the sources in the build folder and returns the exit code
+  fn generate(header)
+    var executable = __args__[0]
+    var arguments = "example build spec/fixtures/lvcxx/${header}"
+    var command = "\"${executable}\" project run utility/lvcxx ${arguments}"
+
+    // cmd removes the first and the last quotes of the command
+    if System.windows?
+      command = "\"${command}\""
+    end
+
+    return system(command)
+  end
+
+  describe 'functions without a class' do
+    let(:source) do
+      generate('functions.hpp')
+      File.read('build/functions.cpp')
+    end
+
+    it 'creates the functions without a namespace as global functions' do
+      expect(source).to include("global_context->functions[\"add\"]")
+      expect(source).to include('::add(')
+    end
+
+    it 'creates the functions of the lavi namespace as global functions' do
+      expect(source).to include("global_context->functions[\"greet\"]")
+      expect(source).to include('lavi::greet(')
+    end
+
+    it 'creates the functions of a namespace as static functions' do
+      expect(source).to include("process_namespace->functions[\"start\"]")
+      expect(source).to include("process_namespace->functions[\"running?\"]")
+      expect(source).to include('lavi::process::start(')
+    end
+
+    it 'does not create the functions of anonymous namespaces' do
+      expect(source.include?('hidden')).to eq(false)
+    end
+
+    it 'does not create operators and out of class definitions' do
+      expect(source.include?('operator')).to eq(false)
+      expect(source.include?("functions[\"lavi::")).to eq(false)
+    end
+
+    it 'loads the functions in the extension' do
+      generate('functions.hpp')
+
+      var bindings = File.read('build/bindings.cpp')
+
+      expect(bindings).to include('load_functions_functions(interpreter);')
+    end
+
+    it 'fails when a function is overloaded' do
+      expect(generate('overloaded_functions.hpp')).to eq(1)
+    end
+  end
+end

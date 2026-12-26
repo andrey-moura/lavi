@@ -1,0 +1,88 @@
+// Called as 'lavi project run <project> <name> <output directory> <header>...'
+//
+// Generates <output directory>/<header name>.cpp for each header, with the Lavi classes of the classes and
+// the functions it declares, and <output directory>/bindings.cpp, with the extension loaded by 'import :<name>'.
+if __args__.size < 7
+  out 'Usage: lvcxx <name> <output directory> <header>...'
+  return 1
+end
+
+var name = __args__[4]
+var output_directory = Path.new(__args__[5])
+
+fn debug(message)
+  // out message
+end
+
+// The name of the header without the directories and the extensions, like NAME_WE of CMake.
+fn header_name(header_path)
+  var parts = header_path.split('/')
+  var file_name = parts[parts.size - 1]
+
+  return file_name.split('.')[0]
+end
+
+// Parses a header and returns its generator.
+fn parse_header(header_path)
+  unless File.exists?(header_path)
+    throw "Input file '${header_path}' not found."
+  end
+
+  debug "Parsing ${header_path}..."
+
+  var lexer = CXX::Lexer.new(File.read(header_path))
+  var parser = CXX::Parser.new(lexer.tokens)
+
+  // The generated source includes the header by its absolute path
+  var absolute_header_path = Dir.current.path / header_path
+
+  return CXX::Generator.new(parser.unit, absolute_header_path.to_string)
+end
+
+// The headers are parsed first, so a header can use the classes of the others, such as returning them.
+var generators = []
+var bindings = []
+var functions_loaders = []
+var i = 6
+
+loop while i < __args__.size
+  generators.push(parse_header(__args__[i]))
+
+  generators[generators.size - 1].bindings.each do (binding)
+    debug "  class ${binding.name}"
+
+    binding.methods.each do (method)
+      debug "    ${method.lavi_name}"
+    end
+
+    bindings.push(binding)
+  end
+
+  var generator = generators[generators.size - 1]
+
+  functions_loaders.push(generator.functions_loader) unless generator.function_bindings.empty?
+
+  i += 1
+end
+
+var index = 0
+
+loop while index < generators.size
+  var output_path = output_directory / "${header_name(__args__[index + 6])}.cpp"
+
+  debug "Generating ${output_path}..."
+
+  generators[index].external_bindings = bindings
+  File.create(output_path).write(generators[index].generate)
+
+  index += 1
+end
+
+var bindings_path = output_directory / 'bindings.cpp'
+
+debug "Generating ${bindings_path}..."
+
+File.create(bindings_path).write(CXX::ExtensionGenerator.new(name, bindings, functions_loaders).generate)
+
+// The value of the last expression is the exit code
+0

@@ -1,0 +1,748 @@
+namespace CXX
+  // A class declared in the C++ header which will be created as a Lavi class.
+  class Binding
+    // The C++ names of all the namespaces and the class, such as ['lavi', 'gui', 'window'].
+    var cxx_scope = []
+    // The C++ names of the namespaces and the class, such as ['gui', 'window'], without the 'lavi' namespace.
+    var cxx_path = []
+    // The Lavi names of the namespaces and the class, such as ['Engine', 'Window'].
+    var lavi_path = []
+    // The public methods (CXX::Method).
+    var methods = []
+    // The parameters of the constructor (CXX::Parameter), which are the parameters of init. Empty when the
+    // class declares no constructor.
+    var constructor_parameters = []
+
+    fn init(s, c, l, m, p)
+      cxx_scope = s
+      cxx_path = c
+      lavi_path = l
+      methods = m
+      constructor_parameters = p
+    end
+
+    // The name of the Lavi class, such as 'Engine::Window'.
+    fn name
+      lavi_path.join('::')
+    end
+
+    // The qualified name of the C++ class, such as 'lavi::gui::window'.
+    fn cxx_name
+      cxx_scope.join('::')
+    end
+
+    // The C++ identifier for the class, such as 'gui_window'.
+    fn identifier
+      cxx_path.join('_')
+    end
+  end
+
+  // Generates the C++ source which creates the Lavi classes for the classes and the functions declared in a header,
+  // like the classes in src/classes of the Lavi language.
+  //
+  // The 'lavi' namespace is ignored and the other namespaces and the classes are converted to PascalCase, so
+  // 'lavi::engine::main_window' is created as 'Engine::MainWindow'.
+  //
+  // The functions of a namespace are static functions of a Lavi class with its name, so 'lavi::process::start' is
+  // called as 'Process.start'. The functions without a namespace, or in the 'lavi' namespace, are global functions.
+  class Generator
+    var header_path = null
+    var bindings = []
+    // The namespaces with functions (CXX::Binding). The lavi_path is empty for the global functions.
+    var function_bindings = []
+    // The bindings of all the headers of the library, which can be returned by the classes of this header
+    var external_bindings = []
+
+    // The C++ types converted from and to Lavi numbers and strings, as they are after cast_type
+    var integer_types = {
+      "short": true, "short int": true, "unsigned short": true, "unsigned short int": true,
+      "int": true, "signed": true, "signed int": true, "unsigned": true, "unsigned int": true,
+      "long": true, "long int": true, "unsigned long": true, "unsigned long int": true,
+      "long long": true, "long long int": true, "unsigned long long": true, "unsigned long long int": true,
+      "std::size_t": true, "size_t": true, "std::ptrdiff_t": true,
+      "std::int8_t": true, "std::int16_t": true, "std::int32_t": true, "std::int64_t": true,
+      "std::uint8_t": true, "std::uint16_t": true, "std::uint32_t": true, "std::uint64_t": true,
+      "int8_t": true, "int16_t": true, "int32_t": true, "int64_t": true,
+      "uint8_t": true, "uint16_t": true, "uint32_t": true, "uint64_t": true
+    }
+
+    var floating_types = { "float": true, "double": true }
+
+    var string_types = { "std::string": true, "std::string_view": true, "const char*": true }
+
+    // header_path is the path of the header included by the generated source.
+    fn init(unit, h)
+      header_path = h
+
+      var empty = []
+
+      collect(unit, empty, empty, empty, true)
+    end
+
+    // Collects the classes declared in the children of a node. cxx_scope has all the C++ names, cxx_path and
+    // lavi_path don't have the 'lavi' namespace. The functions are not collected in classes, where they are methods,
+    // and in anonymous namespaces, which are private to the header.
+    fn collect(node, cxx_scope, cxx_path, lavi_path, collect_functions)
+      node.children.each do (child)
+        if child.namespacedecl?
+          collect_namespace(child, cxx_scope, cxx_path, lavi_path, collect_functions)
+        else if child.linkagedecl?
+          collect(child, cxx_scope, cxx_path, lavi_path, collect_functions)
+        else if child.context?
+          collect(child, cxx_scope, cxx_path, lavi_path, collect_functions)
+        else if child.classdecl?
+          collect_class(child, cxx_scope, cxx_path, lavi_path)
+        else if child.fn_decl? && collect_functions
+          collect_function(child, cxx_scope, cxx_path, lavi_path)
+        end
+      end
+    end
+
+    fn collect_namespace(namespace_node, cxx_scope, cxx_path, lavi_path, collect_functions)
+      var inner_cxx_scope = copy(cxx_scope)
+      var inner_cxx_path = copy(cxx_path)
+      var inner_lavi_path = copy(lavi_path)
+
+      // Anonymous namespaces have no name
+      if namespace_node.decname != null
+        namespace_node.decname.split('::').each do (part)
+          inner_cxx_scope.push(part)
+
+          // The 'lavi' namespace is ignored
+          unless inner_cxx_path.empty? && part == 'lavi'
+            inner_cxx_path.push(part)
+            inner_lavi_path.push(pascal_case(part))
+          end
+        end
+      end
+
+      var named = namespace_node.decname != null
+
+      collect(namespace_node.child_from_type(:context), inner_cxx_scope, inner_cxx_path, inner_lavi_path, collect_functions && named)
+    end
+
+    // Collects a function declared outside of a class.
+    fn collect_function(function_node, cxx_scope, cxx_path, lavi_path)
+      var name = function_node.decname
+
+      // Out of class definitions, such as 'window::show', are bound by the class
+      return if name.include?('::')
+      return if name.starts_with?('operator') && lavi_name_of(name, name) != name
+
+      var scope = copy(cxx_scope)
+
+      scope.push(name)
+
+      var where = scope.join('::')
+      var function = method_from(function_node, null, where, true)
+
+      return if function == null
+
+      var index = function_binding_index(cxx_scope, cxx_path, lavi_path)
+      var existing = function_bindings[index].methods.find do (other)
+        other.lavi_name == function.lavi_name
+      end
+
+      if existing == null
+        function_bindings[index].methods.push(function)
+      else if existing.name != function.name || !same_parameters?(existing, function)
+        throw "${where}: overloaded functions are not supported"
+      end
+    end
+
+    // The index of the namespace in function_bindings, which is added when it is not found.
+    fn function_binding_index(cxx_scope, cxx_path, lavi_path)
+      var cxx_name = cxx_scope.join('::')
+      var index = 0
+
+      loop while index < function_bindings.size
+        return index if function_bindings[index].cxx_name == cxx_name
+
+        index += 1
+      end
+
+      function_bindings.push(CXX::Binding.new(cxx_scope, cxx_path, lavi_path, [], []))
+
+      return index
+    end
+
+    // Whether the functions have the same parameter types, such as a function which is declared and then defined.
+    fn same_parameters?(left, right)
+      return false unless left.parameters.size == right.parameters.size
+
+      var index = 0
+
+      loop while index < left.parameters.size
+        return false unless left.parameters[index].type == right.parameters[index].type
+
+        index += 1
+      end
+
+      return true
+    end
+
+    fn collect_class(class_node, cxx_scope, cxx_path, lavi_path)
+      var body = class_node.child_from_type(:context)
+
+      // Forward declarations are defined elsewhere
+      return if body == null
+
+      var class_cxx_scope = copy(cxx_scope)
+      var class_cxx_path = copy(cxx_path)
+      var class_lavi_path = copy(lavi_path)
+
+      class_cxx_scope.push(class_node.decname)
+      class_cxx_path.push(class_node.decname)
+      class_lavi_path.push(pascal_case(class_node.decname))
+
+      var methods = collect_methods(class_node, body)
+      var constructor_parameters = collect_constructor_parameters(class_node, body)
+
+      bindings.push(CXX::Binding.new(class_cxx_scope, class_cxx_path, class_lavi_path, methods, constructor_parameters))
+
+      // Nested classes
+      collect(body, class_cxx_scope, class_cxx_path, class_lavi_path, false)
+    end
+
+    // Methods
+
+    // The public methods of the class, which are bound as Lavi functions. Constructors are bound by init.
+    fn collect_methods(class_node, body)
+      var class_name = class_node.decname
+      var methods = []
+      // The bound names, to find overloads
+      var names = []
+      var access = 'private'
+
+      access = 'public' unless class_node.content == 'class'
+
+      body.children.each do (member)
+        if member.access?
+          access = member.content
+        else if member.fn_decl? && access == 'public'
+          var where = "${class_name}::${member.decname}"
+          var method = method_from(member, class_name, where, has_specifier?(member, 'static'))
+
+          if method != null
+            var key = "${method.class_function} ${method.lavi_name}"
+
+            if names.include?(key)
+              throw "${class_name}::${method.name}: overloaded methods are not supported"
+            end
+
+            names.push(key)
+            methods.push(method)
+          end
+        end
+      end
+
+      return methods
+    end
+
+    // The method of a member function, or null when it is not bound: constructors, destructors, deleted
+    // functions and friends. class_name is null for the functions declared outside of a class.
+    fn method_from(member, class_name, where, class_function)
+      var name = member.decname
+
+      return null if has_specifier?(member, 'friend')
+      return null if has_qualifier?(member, '= delete')
+
+      // Constructors, destructors and conversion operators have no return type
+      if member.child_from_type(:decltype) == null
+        return null if name == class_name
+        return null if name == "~${class_name}"
+
+        throw "${where}: conversion operators are not supported"
+      end
+
+      var return_type = cast_type(member.child_from_type(:decltype).content)
+      var lavi_name = lavi_name_of(name, where)
+      var parameters = parameters_of(member, where)
+
+      // Predicates are named with a question mark in Lavi, such as 'open?' for 'bool is_open()'
+      if return_type == 'bool' && name.starts_with?('is_') && name.size > 3
+        lavi_name = "${name.slice(3, name.size)}?"
+      end
+
+      // Setters are called by assignments in Lavi, such as 'x=' for 'void set_x(float x)', called by 'position.x = 1'
+      if return_type == 'void' && !class_function && parameters.size == 1 && name.starts_with?('set_') && name.size > 4
+        lavi_name = "${name.slice(4, name.size)}="
+      end
+
+      return CXX::Method.new(name, lavi_name, class_function, parameters, return_type)
+    end
+
+    // The parameters of the constructor, which are the parameters of init. A Lavi class has a single init, so
+    // more than one constructor is an error. Without a constructor, init has no parameters.
+    fn collect_constructor_parameters(class_node, body)
+      var class_name = class_node.decname
+      var constructors = []
+
+      body.children.each do (member)
+        if member.fn_decl?
+          // Constructors have no return type and the name of the class
+          if member.child_from_type(:decltype) == null && member.decname == class_name
+            constructors.push(member)
+          end
+        end
+      end
+
+      if constructors.size > 1
+        throw "${class_name}: multiple constructors are not supported"
+      end
+
+      return [] if constructors.empty?
+
+      return parameters_of(constructors[0], "${class_name}::${class_name}")
+    end
+
+    // The parameters of a function.
+    fn parameters_of(function_node, where)
+      var parameters = []
+
+      function_node.child_from_type(:fn_params).children.each do (parameter)
+        var type = parameter.child_from_type(:decltype).content
+
+        if type == '...'
+          throw "${where}: variadic functions are not supported"
+        end
+
+        if parameter.decname == null
+          throw "${where}: unnamed parameters are not supported"
+        end
+
+        var default_value = parameter.child_from_type(:valuedecl)
+
+        default_value = default_value.content if default_value != null
+
+        parameters.push(CXX::Parameter.new(parameter.decname, cast_type(type), default_value))
+      end
+
+      return parameters
+    end
+
+    // The type an argument is cast to: the type of the parameter without the reference and the top level const,
+    // such as 'bool' for 'const bool&' and 'char*' for 'char* const'. The const of the pointed type, such as in
+    // 'const char*', is kept. A 'std::string_view' is cast to a 'std::string'.
+    fn cast_type(type)
+      var result = type.strip
+
+      result = remove_suffix(result, '&')
+      result = remove_suffix(result, '&')
+      result = remove_suffix(result, ' const')
+
+      // In pointers, the leading const belongs to the pointed type
+      unless result.ends_with?('*')
+        result = result.slice(6, result.size).strip if result.starts_with?('const ')
+      end
+
+      // A string_view does not own its characters, so the argument is cast to a std::string, which lives until the
+      // end of the call and converts to the std::string_view of the parameter.
+      result = 'std::string' if result == 'std::string_view'
+
+      return result
+    end
+
+    fn remove_suffix(text, suffix)
+      return text unless text.ends_with?(suffix)
+
+      return text.slice(0, text.size - suffix.size).strip
+    end
+
+    // The Lavi name of a method: the same name, or the symbol of operators, such as '==' for 'operator=='.
+    fn lavi_name_of(name, where)
+      return name unless name.starts_with?('operator')
+
+      var symbol = name.slice(8, name.size).strip
+      var first = symbol.front
+
+      // Identifiers which start with 'operator', such as 'operators'
+      return name if first == null
+      return name if first.alnum? || first == '_'
+
+      if symbol == '()' || symbol.starts_with?('new') || symbol.starts_with?('delete')
+        throw "${where}: the operator is not supported"
+      end
+
+      return symbol
+    end
+
+    fn has_specifier?(function_node, specifier)
+      var found = false
+
+      function_node.children.each do (child)
+        found = true if child.declspec? && child.content == specifier
+      end
+
+      return found
+    end
+
+    fn has_qualifier?(function_node, qualifier)
+      var found = false
+
+      function_node.children.each do (child)
+        found = true if child.fn_qualifier? && child.content == qualifier
+      end
+
+      return found
+    end
+
+    // Names
+
+    // A new array with the items of the list. Objects have value semantics, but this makes the copy explicit.
+    fn copy(list)
+      var result = []
+
+      list.each do (item)
+        result.push(item)
+      end
+
+      return result
+    end
+
+    // main_frame to MainFrame
+    fn pascal_case(name)
+      var result = ''
+
+      name.split('_').each do (word)
+        word.capitalize!
+        result += word
+      end
+
+      return result
+    end
+
+    // Source
+
+    // The C++ source.
+    fn generate
+      var source = "// Generated by 'lvcxx'. Do not edit.\n"
+
+      source += "\n"
+      source += "#include <lavi/lang/api.hpp>\n"
+      source += "#include <lavi/lang/class.hpp>\n"
+      source += "#include <lavi/lang/classes.hpp>\n"
+      source += "#include <lavi/lang/exception.hpp>\n"
+      source += "#include <lavi/lang/interpreter.hpp>\n"
+      source += "\n"
+      source += "#include <exception>\n"
+      source += "#include <memory>\n"
+      source += "#include <string>\n"
+      source += "#include <type_traits>\n"
+      source += "#include <utility>\n"
+      source += "\n"
+      source += "#include \"${header_path}\"\n"
+      source += generate_number_conversion
+
+      bindings.each do (binding)
+        source += generate_class(binding)
+      end
+
+      source += generate_functions
+
+      return source
+    end
+
+    // The function which converts the Lavi numbers to the C++ number types of the parameters. Integer parameters
+    // only accept an Integer which fits in them, floating point parameters also accept Float and Double.
+    fn generate_number_conversion
+      var source = "\n"
+
+      source += "template<typename T>\n"
+      source += "static T lavi_cxx_to_number(lavi::lang::interpreter* interpreter, const std::shared_ptr<lavi::lang::object>& object)\n"
+      source += "{\n"
+      source += "  if (object->klass == lavi::lang::integer_class) {\n"
+      source += "    lavi::lang::int_t value = object->as<lavi::lang::int_t>();\n"
+      source += "\n"
+      source += "    if constexpr (std::is_integral_v<T>) {\n"
+      source += "      if (!std::in_range<T>(value)) {\n"
+      source += "        throw lavi::lang::exception(interpreter, \"The Integer \" + std::to_string(value) + \" is out of the range of the parameter\", lavi::lang::runtime_error_class);\n"
+      source += "      }\n"
+      source += "    }\n"
+      source += "\n"
+      source += "    return static_cast<T>(value);\n"
+      source += "  }\n"
+      source += "\n"
+      source += "  if constexpr (std::is_floating_point_v<T>) {\n"
+      source += "    if (object->klass == lavi::lang::double_class) {\n"
+      source += "      return static_cast<T>(object->as<double>());\n"
+      source += "    }\n"
+      source += "\n"
+      source += "    if (object->klass == lavi::lang::float_class) {\n"
+      source += "      return static_cast<T>(object->as<float>());\n"
+      source += "    }\n"
+      source += "  }\n"
+      source += "\n"
+      source += "  throw lavi::lang::exception(interpreter, \"Cannot convert an object of class '\" + object->klass->name + \"' to a number\", lavi::lang::type_error_class);\n"
+      source += "}\n"
+
+      return source
+    end
+
+    // Wraps the body of a function, which converts the C++ exceptions to Lavi exceptions (RuntimeError).
+    fn wrap_exceptions(body)
+      var source = ''
+
+      source += "    try {\n"
+      source += body
+      source += "    } catch (const lavi::lang::exception&) {\n"
+      source += "      throw;\n"
+      source += "    } catch (const std::exception& e) {\n"
+      source += "      throw lavi::lang::exception(interpreter, e.what(), lavi::lang::runtime_error_class);\n"
+      source += "    }\n"
+
+      return source
+    end
+
+    fn generate_class(binding)
+      var klass = "${binding.identifier}_class"
+      var source = "\n"
+
+      source += "std::shared_ptr<lavi::lang::klass> create_${klass}()\n"
+      source += "{\n"
+      source += "  auto ${klass} = lavi::lang::klass::create_builtin(\"${binding.name}\");\n"
+      source += "\n"
+      source += generate_init(binding, klass)
+
+      binding.methods.each do (method)
+        source += generate_method(binding, klass, method)
+      end
+
+      source += "\n"
+      source += "  return ${klass};\n"
+      source += "}\n"
+
+      return source
+    end
+
+    // The name of the function which loads the functions of the header, such as 'load_process_functions'.
+    fn functions_loader
+      var parts = header_path.split('/')
+      var file_name = parts[parts.size - 1].split('.')[0]
+      var identifier = ''
+      var index = 0
+
+      loop while index < file_name.size
+        var character = file_name[index]
+
+        if character.alnum? || character == '_'
+          identifier += character
+        else
+          identifier += '_'
+        end
+
+        index += 1
+      end
+
+      return "load_${identifier}_functions"
+    end
+
+    // The function which loads the functions declared outside of the classes. More than one header can add functions
+    // to the same namespace, so its class is created only when it does not exist.
+    fn generate_functions
+      return '' if function_bindings.empty?
+
+      var source = "\n"
+
+      source += "void ${functions_loader}(lavi::lang::interpreter* interpreter)\n"
+      source += "{\n"
+
+      function_bindings.each do (binding)
+        var target = 'interpreter->global_context'
+
+        unless binding.lavi_path.empty?
+          target = "${binding.identifier}_namespace"
+
+          source += "\n"
+          source += "  auto ${target} = interpreter->find_class(\"${binding.name}\");\n"
+          source += "\n"
+          source += "  if (!${target}) {\n"
+          source += "    ${target} = lavi::lang::klass::create_builtin(\"${binding.name}\");\n"
+          source += "    interpreter->load(${target});\n"
+          source += "  }\n"
+        end
+
+        binding.methods.each do (method)
+          source += generate_method(binding, target, method)
+        end
+      end
+
+      source += "}\n"
+
+      return source
+    end
+
+    // The init creates the native object and sets it on the Lavi object.
+    fn generate_init(binding, klass)
+      var names = parameter_names(binding.constructor_parameters)
+      var arguments = cast_arguments(binding.constructor_parameters)
+      var source = ''
+
+      source += "  ${klass}->instance_functions[\"init\"] = std::make_shared<lavi::lang::function>(\"init\", "
+      source += "std::initializer_list<std::string>{ ${names.join(', ')} }, " unless names.empty?
+      source += "[](lavi::lang::interpreter* interpreter) {\n"
+      source += "    auto object = interpreter->current_context->self;\n"
+
+      if positional_parameters?(binding.constructor_parameters)
+        source += "    auto& params = interpreter->current_context->positional_params;\n"
+      end
+
+      var body = ''
+
+      body += "      object->set_native<std::shared_ptr<${binding.cxx_name}>>(std::make_shared<${binding.cxx_name}>(${arguments.join(', ')}));\n"
+      body += "\n"
+      body += "      return nullptr;\n"
+
+      source += wrap_exceptions(body)
+      source += "  });\n"
+
+      return source
+    end
+
+    // A method calls the native object, or the class for static methods.
+    fn generate_method(binding, klass, method)
+      var functions = 'instance_functions'
+      var function = "native->${method.name}"
+
+      if method.class_function
+        functions = 'functions'
+        function = "${binding.cxx_name}::${method.name}"
+      end
+
+      var source = "\n"
+
+      var names = parameter_names(method.parameters)
+      var arguments = cast_arguments(method.parameters)
+
+      source += "  ${klass}->${functions}[\"${method.lavi_name}\"] = std::make_shared<lavi::lang::function>(\"${method.lavi_name}\", "
+      source += "std::initializer_list<std::string>{ ${names.join(', ')} }, " unless names.empty?
+      source += "[](lavi::lang::interpreter* interpreter) {\n"
+
+      unless method.class_function
+        source += "    auto& native = interpreter->current_context->self->as<std::shared_ptr<${binding.cxx_name}>>();\n"
+      end
+
+      if positional_parameters?(method.parameters)
+        source += "    auto& params = interpreter->current_context->positional_params;\n"
+      end
+
+      source += "\n" unless method.class_function && names.empty?
+
+      var where = "${binding.cxx_name}::${method.name}"
+
+      source += wrap_exceptions(generate_return(method.return_type, "${function}(${arguments.join(', ')})", where))
+      source += "  });\n"
+
+      return source
+    end
+
+    // The statements which call the function and return its value converted to a Lavi object. Bound classes are
+    // returned as new objects of their Lavi classes, with a copy of the value.
+    fn generate_return(return_type, call, where)
+      var to_object = "      return lavi::lang::api::to_object(interpreter, "
+
+      if return_type == 'void'
+        return "      ${call};\n\n      return nullptr;\n"
+      end
+
+      return "${to_object}static_cast<bool>(${call}));\n" if return_type == 'bool'
+      return "${to_object}static_cast<lavi::lang::int_t>(${call}));\n" if integer_types[return_type] == true
+      return "${to_object}static_cast<double>(${call}));\n" if floating_types[return_type] == true
+      return "${to_object}std::string(${call}));\n" if string_types[return_type] == true
+
+      var binding = find_binding(return_type)
+
+      if binding == null
+        throw "${where}: the return type '${return_type}' is not supported"
+      end
+
+      var klass = "interpreter->find_class(\"${binding.name}\")"
+      var value = "std::make_shared<${binding.cxx_name}>(${call})"
+
+      return "      return lavi::lang::object::create(interpreter, ${klass}, ${value});\n"
+    end
+
+    // The class bound from this header, or from another header of the library, with the C++ name, which is
+    // qualified or relative to the namespaces of the class, such as 'color' for 'lavi::engine::color', or null.
+    fn find_binding(name)
+      var found = find_binding_in(bindings, name)
+
+      found = find_binding_in(external_bindings, name) if null == found
+
+      return found
+    end
+
+    fn find_binding_in(list, name)
+      return list.find do (binding)
+        binding.cxx_name == name || binding.cxx_name.ends_with?("::${name}")
+      end
+    end
+
+    // The names of the parameters of a Lavi function, quoted for the C++ source. A parameter with a default value is
+    // named, such as 'maximized: false'.
+    fn parameter_names(parameters)
+      var names = []
+
+      parameters.each do (parameter)
+        if parameter.default_value == null
+          names.push("\"${parameter.name}\"")
+        else
+          names.push("\"${parameter.name}: ${escape(parameter.default_value)}\"")
+        end
+      end
+
+      return names
+    end
+
+    // Whether any parameter is positional, that is, has no default value.
+    fn positional_parameters?(parameters)
+      var positional = parameters.find do (parameter)
+        parameter.default_value == null
+      end
+
+      return positional != null
+    end
+
+    // The arguments of the C++ call, casting each Lavi argument to the type of its parameter. The positional
+    // arguments are indexed in the order of the parameters, the named ones are found by name.
+    fn cast_arguments(parameters)
+      var arguments = []
+      var index = 0
+
+      parameters.each do (parameter)
+        var argument = "interpreter->current_context->named_params[\"${parameter.name}\"]"
+
+        if parameter.default_value == null
+          argument = "params[${index}]"
+
+          index += 1
+        end
+
+        if integer_types[parameter.type] == true || floating_types[parameter.type] == true
+          arguments.push("lavi_cxx_to_number<${parameter.type}>(interpreter, ${argument})")
+        else
+          arguments.push("lavi::lang::api::cast<${parameter.type}>(interpreter, ${argument})")
+        end
+      end
+
+      return arguments
+    end
+
+    // Escapes the text for a C++ string literal.
+    fn escape(text)
+      var result = ''
+      var index = 0
+
+      loop while index < text.size
+        var character = text.slice(index, 1)
+
+        result += "\\" if character == "\"" || character == "\\"
+        result += character
+
+        index += 1
+      end
+
+      return result
+    end
+  end
+end

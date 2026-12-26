@@ -1,0 +1,14 @@
+namespace CXX
+  namespace Tokens
+    // Matcher for end-of-file tokens.
+    class EndOfFileMatcher extends Matcher
+      fn match?(source)
+        return source.empty?
+      end
+
+      fn extract(source)
+        CXX::Token.new(:end_of_file, '')
+      end
+    end
+  end
+end

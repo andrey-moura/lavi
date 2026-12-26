@@ -3,6 +3,7 @@
 #include <vector>
 #include <memory>
 
+#include <lavi/lang/export.hpp>
 #include <lavi/lang/parser.hpp>
 #include <lavi/lang/class.hpp>
 #include <lavi/lang/function.hpp>
@@ -30,7 +31,7 @@ namespace lavi
         public:
             /// @brief Load a class into the vm. The class is kept alive by the vm untill it is destroyed.
             /// @param klass The class to be loaded. It is kept alive by the vm untill it is destroyed. It is globally accessible.
-            void load(std::shared_ptr<lavi::lang::klass> klass);
+            LAVI_EXPORT_SYMBOL void load(std::shared_ptr<lavi::lang::klass> klass);
 
             /// @brief Exeuctes a syntax tree into the interpreter. Note that if the code has while loops with no exit condition, this method will never return.
             /// @param klass The syntax tree to exeuctes. All its childs (not recursively) will be executed.
@@ -70,7 +71,7 @@ namespace lavi
             std::shared_ptr<lavi::lang::object> execute_try(const lavi::lang::parser::ast_node& source_code);
             std::shared_ptr<lavi::lang::object> execute_throw(const lavi::lang::parser::ast_node& source_code);
 
-            std::shared_ptr<lavi::lang::klass> find_class(const std::string_view& name);
+            LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> find_class(const std::string_view& name);
             /// @brief Add the declarations of a class body (functions, variables, enums and classes) to the class.
             /// @param klass The class.
             /// @param body The context node with the declarations.

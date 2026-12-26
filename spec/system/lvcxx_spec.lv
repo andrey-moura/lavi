@@ -1,0 +1,207 @@
+// lvcxx, used in the same way as a user does: to generate the bindings of C++
+// headers, and to use C++ classes and functions in a Lavi project.
+//
+// They use the Lavi installed in the system, and not the one in the build
+// folder. See how to install it in CONTRIBUTING.md.
+class LvcxxExample
+  // The files created by the specs
+  var build_folder = "${Dir.current.path}/build/lvcxx_system_spec"
+
+  fn init
+    Dir.create(build_folder)
+  end
+
+  // Runs the command and returns what it prints, followed by the exit code when
+  // it fails
+  fn output_of(command)
+    var path = "${build_folder}/output.txt"
+    command = "${command} > \"${path}\" 2>&1"
+
+    if System.windows?
+      // The installer of Windows does not change the PATH
+      var bin = "C:\\Program Files (x86)\\lavi\\bin"
+
+      command = "set \"PATH=${bin};%PATH%\" && ${command}"
+
+      // cmd removes the first and the last quotes of the command
+      command = "\"${command}\""
+    end
+
+    var code = system(command)
+    var output = File.read_all_lines(path).join("\n")
+
+    return output if code == 0
+
+    "${output}\nexit code: ${code}"
+  end
+
+  // Runs lvcxx for a header with the source
+  fn generate(source)
+    var header = "${build_folder}/example.hpp"
+
+    File.create(header).write(source)
+
+    output_of("lvcxx example \"${build_folder}\" \"${header}\"")
+  end
+
+  // Runs the source in the project, which imports the C++ classes
+  fn run(source)
+    var script = "${build_folder}/script.lv"
+
+    File.create(script).write("${source}\n")
+
+    output_of("lavi project run spec/fixtures/lvcxx/project \"${script}\"")
+  end
+end
+
+describe 'lvcxx' do
+  let :example do
+    LvcxxExample.new
+  end
+
+  describe 'command' do
+    it 'shows how to use it without the arguments' do
+      var output = example.output_of('lvcxx')
+
+      expect(output).to include('Usage: lvcxx <name> <output directory>')
+      expect(output).to include('exit code: 1')
+    end
+
+    it 'generates the bindings of a header' do
+      expect(example.generate('int add(int a, int b);')).to eq('')
+
+      var folder = example.build_folder
+
+      expect(File.read("${folder}/example.cpp")).to include("[\"add\"]")
+      expect(File.exists?("${folder}/bindings.cpp")).to eq(true)
+    end
+
+    it 'fails when the header does not exist' do
+      var output = example.output_of('lvcxx example build missing.hpp')
+
+      expect(output).to include("Input file 'missing.hpp' not found.")
+      expect(output).to include('exit code: 1')
+    end
+
+    it 'fails when a method is overloaded' do
+      var source = 'struct a { void b(int c); void b(double c); };'
+      var output = example.generate(source)
+
+      expect(output).to include('a::b: overloaded methods are not supported')
+      expect(output).to include('exit code: 1')
+    end
+
+    it 'fails when a class has more than one constructor' do
+      var output = example.generate('struct a { a(); a(int b); };')
+
+      expect(output).to include('a: multiple constructors are not supported')
+      expect(output).to include('exit code: 1')
+    end
+
+    it 'fails when the return type is not supported' do
+      var output = example.generate('void* a();')
+
+      expect(output).to include("the return type 'void*' is not supported")
+      expect(output).to include('exit code: 1')
+    end
+  end
+
+  describe 'project' do
+    let :product do
+      "var product = Store::Product.new('Pen', 2.5, 3)\n"
+    end
+
+    it 'creates objects of the C++ classes' do
+      var source = "out product.name\nout product.price\nout product.stock"
+
+      expect(example.run(product + source)).to eq("Pen\n2.500000\n3")
+    end
+
+    it 'uses the default values of the constructor' do
+      var source = "out Store::Label.new('Pen').copies"
+
+      expect(example.run(source)).to eq('1')
+    end
+
+    it 'accepts the named parameters of the constructor' do
+      var source = "out Store::Label.new('Pen', copies: 2).copies"
+
+      expect(example.run(source)).to eq('2')
+    end
+
+    it 'converts an Integer to a floating point parameter' do
+      var source = "out Store::Product.new('Pen', 2, 3).price"
+
+      expect(example.run(source)).to eq('2.000000')
+    end
+
+    it 'calls the is_ functions with a question mark' do
+      expect(example.run("${product}out product.available?")).to eq('true')
+    end
+
+    it 'calls the set_ functions with an assignment' do
+      var source = "product.price = 4.5\nout product.price"
+
+      expect(example.run(product + source)).to eq('4.500000')
+    end
+
+    it 'keeps the state of the object' do
+      var source = "product.add_stock(2)\nproduct.sell\nout product.stock"
+
+      expect(example.run(product + source)).to eq('4')
+    end
+
+    it 'calls static functions' do
+      expect(example.run('out Store::Product.category')).to eq('general')
+    end
+
+    it 'calls the functions of a namespace' do
+      expect(example.run('out Store.currency')).to eq('BRL')
+    end
+
+    it 'calls global functions' do
+      var source = "out add_tax(100)\nout add_tax(100, percent: 20)"
+
+      expect(example.run(source)).to eq("110\n120")
+    end
+
+    it 'accepts the constants of cmath' do
+      expect(example.run('out circle_area(2.0)')).to eq('12.566371')
+    end
+
+    it 'returns objects of a class of another header' do
+      var source = "var cart = Store::Cart.new\ncart.add('Cup')\n"
+      source += 'out cart.last.name'
+
+      expect(example.run(source)).to eq('Cup')
+    end
+
+    it 'does not create the private functions' do
+      var output = example.run("${product}product.hidden")
+
+      expect(output).to include('hidden')
+      expect(output).to include('exit code: 1')
+    end
+
+    it 'throws a RuntimeError for a C++ exception' do
+      var source = "try\n  Store::Product.new('Pen', 2.5, 0).sell\n"
+      source += "catch(RuntimeError e)\n  out e.message\nend"
+
+      expect(example.run(source)).to eq('Pen is sold out')
+    end
+
+    it 'throws a RuntimeError when an Integer does not fit' do
+      var source = "try\n  product.add_stock(40000)\n"
+      source += "catch(RuntimeError e)\n  out e.message\nend"
+
+      expect(example.run(product + source)).to include('out of the range')
+    end
+
+    it 'throws a TypeError when a number is expected' do
+      var source = "try\n  Store::Product.new('Pen', 'free', 3)\n"
+      source += "catch(TypeError e)\n  out e.message\nend"
+
+      expect(example.run(source)).to include('to a number')
+    end
+  end
+end

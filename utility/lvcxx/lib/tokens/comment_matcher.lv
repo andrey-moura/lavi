@@ -1,0 +1,23 @@
+namespace CXX
+  namespace Tokens
+    // Matcher for comment tokens.
+    class CommentMatcher extends Matcher
+      fn match?(source)
+        return source.starts_with?("//") || source.starts_with?("/*")
+      end
+
+      fn extract(source)
+        var end_index = -1
+
+        if source.starts_with?('/*')
+          end_index = source.find('*/', start: 2)
+          end_index += 2 if end_index != -1
+        else
+          end_index = source.find("\n", start: 2)
+        end
+
+        CXX::Token.new(:comment, take(source, end_index))
+      end
+    end
+  end
+end

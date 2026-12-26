@@ -1,0 +1,4 @@
+import :store
+
+// The script to run, given by the spec
+require __args__[4]

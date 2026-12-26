@@ -1,0 +1,33 @@
+namespace CXX
+  namespace Tokens
+    // Matcher for preprocessor directives. The whole logical line (including '\' continuations) is a single token.
+    class PreprocessorMatcher extends Matcher
+      fn match?(source)
+        source.starts_with?("#")
+      end
+
+      fn extract(source)
+        var end_index = source.find("\n", start: 0)
+
+        loop while continued_line?(source, end_index)
+          end_index = source.find("\n", start: end_index + 1)
+        end
+
+        CXX::Token.new(:preprocessor, take(source, end_index))
+      end
+
+      // Whether the line ending at newline_index ends with a '\'.
+      fn continued_line?(source, newline_index)
+        return false if newline_index < 1
+
+        var previous = newline_index - 1
+
+        if source[previous] == "\r"
+          previous -= 1
+        end
+
+        return source[previous] == "\\"
+      end
+    end
+  end
+end
