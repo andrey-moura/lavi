@@ -242,6 +242,21 @@ describe 'conditional expressions' do
           end.to raise_error(Exception, 'error')
         end
       end
+      context 'of a method call without parentheses' do
+        fn throw_error_with(message)
+          throw message
+        end
+        it 'does not execute the method when the condition is true' do
+          var message = 'error'
+          throw_error_with message unless true
+        end
+        it 'executes the method when the condition is false' do
+          var message = 'error'
+          expect do
+            throw_error_with message unless false
+          end.to raise_error(Exception, 'error')
+        end
+      end
       context 'of a return statement' do
         it 'does not execute the return when the condition is true' do
           fn return_yes_unless_true

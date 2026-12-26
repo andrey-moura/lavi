@@ -658,7 +658,8 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_identifier_or_literal(
                             (next_token.type == lavi::lang::lexer::token_type::token_keyword && next_token.content == "yield") ||
                                 (next_token.type == lavi::lang::lexer::token_type::token_operator && next_token.content == "[")) {
                     // fn call with literal or identifier
-                    ast_node params_node = extract_fn_call_params(lexer);
+                    // The line modifier, such as 'if' in 'a b if c', applies to the call, not to the last parameter
+                    ast_node params_node = extract_fn_call_params(lexer, false);
                     fn_node.add_child(std::move(params_node));
                 }
                 identifier_or_literal_node = std::move(fn_node);
