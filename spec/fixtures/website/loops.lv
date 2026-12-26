@@ -1,0 +1,8 @@
+var count = 3
+
+loop until count == 0
+  out "${count}..."
+  count -= 1
+end
+
+out 'Liftoff!'

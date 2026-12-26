@@ -1,0 +1,146 @@
+// The examples of https://lavi-lang.org, run in the same way as a user does.
+//
+// They use the Lavi installed in the system, and not the one in the build
+// folder. See how to install it in CONTRIBUTING.md.
+//
+// Their files are in spec/fixtures/website. Keep them equal to the ones in the
+// website.
+class WebsiteExample
+  // The files created by the specs
+  var build_folder = "${Dir.current.path}/build/website_examples_spec"
+
+  fn init
+    Dir.create(build_folder)
+  end
+
+  // Runs the command and returns what it prints, followed by the exit code when
+  // it fails
+  fn output_of(command)
+    var path = "${build_folder}/output.txt"
+    command = "${command} > \"${path}\" 2>&1"
+
+    // cmd removes the first and the last quotes of the command
+    command = "\"${command}\"" if System.windows?
+
+    var code = system(command)
+    var output = File.read_all_lines(path).join("\n")
+
+    return output if code == 0
+
+    "${output}\nexit code: ${code}"
+  end
+
+  // Runs a step of a build and throws its output when it fails
+  fn build_step(command)
+    var output = output_of(command)
+
+    throw output if output.include?("\nexit code: ")
+  end
+
+  // The installer of Windows does not change the PATH
+  fn with_lavi_in_path(command)
+    return command unless System.windows?
+
+    var bin = "C:\\Program Files (x86)\\lavi\\bin"
+
+    "set \"PATH=${bin};%PATH%\" && ${command}"
+  end
+
+  fn run_script(name)
+    var command = "lavi spec/fixtures/website/${name}.lv"
+
+    output_of(with_lavi_in_path(command))
+  end
+
+  // The folder where the project is built. Lavi looks for the libraries in the
+  // folder 'build' of the current folder.
+  fn project_folder(name)
+    "${build_folder}/${name}"
+  end
+
+  // Builds a C++ project which uses the installed package, without a build type,
+  // as in the default of CMake
+  fn build_project(name)
+    var folder = "${project_folder(name)}/build"
+    var configure = "cmake -S \"spec/fixtures/website/${name}\""
+    configure += " -B \"${folder}\""
+
+    build_step(configure)
+
+    var compile = "cmake --build \"${folder}\" --config Release"
+    build_step(with_lavi_in_path(compile))
+  end
+
+  fn project_executable(project, name)
+    var folder = "${project_folder(project)}/build"
+
+    return "${folder}/${name}" unless System.windows?
+
+    // Visual Studio creates a folder for each configuration
+    var path = "${folder}/Release/${name}.exe"
+
+    return path if File.exists?(path)
+
+    "${folder}/${name}.exe"
+  end
+end
+
+describe 'website examples' do
+  let :example do
+    WebsiteExample.new
+  end
+
+  it 'runs functions' do
+    var output = "Hello, World!\nHello, Programmer!"
+
+    expect(example.run_script('functions')).to eq(output)
+  end
+
+  it 'runs classes' do
+    expect(example.run_script('classes')).to eq('Count: 2')
+  end
+
+  it 'runs exceptions' do
+    var output = "5\nError: Cannot divide by zero"
+
+    expect(example.run_script('exceptions')).to eq(output)
+  end
+
+  it 'runs blocks' do
+    var output = "I like Ruby\nI like C++\nI like Lavi"
+
+    expect(example.run_script('blocks')).to eq(output)
+  end
+
+  it 'runs loops' do
+    var output = "3...\n2...\n1...\nLiftoff!"
+
+    expect(example.run_script('loops')).to eq(output)
+  end
+
+  it 'runs hashes' do
+    expect(example.run_script('hashes')).to eq("apples: 4\npears: 5")
+  end
+
+  it 'builds and runs C++ in Lavi' do
+    example.build_project('cpp_in_lavi')
+
+    var source = "${Dir.current.path}/spec/fixtures/website/cpp_in_lavi"
+    var command = "cd \"${example.project_folder('cpp_in_lavi')}\""
+    command += " && lavi project run \"${source}\""
+
+    command = example.with_lavi_in_path(command)
+
+    expect(example.output_of(command)).to eq('12.566371')
+  end
+
+  it 'builds and runs Lavi in C++' do
+    example.build_project('lavi_in_cpp')
+
+    // The program reads discount.lv from the current folder
+    var command = 'cd "spec/fixtures/website/lavi_in_cpp"'
+    command += " && \"${example.project_executable('lavi_in_cpp', 'shop')}\""
+
+    expect(example.output_of(command)).to eq('Total: 70')
+  end
+end

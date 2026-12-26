@@ -1,0 +1,5 @@
+var stock = { apples: 3, pears: 5 }
+stock['apples'] += 1
+
+out "apples: ${stock['apples']}"
+out "pears: ${stock['pears']}"
