@@ -1,2 +1,2 @@
-var name = ''
-name.empty?
+var end_of_file_text = ''
+end_of_file_text.empty?
