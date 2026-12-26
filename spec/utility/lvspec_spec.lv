@@ -1,0 +1,51 @@
+describe 'lvspec' do
+  describe '--junit' do
+    // Runs the fixture in another folder, because one of its examples fails
+    let 'report' do
+      var folder = 'build/lvspec_spec'
+
+      Dir.create(folder)
+      Dir.create("${folder}/spec")
+
+      var spec = File.read('spec/fixtures/lvspec/example.lv')
+      File.create("${folder}/spec/example_spec.lv").write(spec)
+      // Clears the report of the previous run
+      File.create("${folder}/report.xml")
+
+      var command = "cd \"${folder}\" && \"${__args__[0]}\" lvspec"
+      command += ' --junit=report.xml > output.txt'
+
+      // cmd removes the first and the last quotes of the command
+      command = "\"${command}\"" if System.windows?
+
+      system(command)
+      File.read("${folder}/report.xml")
+    end
+
+    it 'writes the number of results of each file' do
+      var suite = '<testsuite name="spec/example_spec.lv" tests="3"'
+      suite += ' failures="1" errors="0" skipped="1">'
+
+      expect(report).to include(suite)
+    end
+
+    it 'writes the examples which passed' do
+      var example = '<testcase classname="report" name="passes"'
+      example += ' file="spec/example_spec.lv"></testcase>'
+
+      expect(report).to include(example)
+    end
+
+    it 'writes the message of the examples which failed' do
+      var name = 'fails with &lt;a&gt; &amp; &quot;b&quot;'
+      var message = 'Expected &quot;&amp;&quot;, but got &quot;&lt;a&gt;&quot;'
+
+      expect(report).to include("name=\"${name}\"")
+      expect(report).to include("${message}</failure>")
+    end
+
+    it 'writes the pending examples' do
+      expect(report).to include('<skipped/>')
+    end
+  end
+end

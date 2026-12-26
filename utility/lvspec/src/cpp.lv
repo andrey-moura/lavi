@@ -2,12 +2,15 @@
 //
 // Runs the specs written in C++.
 //
-// lvspec calls them with '--lvspec <file>'. Then the summary is written to the
-// file, and not to the terminal: the number of total, passed, pending and
-// failed tests, one per line, followed by the errors.
+// lvspec calls them with '--lvspec <file> <spec>'. Then the summary is written
+// to the file, and not to the terminal: the number of total, passed, pending
+// and failed tests, one per line, followed by the errors. The JUnit XML of the
+// spec is written to '<file>.xml'.
 Dir.new("${__dir__}/../lib").glob('**/*.lv').each do (file)
   require file
 end
+
+junit_start_file(__args__[3]) if __args__.size > 3
 
 run_cpp_specs
 
@@ -16,6 +19,11 @@ if __args__.size > 2 && __args__[1] == '--lvspec'
   var summary = "${counts}${failed_tests}\n${errors.join("\n\n")}"
 
   File.create(__args__[2]).write(summary)
+
+  if __args__.size > 3
+    junit_finish_file
+    File.create("${__args__[2]}.xml").write(junit_suites[0])
+  end
 else
   print_summary
 end

@@ -1,0 +1,52 @@
+name: WebAssembly
+
+# Called by the CI after a release is created. The release event can't be used
+# because releases created with the GITHUB_TOKEN do not trigger workflows.
+on:
+  workflow_call:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout emscripten
+        uses: actions/checkout@v4
+        with:
+          repository: emscripten-core/emsdk
+          path: emsdk
+
+      - name: Install emscripten
+        run: |
+          ./emsdk install latest
+          ./emsdk activate latest
+        working-directory: emsdk
+
+      - name: Checkout lavi
+        uses: actions/checkout@v4
+        with:
+          path: lavi
+          submodules: recursive
+
+      - name: Build project
+        run: |
+          source "$GITHUB_WORKSPACE/emsdk/emsdk_env.sh"
+          emcmake cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-fexceptions -s INVOKE_RUN=0" -B build .
+          cmake --build build --target lavi --parallel
+        working-directory: lavi
+
+      - name: Package artifacts
+        run: |
+          tar -czf lavi-wasm.tar.gz -C build lavi.js lavi.wasm
+        working-directory: lavi
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release upload "$(cat VERSION)" lavi-wasm.tar.gz
+        working-directory: lavi

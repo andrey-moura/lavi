@@ -1,0 +1,4 @@
+fn hi!
+  'hi'
+end
+hi!
