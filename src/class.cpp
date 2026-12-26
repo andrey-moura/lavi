@@ -34,6 +34,8 @@ namespace lavi
     std::vector<std::shared_ptr<lavi::lang::klass>> builtin_classes;
     bool classes_created = false;
 
+    const std::shared_ptr<lavi::lang::function>& default_init();
+
     std::shared_ptr<lavi::lang::klass> std_class;
     std::shared_ptr<lavi::lang::klass> false_class;
     std::shared_ptr<lavi::lang::klass> true_class;
@@ -103,6 +105,26 @@ lavi::lang::klass::~klass()
     lavi::console::log_debug("{}#Class destroyed", name);
 }
 
+// The init of the classes which do not define one. It is only one object, so api::call can recognize it.
+const std::shared_ptr<lavi::lang::function>& lavi::lang::default_init()
+{
+    static const auto function = std::make_shared<lavi::lang::function>("init", [](lavi::lang::interpreter* interpreter) {
+        auto base_instance = interpreter->current_context->self->base_instance;
+        if(base_instance) {
+            lavi::lang::api::call(
+                interpreter,
+                "init",
+                base_instance,
+                interpreter->current_context->positional_params,
+                interpreter->current_context->named_params
+            );
+        }
+        return nullptr;
+    });
+
+    return function;
+}
+
 std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view name)
 {
     auto klass = std::make_shared<lavi::lang::klass>(name);
@@ -140,19 +162,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
     auto init_instance_function = klass->instance_functions.find("init");
 
     if(init_instance_function == klass->instance_functions.end()) {
-        klass->instance_functions["init"] = std::make_shared<lavi::lang::function>("init", [](lavi::lang::interpreter* interpreter) {
-            auto base_instance = interpreter->current_context->self->base_instance;
-            if(base_instance) {
-                lavi::lang::api::call(
-                    interpreter,
-                    "init",
-                    base_instance,
-                    interpreter->current_context->positional_params,
-                    interpreter->current_context->named_params
-                );
-            }
-            return nullptr;
-        });
+        klass->instance_functions["init"] = lavi::lang::default_init();
     }
 
     auto to_string_instance_function = klass->instance_functions.find("to_string");
