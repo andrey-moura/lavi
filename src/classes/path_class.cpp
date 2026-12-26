@@ -17,7 +17,13 @@ void create_path_class()
 
     lavi::lang::path_class->instance_functions["init"] = std::make_shared<lavi::lang::function>("init", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
         auto object = interpreter->current_context->self;
-        object->set_native<std::filesystem::path>(std::move(std::filesystem::path(interpreter->current_context->positional_params[0]->as<std::string>())));
+        auto param = interpreter->current_context->positional_params[0];
+
+        if(param->klass == lavi::lang::path_class || param->klass->name == "Dir") {
+            object->set_native<std::filesystem::path>(param->as<std::filesystem::path>());
+        } else {
+            object->set_native<std::filesystem::path>(std::filesystem::path(param->as<std::string>()));
+        }
 
         return nullptr;
     });
