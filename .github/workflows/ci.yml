@@ -143,6 +143,13 @@ jobs:
             lavi-${{ matrix.os }}.tar.gz \
             lavi \
             lavi-analyzer
+
+          tar -czf \
+            lavi-dev-${{ matrix.os }}.tar.gz \
+            -C /usr/local \
+            include/lavi \
+            lib/liblavi-lang.a \
+            lib/cmake/Lavi
         working-directory: lavi
 
       - name: Package artifacts (Windows)
@@ -162,6 +169,12 @@ jobs:
           Compress-Archive `
             -Path artifacts\* `
             -DestinationPath lavi-${{ matrix.os }}.zip
+
+          Compress-Archive `
+            -Path `
+              "C:\Program Files (x86)\lavi\include", `
+              "C:\Program Files (x86)\lavi\lib" `
+            -DestinationPath lavi-dev-${{ matrix.os }}.zip
         working-directory: lavi
 
       - name: Upload artifacts (Ubuntu)
@@ -178,7 +191,7 @@ jobs:
         with:
           name: lavi-${{ matrix.os }}
           path: |
-            lavi/artifacts/*.zip
+            lavi/*.zip
 
   release:
     if: |

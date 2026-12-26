@@ -9,9 +9,6 @@ describe 'Hash' do
         it 'allows accessing values with string keys' do
           expect(hash["key"]).to eq("value")
         end
-        it 'allows accessing values with the operator.' do
-          expect(hash.key).to eq("value")
-        end
       end
       context 'using string keys' do
         var hash = { "key": "value" }
@@ -21,13 +18,157 @@ describe 'Hash' do
         it 'allows accessing values with string keys' do
           expect(hash["key"]).to eq("value")
         end
-        it 'allows accessing values with the operator.' do
-          expect(hash.key).to eq("value")
-        end
       end
     end
   end
+  describe '[]=' do
+    it 'creates a key' do
+      var hash = { "a": 1 }
+      hash["b"] = 2
+
+      expect(hash["a"]).to eq(1)
+      expect(hash["b"]).to eq(2)
+    end
+
+    it 'creates a key in an empty hash' do
+      var hash = {}
+      hash[10] = "ten"
+
+      expect(hash[10]).to eq("ten")
+    end
+
+    it 'accepts an object as the key' do
+      var hash = {}
+      var key = [1]
+      hash[key] = "array"
+
+      expect(hash[key]).to eq("array")
+    end
+
+    it 'changes the value of an existing key' do
+      var hash = { "a": 1 }
+      hash["a"] = 2
+      hash["a"] += 3
+
+      expect(hash["a"]).to eq(5)
+      expect(hash.keys.size).to eq(1)
+    end
+
+    it 'does not change when the variables used change' do
+      var hash = {}
+      var key = "a"
+      var value = 1
+      hash[key] = value
+      key = "b"
+      value = 2
+
+      expect(hash["a"]).to eq(1)
+      expect(hash["b"]).to eq(null)
+    end
+
+    it 'does not change when the string used as the key changes' do
+      var hash = {}
+      var key = "A"
+      hash[key] = 1
+      key.lower!
+      hash.keys[0].lower!
+
+      expect(hash["A"]).to eq(1)
+      expect(hash["a"]).to eq(null)
+    end
+
+    it 'changes the hash inside another hash' do
+      var hash = { "inner": {} }
+      hash["inner"]["a"] = 1
+
+      expect(hash["inner"]["a"]).to eq(1)
+    end
+  end
+  describe '#keys' do
+    it 'returns the keys in the order they were created' do
+      var hash = { "b": 1 }
+      hash["a"] = 2
+      hash["b"] = 3
+
+      expect(hash.keys.join(",")).to eq("b,a")
+    end
+
+    it 'is empty when the hash is empty' do
+      var hash = {}
+
+      expect(hash.keys.size).to eq(0)
+    end
+
+    it 'does not allow changing the keys of the hash' do
+      var hash = { "a": 1 }
+      var keys = hash.keys
+      keys[0] = "b"
+
+      expect(hash["a"]).to eq(1)
+      expect(hash.keys.join(",")).to eq("a")
+    end
+  end
+  describe '[]' do
+    it 'finds the keys by their values' do
+      var hash = { 10: 'integer', 1.5: 'double', 2.5f: 'float' }
+
+      expect(hash[10]).to eq('integer')
+      expect(hash[1.5]).to eq('double')
+      expect(hash[2.5f]).to eq('float')
+      expect(hash[11]).to eq(null)
+    end
+    it 'finds integers which need 64 bits' do
+      var hash = { 5000000000: 'big', 705032704: 'low bits' }
+
+      expect(hash[5000000000]).to eq('big')
+    end
+    it 'finds true, false and null' do
+      var hash = { true: 'yes', false: 'no', null: 'nothing' }
+
+      expect(hash[true]).to eq('yes')
+      expect(hash[false]).to eq('no')
+      expect(hash[null]).to eq('nothing')
+    end
+    it 'does not mix keys of different classes' do
+      var hash = { 0: 'zero', 1: 'one', 2: 'two', true: 'yes', '1': 'text' }
+
+      expect(hash[1]).to eq('one')
+      expect(hash[true]).to eq('yes')
+      expect(hash['1']).to eq('text')
+      expect(hash[false]).to eq(null)
+      expect(hash[null]).to eq(null)
+      expect(hash[1.0]).to eq(null)
+    end
+    it 'uses the last value of a repeated key' do
+      var hash = { 1: 'a', 1: 'b' }
+
+      expect(hash[1]).to eq('b')
+      expect(hash.to_string).to eq('{1: "b"}')
+    end
+    it 'can be used on the result of another []' do
+      var hash = { "items": [{ "name": "a" }, { "name": "b" }] }
+      var indexes = [1]
+
+      expect(hash["items"][1]["name"]).to eq("b")
+      expect(hash["items"][indexes[0]]["name"]).to eq("b")
+    end
+  end
+  describe 'a function which does not exist' do
+    it 'throws, even when there is a key with its name' do
+      expect do
+        var hash = { "key": "value" }
+        hash.key
+      end.to raise_error(NoFunctionError)
+    end
+  end
   describe 'declaration' do
+    it 'accepts an empty hash' do
+      var hash = {}
+
+      expect(hash).to be_a(Hash)
+      expect(hash.present?).to eq(false)
+    end
+
     it 'accepts delimiters as string keys' do
       var hash = { "{": 1, "}": 2, ",": 3 }
 

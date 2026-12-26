@@ -28,35 +28,35 @@ describe 'YAML' do
       it 'is extracted correctly' do
         var parsed = parse('name: value')
         expect(parsed).to be_a(Hash)
-        expect(parsed.name).to eq('value')
+        expect(parsed['name']).to eq('value')
       end
     end
     describe 'comment after a value' do
       it 'is not part of the value' do
-        expect(parse('name: value # comment').name).to eq('value')
+        expect(parse('name: value # comment')['name']).to eq('value')
       end
       it 'needs a blank before it' do
-        expect(parse('name: value#1').name).to eq('value#1')
+        expect(parse('name: value#1')['name']).to eq('value#1')
       end
     end
     describe 'numbers' do
       it 'converts integers to Integer' do
         var parsed = parse("positive: 42\nnegative: -1")
-        expect(parsed.positive).to be_a(Integer)
-        expect(parsed.positive).to eq(42)
-        expect(parsed.negative).to eq(-1)
+        expect(parsed['positive']).to be_a(Integer)
+        expect(parsed['positive']).to eq(42)
+        expect(parsed['negative']).to eq(-1)
       end
       it 'converts integers which need 64 bits' do
-        expect(parse('big: 99999999999').big).to eq(99999999999)
+        expect(parse('big: 99999999999')['big']).to eq(99999999999)
       end
       it 'converts floating point numbers to Double' do
         var parsed = parse("simple: 1.5\nexponent: -2e3")
-        expect(parsed.simple).to be_a(Double)
-        expect(parsed.simple).to eq(1.5)
-        expect(parsed.exponent).to eq(-2000.0)
+        expect(parsed['simple']).to be_a(Double)
+        expect(parsed['simple']).to eq(1.5)
+        expect(parsed['exponent']).to eq(-2000.0)
       end
       it 'keeps versions with three numbers as String' do
-        expect(parse('version: 1.10.0').version).to eq('1.10.0')
+        expect(parse('version: 1.10.0')['version']).to eq('1.10.0')
       end
       it 'throws when the integer is out of range' do
         expect(parse_error('big: 99999999999999999999')).to include('out of the range')
@@ -65,57 +65,57 @@ describe 'YAML' do
     describe 'booleans' do
       it 'converts them to true and false' do
         var parsed = parse("yes: true\nno: False")
-        expect(parsed.yes).to eq(true)
-        expect(parsed.no).to eq(false)
+        expect(parsed['yes']).to eq(true)
+        expect(parsed['no']).to eq(false)
       end
     end
     describe 'null' do
       it 'is the value of null, ~ and empty values' do
         var parsed = parse("word: null\ntilde: ~\nempty:\nname: value")
-        expect(parsed.word).to eq(null)
-        expect(parsed.tilde).to eq(null)
-        expect(parsed.empty).to eq(null)
-        expect(parsed.name).to eq('value')
+        expect(parsed['word']).to eq(null)
+        expect(parsed['tilde']).to eq(null)
+        expect(parsed['empty']).to eq(null)
+        expect(parsed['name']).to eq('value')
       end
     end
     describe 'quoted values' do
       it 'removes the quotes' do
         var parsed = parse("single: 'a: b # c'\ndouble: \"d\"")
-        expect(parsed.single).to eq('a: b # c')
-        expect(parsed.double).to eq('d')
+        expect(parsed['single']).to eq('a: b # c')
+        expect(parsed['double']).to eq('d')
       end
       it 'are always String' do
         var parsed = parse("number: '42'\nboolean: \"true\"")
-        expect(parsed.number).to eq('42')
-        expect(parsed.boolean).to eq('true')
+        expect(parsed['number']).to eq('42')
+        expect(parsed['boolean']).to eq('true')
       end
       it 'replaces the escape sequences of double quotes' do
-        expect(parse("text: \"a\\nb\"").text).to eq("a\nb")
+        expect(parse("text: \"a\\nb\"")['text']).to eq("a\nb")
       end
       it 'replaces two single quotes with one' do
-        expect(parse("text: 'it''s'").text).to eq("it's")
+        expect(parse("text: 'it''s'")['text']).to eq("it's")
       end
     end
     describe 'nested mappings' do
       it 'are converted to Hash' do
         var parsed = parse("window:\n  size:\n    width: 800\n  title: Lavi")
-        expect(parsed.window).to be_a(Hash)
-        expect(parsed.window.size.width).to eq(800)
-        expect(parsed.window.title).to eq('Lavi')
+        expect(parsed['window']).to be_a(Hash)
+        expect(parsed['window']['size']['width']).to eq(800)
+        expect(parsed['window']['title']).to eq('Lavi')
       end
     end
     describe 'sequences' do
       it 'are converted to Array' do
         var parsed = parse("items:\n  - 1\n  - two")
-        expect(parsed.items).to be_a(Array)
-        expect(parsed.items.size).to eq(2)
-        expect(parsed.items[0]).to eq(1)
-        expect(parsed.items[1]).to eq('two')
+        expect(parsed['items']).to be_a(Array)
+        expect(parsed['items'].size).to eq(2)
+        expect(parsed['items'][0]).to eq(1)
+        expect(parsed['items'][1]).to eq('two')
       end
       it 'can have the same indentation of the key' do
         var parsed = parse("items:\n- 1\n- 2\nname: value")
-        expect(parsed.items.size).to eq(2)
-        expect(parsed.name).to eq('value')
+        expect(parsed['items'].size).to eq(2)
+        expect(parsed['name']).to eq('value')
       end
       it 'can be the document' do
         expect(parse("- 1\n- 2")).to be_a(Array)
@@ -123,14 +123,14 @@ describe 'YAML' do
       it 'can have mappings' do
         var parsed = parse("- name: a\n  value: 1\n- name: b\n  value: 2")
         expect(parsed.size).to eq(2)
-        expect(parsed[0].value).to eq(1)
-        expect(parsed[1].name).to eq('b')
+        expect(parsed[0]['value']).to eq(1)
+        expect(parsed[1]['name']).to eq('b')
       end
       it 'can be in a single line' do
         var parsed = parse("items: [1, 'a, b', [3]]")
-        expect(parsed.items.size).to eq(3)
-        expect(parsed.items[1]).to eq('a, b')
-        var inner = parsed.items[2]
+        expect(parsed['items'].size).to eq(3)
+        expect(parsed['items'][1]).to eq('a, b')
+        var inner = parsed['items'][2]
         expect(inner[0]).to eq(3)
       end
     end

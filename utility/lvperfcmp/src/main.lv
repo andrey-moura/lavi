@@ -1,0 +1,165 @@
+// Called as 'lavi project run <project> <script> [--versions=<folder>]'
+//
+// Compares the time which a script takes in the last 1.9.x release and in the
+// current project, or in each project inside the given folder.
+fn help
+  out "Usage: lvperfcmp <script> [--versions=<folder>]\n"
+  out 'Run it from the root of the Lavi repository.'
+  out "\nOptions:"
+  out '  --versions=<folder>'
+  out '    Compares all the versions inside the folder, and not the current one.'
+  out '    Each version is a folder with the source code of Lavi.'
+end
+
+// Returns the last 1.9.x release, or null. The source code is downloaded once.
+fn old_version
+  Dir.create('build')
+
+  var tag_file = 'build/lvperfcmp-tag.txt'
+  var command = 'git tag --list "1.9.*" --sort=-version:refname'
+
+  return null if system("${command} > ${tag_file}") != 0
+
+  var tags = File.read_all_lines(tag_file)
+
+  return null if tags.empty?
+
+  var tag = tags[0].strip
+  var source = "build/lvperfcmp-${tag}"
+
+  unless Dir.exists?(source)
+    out "Downloading ${tag}"
+
+    var clone = 'git -c advice.detachedHead=false clone --quiet'
+    clone += " --recurse-submodules --branch ${tag} . ${source}"
+
+    return null if system(clone) != 0
+  end
+
+  LaviVersion.new(tag, source)
+end
+
+// Returns the projects inside the folder, sorted by name
+fn versions_in(folder)
+  var versions = []
+
+  Dir.new(folder).glob('*').sort.each do (path)
+    if File.exists?("${path}/CMakeLists.txt")
+      var parts = "${path}".split('/')
+
+      parts = "${path}".split("\\") if System.windows?
+      // The folder may be given with '/' on Windows
+      parts = parts[parts.size - 1].split('/')
+
+      versions.push(LaviVersion.new(parts[parts.size - 1], path))
+    end
+  end
+
+  versions
+end
+
+var script = null
+var folder = null
+var valid = true
+var option = '--versions='
+var i = 4
+
+loop while i < __args__.size
+  var argument = __args__[i]
+
+  if argument.starts_with?(option)
+    folder = argument.slice(option.size, argument.size - option.size)
+  else if script != null || argument.starts_with?('--')
+    valid = false
+  else
+    script = argument
+  end
+
+  i += 1
+end
+
+unless valid && script != null
+  help
+  return 1
+end
+
+unless File.exists?(script)
+  out "Could not find the script ${script}"
+  return 1
+end
+
+var versions = []
+
+if folder == null
+  unless File.exists?('VERSION') && File.exists?('CMakeLists.txt')
+    out 'Run lvperfcmp from the root of the Lavi repository'
+    return 1
+  end
+
+  versions.push(LaviVersion.new(File.read('VERSION').strip, '.'))
+else
+  unless Dir.exists?(folder)
+    out "Could not find the folder ${folder}"
+    return 1
+  end
+
+  versions = versions_in(folder)
+
+  if versions.empty?
+    out "There are no versions in ${folder}"
+    return 1
+  end
+end
+
+var old = old_version
+
+if old == null
+  out 'Could not get the last 1.9.x release'
+  return 1
+end
+
+var all_versions = []
+
+all_versions.push(old)
+
+versions.each do (version)
+  all_versions.push(version)
+end
+
+var built = []
+var exit_code = 0
+
+// Everything is built first, so a build does not change the time of a script
+all_versions.each do (version)
+  out "Building ${version.name}"
+
+  var worked = version.build
+
+  built.push(worked)
+
+  unless worked
+    out "Could not build it, see ${version.build_folder}/build.log"
+    exit_code = 1
+  end
+end
+
+out "\nVersion | Result | Time"
+
+i = 0
+
+loop while i < all_versions.size
+  out '--------------------------------' if i > 0
+
+  var version = all_versions[i]
+
+  if built[i]
+    out version.run(script)
+  else
+    out "${version.name} | build failed | -"
+  end
+
+  i += 1
+end
+
+// The value of the last expression is the exit code
+exit_code

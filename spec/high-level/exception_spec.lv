@@ -105,3 +105,71 @@ describe 'TypeError' do
     expect(caught.message).to eq('Cannot cast Integer to bool')
   end
 end
+
+describe 'exceptions' do
+  context 'when catch has a variable in parentheses' do
+    it 'sets the variable' do
+      var result = null
+
+      try
+        throw 'failed'
+      catch(e)
+        result = e
+      end
+
+      expect(result.message).to eq 'failed'
+    end
+  end
+
+  context 'when catch has no variable' do
+    it 'executes the catch block' do
+      var result = 'not caught'
+
+      try
+        throw 'failed'
+      catch
+        result = 'caught'
+      end
+
+      expect(result).to eq 'caught'
+    end
+
+    it 'accepts a comment after catch' do
+      var result = 'not caught'
+
+      try
+        throw 'failed'
+      catch // any exception
+        result = 'caught'
+      end
+
+      expect(result).to eq 'caught'
+    end
+
+    it 'does not execute the catch block when nothing is thrown' do
+      var result = 'not caught'
+
+      try
+        result = 'finished'
+      catch
+        result = 'caught'
+      end
+
+      expect(result).to eq 'finished'
+    end
+  end
+
+  context 'when the variable of catch is not in parentheses' do
+    it 'is a syntax error' do
+      var executable = __args__[0]
+      var command = "\"${executable}\" spec/fixtures/catch/without_parentheses.lv"
+
+      // cmd removes the first and the last quotes of the command
+      if System.windows?
+        command = "\"${command}\""
+      end
+
+      expect(system(command)).to eq 1
+    end
+  end
+end

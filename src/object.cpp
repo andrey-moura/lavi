@@ -1,3 +1,4 @@
+#include <lavi/lang/error.hpp>
 #include <lavi/lang/object.hpp>
 
 #include <lavi/lang/exception.hpp>
@@ -60,4 +61,9 @@ void lavi::lang::object::initialize(lavi::lang::interpreter* interpreter)
 void lavi::lang::object::log_native_destructor()
 {
     lavi::console::log_debug("{}#{} native destructor", klass->name, (void*)this);
+}
+
+void lavi::lang::invalid_native_error(const char* action, const char* type)
+{
+    lavi::lang::error::internal("Integer {} as '{}' instead of lavi::lang::int_t", action, type);
 }

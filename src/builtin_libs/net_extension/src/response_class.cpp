@@ -35,7 +35,7 @@ void create_response_class()
         lavi::lang::parser p;
         auto node = p.parse_identifier_or_literal(l);
 
-        return interpreter->node_to_object(node);
+        return interpreter->execute(node);
     });
 
     response_class->instance_functions["json?"] = std::make_shared<lavi::lang::function>("json?", [](lavi::lang::interpreter* interpreter) {

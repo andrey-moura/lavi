@@ -7,6 +7,11 @@ void create_false_class()
 {
     lavi::lang::false_class = lavi::lang::klass::create_builtin("False");
 
+        lavi::lang::false_class->instance_functions["hash"] = std::make_shared<lavi::lang::function>("hash", [](lavi::lang::interpreter* interpreter) {
+            // All the objects of this class are the same key
+            return lavi::lang::api::to_object(interpreter, 0);
+        });
+
         lavi::lang::false_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
                 return lavi::lang::api::to_object(interpreter, false);
     });

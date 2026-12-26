@@ -15,5 +15,16 @@ describe 'project' do
     it 'loads the files in the load path and in its subfolders' do
       expect(exit_code_of_project('spec/fixtures/project_with_lib_subfolder')).to eq 7
     end
+
+    // On Windows, an extension must be linked to the lavi executable
+    unless System.windows?
+      it 'builds and imports the extension without changing the project' do
+        var project = 'spec/fixtures/project_with_extension'
+        system("rm -rf ${project}/build")
+
+        expect(exit_code_of_project(project)).to eq 7
+        expect(Dir.exists?("${project}/build")).to eq false
+      end
+    end
   end
 end

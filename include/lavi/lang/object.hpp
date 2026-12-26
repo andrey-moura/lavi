@@ -9,7 +9,6 @@
 #include <map>
 #include <memory>
 
-#include "lavi/lang/error.hpp"
 #include "lavi/lang/function.hpp"
 #include "lavi/lang/class.hpp"
 #include "lavi/lang/scope.hpp"
@@ -25,6 +24,9 @@ namespace lavi
         /// such as int, would read or write only a part of the value.
         template<typename T>
         constexpr bool is_valid_native = !std::is_integral_v<T> || std::is_same_v<T, bool> || std::is_same_v<T, lavi::lang::int_t>;
+        /// @brief Stops the program with an internal error, because an Integer was read or written as another type.
+        /// It is not in this header because error.hpp needs a header which is not installed.
+        [[noreturn]] void invalid_native_error(const char* action, const char* type);
         class object : public std::enable_shared_from_this<object>, public scope
         {
         public:
@@ -141,7 +143,7 @@ namespace lavi
             template<typename T>
             void set_native(T value) {
                 if constexpr(!is_valid_native<T>) {
-                    lavi::lang::error::internal("Integer written as '{}' instead of lavi::lang::int_t", typeid(T).name());
+                    invalid_native_error("written", typeid(T).name());
                 }
 
                 if(native_destructor) {
@@ -170,7 +172,7 @@ namespace lavi
             template<typename T>
             void set_native_ptr(T* ptr) {
                 if constexpr(!is_valid_native<T>) {
-                    lavi::lang::error::internal("Integer written as '{}' instead of lavi::lang::int_t", typeid(T).name());
+                    invalid_native_error("written", typeid(T).name());
                 }
 
                 this->native_ptr = (void*)ptr;
@@ -262,7 +264,7 @@ namespace lavi
             template<typename T>
             const T& as() const {
                 if constexpr(!is_valid_native<T>) {
-                    lavi::lang::error::internal("Integer read as '{}' instead of lavi::lang::int_t", typeid(T).name());
+                    invalid_native_error("read", typeid(T).name());
                 }
 
                 if(base_instance) {
@@ -277,7 +279,7 @@ namespace lavi
             template<typename T>
             T& as() {
                 if constexpr(!is_valid_native<T>) {
-                    lavi::lang::error::internal("Integer read as '{}' instead of lavi::lang::int_t", typeid(T).name());
+                    invalid_native_error("read", typeid(T).name());
                 }
 
                 if(base_instance) {

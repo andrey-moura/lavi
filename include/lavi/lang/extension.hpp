@@ -34,7 +34,10 @@ namespace lavi {
             LAVI_EXPORT_SYMBOL extension(const std::string& name);
         public:
             static void add_builtin(std::shared_ptr<lavi::lang::extension> extension);
-            static void import(lavi::lang::interpreter* interpreter, std::string_view module);
+            /// @brief Imports a builtin extension, or an extension from the build directory of the interpreter, or from
+            /// the build folder of the current directory or of the project of the file which imports it.
+            /// @param importer The file which imports the extension. It can be empty.
+            static void import(lavi::lang::interpreter* interpreter, std::string_view module, const std::filesystem::path& importer = {});
             static bool exists(std::filesystem::path current_dir, std::string_view module);
             static std::shared_ptr<lavi::lang::extension> which_defines(std::string_view symbol);
         public:

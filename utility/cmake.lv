@@ -1,1 +1,13 @@
-system("lavi project run ${__dir__}/cmake")
+// Runs the cmake project: lavi cmake [<project directory> [<build directory>]]
+var command = "\"${__args__[0]}\" project run \"${__dir__}/cmake\""
+
+command += " \"${__args__[2]}\"" if __args__.size > 2
+command += " \"${__args__[3]}\"" if __args__.size > 3
+
+// cmd removes the first and the last quotes of the command
+if System.windows?
+  command = "\"${command}\""
+end
+
+// The value of the last expression is the exit code
+system(command)

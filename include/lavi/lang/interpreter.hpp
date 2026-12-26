@@ -77,8 +77,6 @@ namespace lavi
             /// @param is_namespace True to make all the functions static.
             void define_class_body(const std::shared_ptr<lavi::lang::klass>& klass, const lavi::lang::parser::ast_node& body, bool is_namespace = false);
 
-            const std::shared_ptr<lavi::lang::object> node_to_object(const lavi::lang::parser::ast_node& node, std::shared_ptr<lavi::lang::klass> klass = nullptr, std::shared_ptr<lavi::lang::object> object = nullptr);
-
             void load_extension(lavi::lang::extension* extension);
 
             std::shared_ptr<lavi::lang::interpreter_context> current_context = nullptr;
@@ -112,6 +110,12 @@ namespace lavi
         protected:
             /// @brief Initialize the interpreter. This method will create the global classes and objects. It also load extensions.
             void init();
+        public:
+            // At the end, so it does not move the other members, which are used by the extensions already built
+            /// @brief The contexts used by the functions created from blocks. They can be out of the stack.
+            std::vector<std::weak_ptr<interpreter_context>> captured_contexts;
+            /// @brief The folder where the project was built. Its extensions are imported first. It can be empty.
+            std::filesystem::path build_directory;
         };
     }  
 }; // namespace lavi

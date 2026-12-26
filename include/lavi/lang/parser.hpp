@@ -230,8 +230,9 @@ namespace lavi
         public:
             /// @brief Extract a function call parameters. You must consume the ')' token.
             /// @param lexer The lexer.
+            /// @param line_modifier Whether an 'if' or 'unless' at the end of the line belongs to the last parameter.
             /// @return A function call parameters node.
-            lavi::lang::parser::ast_node extract_fn_call_params(lavi::lang::lexer& lexer);
+            lavi::lang::parser::ast_node extract_fn_call_params(lavi::lang::lexer& lexer, bool line_modifier = true);
             /// @brief Extract a pair
             /// @param lexer The lexer.
             /// @return The pair node.

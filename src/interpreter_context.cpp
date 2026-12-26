@@ -20,3 +20,8 @@ void lavi::lang::interpreter_context::use_lexical_context_of(const lavi::lang::f
         given_block_lexical_context = function.lexical_context->given_block_lexical_context;
     }
 }
+
+void lavi::lang::interpreter_context::set_parameter(const std::string& name, std::shared_ptr<lavi::lang::object> value) {
+    variables[name] = std::move(value);
+    parameters.insert(name);
+}

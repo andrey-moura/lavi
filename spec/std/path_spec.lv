@@ -1,4 +1,16 @@
 describe 'Path' do
+  describe 'Path.new' do
+    it 'accepts a Dir' do
+      var path = Path.new(Dir.new('spec/fixtures'))
+
+      expect(path == Path.new('spec/fixtures')).to eq(true)
+    end
+    it 'accepts a Path' do
+      var path = Path.new(Path.new('spec/fixtures'))
+
+      expect(path == Path.new('spec/fixtures')).to eq(true)
+    end
+  end
   describe 'operator==' do
     context 'when two paths are equal' do
       it 'returns true' do

@@ -66,25 +66,39 @@ fn run
 
   var project = YAML.parse(project_file)
 
-  if project.load_paths.present?
-    var folder = Dir.new((root_dir / project.load_paths).to_string)
+  if project['load_paths'].present?
+    var folder = Dir.new((root_dir / project['load_paths']).to_string)
     folder.glob('**/*.lv').each do (file)
       require file
     end
   end
 
-  if project.bindings.present?
-    out "Generating bindings...\n"
-    var status = system("lavi cmake")
-    out "Cmake finished with status ${status}\n"
+  if project['bindings'].present?
+    // In the temporary directory, because the project can be read-only
+    var build_dir = AndyConfig.use_build_dir_of("${root_dir}")
+
+    // The output is only shown when it fails
+    var log_path = build_dir / 'lavi-cmake.log'
+    var command = "\"${__args__[0]}\" cmake \"${root_dir}\" \"${build_dir}\""
+    command += " > \"${log_path}\" 2>&1"
+
+    // cmd removes the first and the last quotes of the command
+    if System.windows?
+      command = "\"${command}\""
+    end
+
+    var status = system(command)
+
     if status != 0
+      out File.read(log_path) if File.exists?(log_path)
+
       throw RuntimeError.new('Failed to generate bindings')
     end
   end
 
-  throw RuntimeError.new('Missing main entry point in package.yaml') unless project.entry.present?
+  throw RuntimeError.new('Missing main entry point in package.yaml') unless project['entry'].present?
 
-  require root_dir / project.entry
+  require root_dir / project['entry']
 end
 
 if __args__.size < 3

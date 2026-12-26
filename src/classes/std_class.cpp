@@ -55,7 +55,7 @@ void create_std_class()
         std::string line;
         std::getline(std::cin, line);
 
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::string_class, std::move(line));
+        return lavi::lang::api::to_object(interpreter, std::move(line));
     });
 
     lavi::lang::std_class->functions["system"] = std::make_shared<lavi::lang::function>("system",std::initializer_list<std::string>{"command"}, [](lavi::lang::interpreter* interpreter) {
@@ -64,16 +64,27 @@ void create_std_class()
 #ifdef __linux__
         code = WEXITSTATUS(code);
 #endif
-        return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, static_cast<lavi::lang::int_t>(code));
+        return lavi::lang::api::to_object(interpreter, code);
     });
 
     lavi::lang::std_class->functions["import"] = std::make_shared<lavi::lang::function>("import",std::initializer_list<std::string>{"module"}, [](lavi::lang::interpreter* interpreter) {
         std::string module = interpreter->current_context->positional_params[0]->as<std::string>();
 
+        // The file which called import
+        std::filesystem::path importer;
+
+        if(const auto* caller_node = interpreter->current_context->caller_node) {
+            const auto* name_node = caller_node->child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname);
+
+            if(name_node && name_node->token().file_name) {
+                importer = *name_node->token().file_name;
+            }
+        }
+
         interpreter->stack.push_back(interpreter->global_context);
         interpreter->update_current_context();
 
-        lavi::lang::extension::import(interpreter, module);
+        lavi::lang::extension::import(interpreter, module, importer);
         interpreter->stack.pop_back();
 
         return nullptr;
@@ -82,7 +93,16 @@ void create_std_class()
     lavi::lang::std_class->functions["require"] = std::make_shared<lavi::lang::function>("require",std::initializer_list<std::string>{"module"}, [](lavi::lang::interpreter* interpreter) {
         // yep, the code is kept in memory until the program ends
 
-        const std::filesystem::path& file_path = interpreter->current_context->positional_params[0]->as<std::filesystem::path>();
+        std::filesystem::path file_path;
+        std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
+        if(path_object->klass == lavi::lang::string_class) {
+            file_path = path_object->as<std::string>();
+        } else if(path_object->klass == lavi::lang::path_class) {
+            file_path = path_object->as<std::filesystem::path>();
+        } else {
+            throw std::runtime_error("invalid path");
+        }
+
         std::string file_path_str = file_path.string();
 
         std::ifstream f(file_path, std::ios::binary);
