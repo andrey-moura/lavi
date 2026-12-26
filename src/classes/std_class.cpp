@@ -1,5 +1,9 @@
 #ifdef _WIN32
 #   include <Windows.h>
+#   include <io.h>
+#   include <cstdio>
+#else
+#   include <unistd.h>
 #endif
 
 #include <iostream>
@@ -14,6 +18,16 @@
 #include <lavi/lang/extension.hpp>
 #include "lavi/lang/classes.hpp"
 
+static bool is_stdout_terminal()
+{
+#ifdef _WIN32
+    static const bool is_terminal = _isatty(_fileno(stdout));
+#else
+    static const bool is_terminal = isatty(STDOUT_FILENO);
+#endif
+    return is_terminal;
+}
+
 void create_std_class()
 {
     // This is not on builtin list!!
@@ -23,6 +37,11 @@ void create_std_class()
         std::shared_ptr<lavi::lang::object> obj = interpreter->current_context->positional_params[0];
         if(obj->klass == lavi::lang::string_class) {
             std::cout << obj->as<std::string>();
+
+            // The text appears immediately in a terminal, but a file or a pipe stays fast
+            if(is_stdout_terminal()) {
+                std::cout.flush();
+            }
         } else {
             //std::string s = obj->klass->instance_functions["to_string"]->call(obj)->as<std::string>();
             //std::cout << s;
