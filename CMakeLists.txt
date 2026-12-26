@@ -83,6 +83,12 @@ add_library(lavi-lang
 
 target_link_libraries(lavi-lang PRIVATE ${LAVI_NET_LIBRARIES} ${LAVI_DRAWING_BACKEND_LIBRARIES})
 
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    # It changes the size of the objects, so the programs which use the library
+    # need it too
+    target_compile_definitions(lavi-lang INTERFACE __ANDY_DEBUG__)
+endif()
+
 add_executable(lavi
     ${CMAKE_CURRENT_LIST_DIR}/src/lavi.cpp
 )

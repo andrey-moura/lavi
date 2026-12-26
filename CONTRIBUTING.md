@@ -42,6 +42,7 @@ Every change in behavior must have specs. Write them in Lavi, inside the
 
 - `spec/high-level/` for language features, such as classes and loops.
 - `spec/std/` for the built-in classes, such as `String` and `File`.
+- `spec/system/` for system tests, such as the examples of the website.
 
 To test C++ code which can't be tested from Lavi, such as the lexer, write
 the specs in C++, inside `spec/cpp/`. CMake builds one executable for each
@@ -50,19 +51,25 @@ It builds them first when something changed.
 
 Make sure that the new specs fail without your change and pass with it.
 
-Before you commit, build the project and run all the specs from the root of
-the repository:
+The specs must always run with the `lavi` and the `lvspec` installed in the
+system, and never with the ones in the build folder. System tests must
+represent exactly the state of the end user's machine, so install a release
+build, which is what the users have.
+
+Before you commit, build and install the project, and run all the specs from
+the root of the repository:
 
 ```sh
-cmake -DCMAKE_BUILD_TYPE=Debug -B build .
+cmake -DCMAKE_BUILD_TYPE=Release -B build .
 cmake --build build --parallel
-./build/lvspec
+sudo cmake --install build
+lvspec
 ```
 
 To run a single file, pass its name:
 
 ```sh
-./build/lvspec class_spec.lv
+lvspec class_spec.lv
 ```
 
 # Code guidelines
