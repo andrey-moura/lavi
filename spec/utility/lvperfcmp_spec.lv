@@ -1,4 +1,5 @@
-require 'utility/lvperfcmp/lib/lavi_version.lv'
+// On Windows, require only works with a Path
+require Path.new('utility/lvperfcmp/lib/lavi_version.lv')
 
 describe 'lvperfcmp' do
   fn run_lvperfcmp(arguments)
