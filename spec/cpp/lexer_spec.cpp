@@ -1,5 +1,5 @@
-#include <lavi/spec.hpp>
-#include <lavi/lang/lexer.hpp>
+#include "lavi/spec.hpp"
+#include "lavi/lang/lexer.hpp"
 
 using namespace lavi::spec;
 

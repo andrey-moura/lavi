@@ -3,8 +3,8 @@
 #include <string>
 #include <vector>
 
-#include <lavi/lang/export.hpp>
-#include <lavi/lang/parser.hpp>
+#include "lavi/lang/export.hpp"
+#include "lavi/lang/parser.hpp"
 
 #ifdef _WIN32
     #define LAVI_EXTENSION(name) \

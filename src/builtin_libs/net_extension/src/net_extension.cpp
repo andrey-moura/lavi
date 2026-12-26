@@ -3,8 +3,8 @@
 #include <vector>
 #include <memory>
 
-#include <lavi/lang/api.hpp>
-#include <lavi/lang/extension.hpp>
+#include "lavi/lang/api.hpp"
+#include "lavi/lang/extension.hpp"
 
 extern void create_net_class();
 extern void create_http_class();

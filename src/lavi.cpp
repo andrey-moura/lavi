@@ -1,10 +1,10 @@
 #include <iostream>
 #include <filesystem>
 
-#include <lavi/lang/api.hpp>
-#include <lavi/lang/lang.hpp>
-#include <lavi/lang/exception.hpp>
-#include <andy/console.hpp>
+#include "lavi/lang/api.hpp"
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/exception.hpp"
+#include "andy/console.hpp"
 
 std::shared_ptr<lavi::lang::interpreter> interpreter;
 

@@ -3,13 +3,13 @@
 #include "lavi/lang/int.hpp"
 #include <filesystem>
 
-#include <lavi/lang/export.hpp>
-#include <lavi/lang/lang.hpp>
-#include <lavi/lang/interpreter.hpp>
-#include <lavi/lang/file.hpp>
-#include <lavi/lang/config.hpp>
-#include <lavi/lang/function.hpp>
-#include <lavi/lang/exception.hpp>
+#include "lavi/lang/export.hpp"
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/interpreter.hpp"
+#include "lavi/lang/file.hpp"
+#include "lavi/lang/config.hpp"
+#include "lavi/lang/function.hpp"
+#include "lavi/lang/exception.hpp"
 
 namespace lavi
 {

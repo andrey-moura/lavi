@@ -3,8 +3,8 @@
 #include <vector>
 #include <memory>
 
-#include <lavi/lang/api.hpp>
-#include <lavi/lang/extension.hpp>
+#include "lavi/lang/api.hpp"
+#include "lavi/lang/extension.hpp"
 
 extern std::shared_ptr<lavi::lang::klass> create_yaml_class();
 

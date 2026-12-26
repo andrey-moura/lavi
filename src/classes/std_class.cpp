@@ -10,12 +10,12 @@
 #include <filesystem>
 #include <fstream>
 
-#include <lavi/lang/lang.hpp>
-#include <lavi/lang/error.hpp>
-#include <lavi/lang/api.hpp>
-#include <lavi/lang/preprocessor.hpp>
-#include <lavi/lang/interpreter.hpp>
-#include <lavi/lang/extension.hpp>
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/error.hpp"
+#include "lavi/lang/api.hpp"
+#include "lavi/lang/preprocessor.hpp"
+#include "lavi/lang/interpreter.hpp"
+#include "lavi/lang/extension.hpp"
 #include "lavi/lang/classes.hpp"
 
 static bool is_stdout_terminal()

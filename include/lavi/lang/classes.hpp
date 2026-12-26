@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include <lavi/lang/class.hpp>
-#include <lavi/lang/export.hpp>
+#include "lavi/lang/class.hpp"
+#include "lavi/lang/export.hpp"
 
 namespace lavi
 {

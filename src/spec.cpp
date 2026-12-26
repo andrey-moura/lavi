@@ -2,9 +2,9 @@
 #include <iostream>
 #include <vector>
 
-#include <lavi/lang/lang.hpp>
-#include <lavi/lang/exception.hpp>
-#include <lavi/spec.hpp>
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/exception.hpp"
+#include "lavi/spec.hpp"
 
 static std::shared_ptr<lavi::lang::interpreter> current_interpreter;
 

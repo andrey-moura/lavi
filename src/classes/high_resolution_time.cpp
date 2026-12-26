@@ -1,8 +1,8 @@
 #include <chrono>
 
-#include <lavi/lang/lang.hpp>
-#include <lavi/lang/interpreter.hpp>
-#include <lavi/lang/api.hpp>
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/interpreter.hpp"
+#include "lavi/lang/api.hpp"
 
 #define ADD_DURATION_CAST_FUNCTION(name) \
   high_resolution_duration_class->instance_functions[#name] = std::make_shared<lavi::lang::function>(#name, [high_resolution_duration_class](lavi::lang::interpreter* interpreter) { \

@@ -1,8 +1,8 @@
-#include <lavi/lang/lang.hpp>
-#include <lavi/lang/interpreter.hpp>
-#include <lavi/lang/extension.hpp>
-#include <lavi/lang/config.hpp>
-#include <lavi/lang/api.hpp>
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/interpreter.hpp"
+#include "lavi/lang/extension.hpp"
+#include "lavi/lang/config.hpp"
+#include "lavi/lang/api.hpp"
 
 #include <filesystem>
 

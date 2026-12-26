@@ -1,11 +1,11 @@
 #include <fstream>
 #include <string>
 
-#include <lavi/lang/api.hpp>
-#include <lavi/lang/preprocessor.hpp>
-#include <lavi/lang/lexer.hpp>
-#include <lavi/lang/parser.hpp>
-#include <lavi/lang/error.hpp>
+#include "lavi/lang/api.hpp"
+#include "lavi/lang/preprocessor.hpp"
+#include "lavi/lang/lexer.hpp"
+#include "lavi/lang/parser.hpp"
+#include "lavi/lang/error.hpp"
 
 extern void create_builtin_libs();
 

@@ -1,6 +1,6 @@
-#include <lavi/lang/lang.hpp>
-#include <lavi/lang/interpreter.hpp>
-#include <lavi/lang/api.hpp>
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/interpreter.hpp"
+#include "lavi/lang/api.hpp"
 
 #include "lavi/lang/api.hpp"
 

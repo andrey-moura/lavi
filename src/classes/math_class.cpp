@@ -1,9 +1,9 @@
 #include <cmath>
 #include <numbers>
 
-#include <lavi/lang/api.hpp>
-#include <lavi/lang/classes.hpp>
-#include <lavi/lang/exception.hpp>
+#include "lavi/lang/api.hpp"
+#include "lavi/lang/classes.hpp"
+#include "lavi/lang/exception.hpp"
 
 // Integer, Float and Double as double.
 static double number_param(lavi::lang::interpreter* interpreter, size_t index)

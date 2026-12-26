@@ -1,6 +1,6 @@
 #include <memory>
 
-#include <lavi/spec.hpp>
+#include "lavi/spec.hpp"
 
 using namespace lavi::spec;
 using lavi::lang::klass;

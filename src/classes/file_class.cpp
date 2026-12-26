@@ -1,10 +1,10 @@
 #include <filesystem>
 #include <fstream>
 
-#include <lavi/lang/lang.hpp>
-#include <lavi/lang/api.hpp>
-#include <lavi/lang/interpreter.hpp>
-#include <lavi/lang/file.hpp>
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/api.hpp"
+#include "lavi/lang/interpreter.hpp"
+#include "lavi/lang/file.hpp"
 
 std::filesystem::path to_path(std::shared_ptr<lavi::lang::object> path_object)
 {

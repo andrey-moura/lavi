@@ -3,9 +3,9 @@
 #include <limits>
 #include <type_traits>
 
-#include <lavi/lang/class.hpp>
-#include <lavi/lang/function.hpp>
-#include <lavi/lang/object.hpp>
+#include "lavi/lang/class.hpp"
+#include "lavi/lang/function.hpp"
+#include "lavi/lang/object.hpp"
 #include "lavi/lang/api.hpp"
 #include "lavi/lang/exception.hpp"
 

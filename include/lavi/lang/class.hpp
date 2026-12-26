@@ -5,9 +5,9 @@
 #include <map>
 #include <memory>
 
-#include <lavi/lang/export.hpp>
-#include <lavi/lang/function.hpp>
-#include <lavi/lang/interpreter_context.hpp>
+#include "lavi/lang/export.hpp"
+#include "lavi/lang/function.hpp"
+#include "lavi/lang/interpreter_context.hpp"
 
 namespace lavi {
     namespace lang {

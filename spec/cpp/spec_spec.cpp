@@ -1,7 +1,7 @@
 #include <stdexcept>
 
-#include <lavi/lang/exception.hpp>
-#include <lavi/spec.hpp>
+#include "lavi/lang/exception.hpp"
+#include "lavi/spec.hpp"
 
 using namespace lavi::spec;
 

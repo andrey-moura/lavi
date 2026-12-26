@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 
-#include <lavi/lang/export.hpp>
+#include "lavi/lang/export.hpp"
 
 namespace lavi
 {

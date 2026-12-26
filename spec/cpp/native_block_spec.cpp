@@ -1,4 +1,4 @@
-#include <lavi/spec.hpp>
+#include "lavi/spec.hpp"
 
 using namespace lavi::spec;
 namespace api = lavi::lang::api;
