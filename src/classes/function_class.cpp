@@ -5,7 +5,7 @@
 
 void create_function_class()
 {
-    lavi::lang::function_class = lavi::lang::klass::create_builtin("Function");
+  lavi::lang::function_class = lavi::lang::klass::create_builtin("Function");
 
-    // No functions to add initially
+  // No functions to add initially
 }

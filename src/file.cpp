@@ -4,14 +4,14 @@ namespace lavi {
   namespace lang {
     file::file(std::filesystem::path path)
     {
-        this->path = path;
-        stream = std::fstream(path);
+      this->path = path;
+      stream = std::fstream(path);
     }
 
     file::file(const file& other)
     {
-        stream = std::fstream(other.path);
-        path = other.path;
+      stream = std::fstream(other.path);
+      path = other.path;
     }
 
     void file::write(const std::string& content) {

@@ -8,13 +8,13 @@
 // extension is built. The programs which embed Lavi are linked to the static
 // library, so they need none of them.
 #ifdef _WIN32
-    #if defined(LAVI_EXPORT)
-        #define LAVI_EXPORT_SYMBOL __declspec(dllexport)
-    #elif defined(LAVI_IMPORT)
-        #define LAVI_EXPORT_SYMBOL __declspec(dllimport)
-    #else
-        #define LAVI_EXPORT_SYMBOL
-    #endif
+  #if defined(LAVI_EXPORT)
+    #define LAVI_EXPORT_SYMBOL __declspec(dllexport)
+  #elif defined(LAVI_IMPORT)
+    #define LAVI_EXPORT_SYMBOL __declspec(dllimport)
+  #else
+    #define LAVI_EXPORT_SYMBOL
+  #endif
 #else
-    #define LAVI_EXPORT_SYMBOL __attribute__((visibility("default")))
+  #define LAVI_EXPORT_SYMBOL __attribute__((visibility("default")))
 #endif
