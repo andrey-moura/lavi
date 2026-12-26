@@ -15,5 +15,11 @@ var status = system("cmake -S \"${directory}\" -B \"${build_directory}\"")
 
 return status if status != 0
 
+var command = "cmake --build \"${build_directory}\""
+
+// Visual Studio builds in debug mode by default, and a debug extension can't be
+// loaded by a release build of Lavi
+command += ' --config Release' if System.windows?
+
 // The value of the last expression is the exit code
-system("cmake --build \"${build_directory}\"")
+system(command)

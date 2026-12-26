@@ -5,6 +5,7 @@
 #include <functional>
 #include <memory>
 
+#include <lavi/lang/export.hpp>
 #include <lavi/lang/parser.hpp>
 
 namespace lavi {
@@ -75,7 +76,7 @@ namespace lavi {
             }
 
             protected:
-                void init_params(std::vector<std::string> __params);
+                LAVI_EXPORT_SYMBOL void init_params(std::vector<std::string> __params);
         };
     }
 }

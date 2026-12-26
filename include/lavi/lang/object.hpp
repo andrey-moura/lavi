@@ -9,6 +9,7 @@
 #include <map>
 #include <memory>
 
+#include "lavi/lang/export.hpp"
 #include "lavi/lang/function.hpp"
 #include "lavi/lang/class.hpp"
 #include "lavi/lang/scope.hpp"
@@ -30,8 +31,8 @@ namespace lavi
         class object : public std::enable_shared_from_this<object>, public scope
         {
         public:
-            object(std::shared_ptr<lavi::lang::klass> c);
-            ~object();
+            LAVI_EXPORT_SYMBOL object(std::shared_ptr<lavi::lang::klass> c);
+            LAVI_EXPORT_SYMBOL ~object();
         public:
             const std::string& default_string_representation();
         public:
@@ -64,7 +65,7 @@ namespace lavi
 #endif
             std::string string_representation_cache;
         public:
-            void initialize(lavi::lang::interpreter* interpreter);
+            LAVI_EXPORT_SYMBOL void initialize(lavi::lang::interpreter* interpreter);
         public:
             /// @brief Initialize the object with a value.
             /// @param klass The class of the object.
@@ -259,7 +260,7 @@ namespace lavi
                 };
             }
 
-            void log_native_destructor();
+            LAVI_EXPORT_SYMBOL void log_native_destructor();
         public:
             template<typename T>
             const T& as() const {

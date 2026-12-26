@@ -3,6 +3,8 @@
 #include <memory>
 #include <string>
 
+#include <lavi/lang/export.hpp>
+
 namespace lavi
 {
     namespace lang
@@ -11,7 +13,7 @@ namespace lavi
         class klass;
         class object;
         // This exception is thrown when an error occurs in the andylang interpreter.
-        class exception : public std::exception
+        class LAVI_EXPORT_SYMBOL exception : public std::exception
         {
             public:
                 exception(

@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 
+#include <lavi/lang/export.hpp>
 #include <lavi/lang/function.hpp>
 #include <lavi/lang/interpreter_context.hpp>
 
@@ -29,7 +30,7 @@ namespace lavi {
             std::map<std::string, std::shared_ptr<lavi::lang::inline_function>, std::less<>> instance_inline_functions;
         public:
             static std::shared_ptr<lavi::lang::klass> create(std::string_view name);
-            static std::shared_ptr<lavi::lang::klass> create_builtin(std::string_view name);
+            static LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> create_builtin(std::string_view name);
             static void create_builtin_classes();
         };
     };

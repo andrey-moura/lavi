@@ -3,6 +3,10 @@ cmake_minimum_required(VERSION 3.10)
 
 set(CMAKE_CXX_STANDARD 20)
 
+# Only what has LAVI_EXPORT_SYMBOL is exposed to the extensions, as on Windows
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
+
 file(READ "${CMAKE_SOURCE_DIR}/VERSION" LAVILANG_PROJECT_VERSION)
 string(STRIP "${LAVILANG_PROJECT_VERSION}" LAVILANG_PROJECT_VERSION)
 set(LAVILANG_VERSION "${LAVILANG_PROJECT_VERSION}")
@@ -135,7 +139,10 @@ elseif(WIN32)
     if(MSVC)
         SET_TARGET_PROPERTIES(lavi-installer PROPERTIES LINK_FLAGS "/MANIFESTUAC:/level='requireAdministrator' /uiAccess='false'")
     endif()
-    target_compile_definitions(lavi-lang PRIVATE _WIN32_WINNT=0x0A00)
+    target_compile_definitions(lavi-lang PRIVATE _WIN32_WINNT=0x0A00 LAVI_EXPORT)
+
+    # Creates lavi.lib, which the extensions are linked to
+    set_target_properties(lavi PROPERTIES ENABLE_EXPORTS ON)
 endif()
 
 target_link_libraries(lavi PRIVATE lavi-lang)
@@ -154,7 +161,7 @@ add_definitions(-DLAVI_BUILD_DIR="${CMAKE_BINARY_DIR}")
 add_definitions(-DLAVI_VERSION="${LAVILANG_PROJECT_VERSION}")
 
 # Install lavi executable
-install(TARGETS lavi DESTINATION bin)
+install(TARGETS lavi RUNTIME DESTINATION bin ARCHIVE DESTINATION lib)
 if(BUILD_LAVI_ANALYZER)
     # Install lavi-analyzer executable
     install(TARGETS lavi-analyzer DESTINATION bin)

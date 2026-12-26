@@ -3,6 +3,7 @@
 #include "lavi/lang/int.hpp"
 #include <filesystem>
 
+#include <lavi/lang/export.hpp>
 #include <lavi/lang/lang.hpp>
 #include <lavi/lang/interpreter.hpp>
 #include <lavi/lang/file.hpp>
@@ -25,7 +26,7 @@ namespace lavi
             /// @param object The object to check.
             /// @param function_name The function name to check.
             /// @return Returns true if the object responds to the function, false otherwise.
-            bool responds_to(lavi::lang::interpreter* interpreter, std::shared_ptr<lavi::lang::object> object, std::string_view function_name);
+            LAVI_EXPORT_SYMBOL bool responds_to(lavi::lang::interpreter* interpreter, std::shared_ptr<lavi::lang::object> object, std::string_view function_name);
             /// @brief Call a function.
             /// @param interpreter The interpreter.
             /// @param function_name The function name.
@@ -42,7 +43,7 @@ namespace lavi
             /// @param function_name The function name.
             /// @param block The block given to the function.
             /// @return Returns a shared pointer to the object.
-            std::shared_ptr<lavi::lang::object> call(
+            LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::object> call(
                 lavi::lang::interpreter* interpreter,
                 std::string_view function_name,
                 std::shared_ptr<lavi::lang::object> object,

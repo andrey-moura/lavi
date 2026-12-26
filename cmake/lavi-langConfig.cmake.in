@@ -4,6 +4,8 @@ include(CMakeFindDependencyMacro)
 
 set(Lavi_INCLUDE_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../../include")
 set(Lavi_LIBRARIES Lavi::lavi-lang)
+set(Lavi_BINARY_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../bin")
+set(Lavi_LIBRARY_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../lib")
 
 include("${CMAKE_CURRENT_LIST_DIR}/LaviTargets.cmake")
 
@@ -57,7 +59,8 @@ function(lavi_library name)
     # 'lvcxx' does not create the output directory
     file(MAKE_DIRECTORY "${output_directory}")
 
-    find_program(LAVI_EXECUTABLE lavi)
+    # The installer of Windows does not change the PATH
+    find_program(LAVI_EXECUTABLE lavi HINTS "${Lavi_BINARY_DIR}")
 
     if(NOT LAVI_EXECUTABLE)
         message(FATAL_ERROR "lavi_library(${name}): the lavi executable was not found.")
@@ -81,4 +84,23 @@ function(lavi_library name)
     # Only the headers: the Lavi symbols are resolved from the lavi executable when the extension is loaded,
     # linking lavi-lang would create a second (and uninitialized) copy of the interpreter
     target_include_directories(${name} PRIVATE ${Lavi_INCLUDE_DIRS})
+
+    # A debug build of Lavi has definitions which change the size of the objects
+    target_compile_definitions(${name} PRIVATE
+        $<TARGET_PROPERTY:Lavi::lavi-lang,INTERFACE_COMPILE_DEFINITIONS>
+    )
+
+    if(WIN32)
+        # On Windows, the symbols must be found when the extension is linked. lavi.lib only says that they are in
+        # lavi.exe.
+        #
+        # Visual Studio only has the constants of <cmath>, such as M_PI, with _USE_MATH_DEFINES.
+        target_compile_definitions(${name} PRIVATE LAVI_IMPORT _USE_MATH_DEFINES)
+        target_link_libraries(${name} PRIVATE "${Lavi_LIBRARY_DIR}/lavi.lib")
+
+        # Visual Studio adds a folder for the configuration, unless the path has a generator expression
+        set_target_properties(${name} PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY "$<1:${CMAKE_CURRENT_BINARY_DIR}>"
+        )
+    endif()
 endfunction()

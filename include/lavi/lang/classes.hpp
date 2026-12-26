@@ -3,6 +3,7 @@
 #include <memory>
 
 #include <lavi/lang/class.hpp>
+#include <lavi/lang/export.hpp>
 
 namespace lavi
 {
@@ -17,21 +18,21 @@ namespace lavi
     extern std::shared_ptr<lavi::lang::klass> std_class;
 
     /// @brief The global false class.
-    extern std::shared_ptr<lavi::lang::klass> false_class;
+    extern LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> false_class;
     /// @brief The global true class.
-    extern std::shared_ptr<lavi::lang::klass> true_class;
+    extern LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> true_class;
 
     /// @brief The global string class.
-    extern std::shared_ptr<lavi::lang::klass> string_class;
+    extern LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> string_class;
 
     /// @brief The global integer class.
-    extern std::shared_ptr<lavi::lang::klass> integer_class;
+    extern LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> integer_class;
 
     /// @brief The global double class.
-    extern std::shared_ptr<lavi::lang::klass> double_class;
+    extern LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> double_class;
 
     /// @brief The global float class.
-    extern std::shared_ptr<lavi::lang::klass> float_class;
+    extern LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> float_class;
 
     /// @brief The global file class.
     extern std::shared_ptr<lavi::lang::klass> file_class;
@@ -67,13 +68,13 @@ namespace lavi
     extern std::shared_ptr<lavi::lang::klass> no_function_error_class;
 
     /// @brief The global runtime error class.
-    extern std::shared_ptr<lavi::lang::klass> runtime_error_class;
+    extern LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> runtime_error_class;
 
     /// @brief The global undefined class error class.
     extern std::shared_ptr<lavi::lang::klass> undefined_class_error_class;
 
     /// @brief The global type error class.
-    extern std::shared_ptr<lavi::lang::klass> type_error_class;
+    extern LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> type_error_class;
 
     /// @brief The global random class.
     extern std::shared_ptr<lavi::lang::klass> random_class;
