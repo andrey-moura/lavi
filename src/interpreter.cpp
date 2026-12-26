@@ -648,7 +648,8 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
             this,
             "init",
             current_context->self->base_instance,
-            positional_params
+            positional_params,
+            named_params
         );
     }
 
@@ -831,7 +832,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
         if(current_context->positional_params.size() < method_to_call->positional_params.size()) {
             for(size_t i = current_context->positional_params.size(); i < method_to_call->positional_params.size(); i++) {
                 if(!method_to_call->positional_params[i].default_value_node.is_undefined()) {
-                    current_context->positional_params.push_back(execute(method_to_call->positional_params[i].default_value_node.childrens().front()));
+                    current_context->positional_params.push_back(execute(method_to_call->positional_params[i].default_value_node));
                     continue;
                 }
                 // Found 1 or more missing positional parameters without default values, throw an error.
