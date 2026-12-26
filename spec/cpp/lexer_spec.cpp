@@ -132,6 +132,16 @@ describe("lexer", []() {
         });
       });
     });
+    describe("identifiers ended with ? or !", []() {
+      it("should be one token at the end of the file", []() {
+        for(const std::string name : { "empty?", "hi!" }) {
+          lavi::lang::lexer l("", name);
+          l.tokenize();
+          expect(l.tokens().front().type).to(eq(lavi::lang::lexer::token_type::token_identifier));
+          expect(l.tokens().front().content).to(eq(name));
+        }
+      });
+    });
   });
 });
 }
