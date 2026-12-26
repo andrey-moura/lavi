@@ -79,6 +79,15 @@ To run a single file, pass its name:
 lvspec class_spec.lv
 ```
 
+## Optimizations
+
+When you resolve an optimization issue, compare the performance with
+`lvperfcmp`. Run it from the root of the repository:
+
+```sh
+lvperfcmp <script>
+```
+
 # Code guidelines
 
 ## Code style
