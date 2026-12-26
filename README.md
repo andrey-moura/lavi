@@ -57,4 +57,4 @@ After building, run as `sudo` on Linux or with an Administrator Command Prompt o
 ```
 
 ### Installation of VSCode extension
-Download the VSIX file from the https://lavi.org/releases/lavi-vscode/latest and follow the instructions available in the [Install from a VSIX](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix).
+Download the VSIX file from the https://lavi-lang.org/releases/lavi-vscode/latest and follow the instructions available in the [Install from a VSIX](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix).
