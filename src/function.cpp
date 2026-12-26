@@ -1,8 +1,8 @@
 #include <cctype>
 
-#include <lavi/lang/function.hpp>
-#include <lavi/lang/object.hpp>
-#include <lavi/lang/class.hpp>
+#include "lavi/lang/function.hpp"
+#include "lavi/lang/object.hpp"
+#include "lavi/lang/class.hpp"
 
 static lavi::lang::parser::ast_node parse_parameter(std::string_view source)
 {

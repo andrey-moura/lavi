@@ -1,13 +1,13 @@
-#include <lavi/lang/error.hpp>
-#include <lavi/lang/object.hpp>
+#include "lavi/lang/error.hpp"
+#include "lavi/lang/object.hpp"
 
-#include <lavi/lang/exception.hpp>
-#include <lavi/lang/class.hpp>
-#include <lavi/lang/function.hpp>
-#include <lavi/lang/interpreter.hpp>
-#include <lavi/lang/api.hpp>
+#include "lavi/lang/exception.hpp"
+#include "lavi/lang/class.hpp"
+#include "lavi/lang/function.hpp"
+#include "lavi/lang/interpreter.hpp"
+#include "lavi/lang/api.hpp"
 
-#include <andy/console.hpp>
+#include "andy/console.hpp"
 
 lavi::lang::object::object(std::shared_ptr<lavi::lang::klass> c)
 {

@@ -1,9 +1,9 @@
 #include <algorithm>
 
-#include <lavi/lang/lang.hpp>
-#include <lavi/lang/api.hpp>
-#include <lavi/lang/interpreter.hpp>
-#include <lavi/lang/error.hpp>
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/api.hpp"
+#include "lavi/lang/interpreter.hpp"
+#include "lavi/lang/error.hpp"
 
 void create_array_class()
 {

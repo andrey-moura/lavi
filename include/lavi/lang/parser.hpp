@@ -5,7 +5,7 @@
 #include <functional>
 #include <string>
 
-#include <lavi/lang/lexer.hpp>
+#include "lavi/lang/lexer.hpp"
 
 namespace lavi
 {

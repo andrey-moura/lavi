@@ -1,7 +1,7 @@
-#include <lavi/lang/lang.hpp>
-#include <lavi/lang/api.hpp>
-#include <lavi/lang/interpreter.hpp>
-#include <lavi/lang/error.hpp>
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/api.hpp"
+#include "lavi/lang/interpreter.hpp"
+#include "lavi/lang/error.hpp"
 
 // The strings are copied, because functions such as lower! change the object, and the key would not be found anymore.
 static std::shared_ptr<lavi::lang::object> copy_key(const std::shared_ptr<lavi::lang::object>& key)

@@ -1,11 +1,11 @@
 #include <filesystem>
 #include <iostream>
 
-#include <lavi/lang/lang.hpp>
-#include <lavi/lang/interpreter.hpp>
-#include <lavi/lang/extension.hpp>
-#include <lavi/lang/api.hpp>
-#include <lavi/lang/exception.hpp>
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/interpreter.hpp"
+#include "lavi/lang/extension.hpp"
+#include "lavi/lang/api.hpp"
+#include "lavi/lang/exception.hpp"
 
 void create_path_class()
 {

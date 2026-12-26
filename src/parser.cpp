@@ -1,16 +1,16 @@
-#include <lavi/lang/parser.hpp>
+#include "lavi/lang/parser.hpp"
 
-#include <andy/console.hpp>
+#include "andy/console.hpp"
 
 #include <array>
 #include <exception>
 #include <iostream>
 #include <regex>
 
-#include <lavi/lang/object.hpp>
-#include <lavi/lang/class.hpp>
-#include <lavi/lang/function.hpp>
-#include <lavi/lang/error.hpp>
+#include "lavi/lang/object.hpp"
+#include "lavi/lang/class.hpp"
+#include "lavi/lang/function.hpp"
+#include "lavi/lang/error.hpp"
 
 using namespace lavi;
 using namespace lang;

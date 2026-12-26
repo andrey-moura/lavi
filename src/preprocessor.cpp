@@ -2,9 +2,9 @@
 #include <filesystem>
 #include <fstream>
 
-#include <lavi/lang/preprocessor.hpp>
+#include "lavi/lang/preprocessor.hpp"
 
-#include <andy.hpp>
+#include "andy.hpp"
 
 // TODO: move to lavi::file
 std::vector<std::string> list_files_with_wildcard(const std::filesystem::path& base_path, std::string_view pattern) {

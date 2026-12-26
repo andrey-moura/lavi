@@ -3,7 +3,7 @@
 #include "lavi/lang/classes.hpp"
 #include "lavi/lang/api.hpp"
 
-#include <andy/console.hpp>
+#include "andy/console.hpp"
 
 extern void create_false_class();
 extern void create_andy_config_class();

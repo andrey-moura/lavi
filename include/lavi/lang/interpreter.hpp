@@ -3,12 +3,12 @@
 #include <vector>
 #include <memory>
 
-#include <lavi/lang/export.hpp>
-#include <lavi/lang/parser.hpp>
-#include <lavi/lang/class.hpp>
-#include <lavi/lang/function.hpp>
-#include <lavi/lang/object.hpp>
-#include <lavi/lang/interpreter_context.hpp>
+#include "lavi/lang/export.hpp"
+#include "lavi/lang/parser.hpp"
+#include "lavi/lang/class.hpp"
+#include "lavi/lang/function.hpp"
+#include "lavi/lang/object.hpp"
+#include "lavi/lang/interpreter_context.hpp"
 
 namespace lavi
 {

@@ -1,11 +1,11 @@
-#include <lavi/lang/extension.hpp>
+#include "lavi/lang/extension.hpp"
 
 #include <iostream>
 #include <string>
 
-#include <andy.hpp>
+#include "andy.hpp"
 
-#include <lavi/lang/interpreter.hpp>
+#include "lavi/lang/interpreter.hpp"
 
 #ifdef __linux__
 #   include <dlfcn.h>

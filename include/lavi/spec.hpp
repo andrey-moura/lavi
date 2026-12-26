@@ -6,7 +6,7 @@
 #include <type_traits>
 #include <typeinfo>
 
-#include <lavi/lang/api.hpp>
+#include "lavi/lang/api.hpp"
 
 // Specs written in C++.
 //

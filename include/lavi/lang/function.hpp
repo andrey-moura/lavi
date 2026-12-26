@@ -5,8 +5,8 @@
 #include <functional>
 #include <memory>
 
-#include <lavi/lang/export.hpp>
-#include <lavi/lang/parser.hpp>
+#include "lavi/lang/export.hpp"
+#include "lavi/lang/parser.hpp"
 
 namespace lavi {
     namespace lang {
