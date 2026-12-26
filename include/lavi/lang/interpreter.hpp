@@ -102,6 +102,10 @@ namespace lavi
         protected:
             /// @brief Initialize the interpreter. This method will create the global classes and objects. It also load extensions.
             void init();
+        public:
+            // At the end, so it does not move the other members, which are used by the extensions already built
+            /// @brief Keeps main_lexer alive after the evaluation, because it is used by the code loaded later.
+            std::shared_ptr<lavi::lang::lexer> main_lexer_owner;
         };
     }  
 }; // namespace lavi
