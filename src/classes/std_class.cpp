@@ -61,10 +61,14 @@ void create_std_class()
     }
 #endif
     if(obj->klass == lavi::lang::string_class) {
-      std::cout << obj->as<std::string>() << std::endl;
+      std::cout << obj->as<std::string>() << "\n";
     } else {
       auto string_object = lavi::lang::api::call(interpreter, "to_string", obj);
-      std::cout << string_object->as<std::string>() << std::endl;
+      std::cout << string_object->as<std::string>() << "\n";
+    }
+
+    if(is_stdout_terminal()) {
+      std::cout.flush();
     }
 
     return nullptr;
@@ -79,6 +83,10 @@ void create_std_class()
 
   lavi::lang::std_class->functions["system"] = std::make_shared<lavi::lang::function>("system",std::initializer_list<std::string>{"command"}, [](lavi::lang::interpreter* interpreter) {
     auto argument = interpreter->current_context->positional_params[0];
+
+    // The text written before the command must appear before its output
+    std::cout.flush();
+
     int code = std::system(argument->as<std::string>().c_str());
 #ifdef __linux__
     code = WEXITSTATUS(code);

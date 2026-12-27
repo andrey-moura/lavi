@@ -1,2 +1,0 @@
-print 'abc'
-system('printf def')

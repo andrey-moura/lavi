@@ -1,0 +1,2 @@
+out 'abc'
+system('echo def')

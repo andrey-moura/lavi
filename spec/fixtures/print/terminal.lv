@@ -1,0 +1,17 @@
+// The output of the terminal is redirected to build/print_spec.txt. The command
+// system can't be used to wait, because it flushes the output.
+print 'abc'
+
+var i = 0
+var text = ''
+
+loop while text.empty? && i < 100000
+  text = File.read('build/print_spec.txt')
+  i += 1
+end
+
+if text.empty?
+  out 'late'
+else
+  out ' immediately'
+end
