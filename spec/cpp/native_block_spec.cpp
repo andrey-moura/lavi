@@ -1,7 +1,7 @@
 #include "lavi/spec.hpp"
 
 using namespace lavi::spec;
-namespace api = lavi::lang::api;
+using api = lavi::lang::api;
 
 using object = std::shared_ptr<lavi::lang::object>;
 
