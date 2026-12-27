@@ -1,7 +1,7 @@
-fn discount(value)
-  return value - 10 if value > 50
+fn discount
+  return price - 10 if price > 50
 
-  return value
+  return price
 end
 
-discount(price)
+discount
