@@ -5,11 +5,11 @@ describe 'print' do
     context 'when the output is a terminal' do
       it 'shows the text immediately' do
         var output = "${Dir.current.path}/build/print_spec.txt"
-        var command = "${__args__[0]} spec/fixtures/print/before_command.lv"
+        var command = "${__args__[0]} spec/fixtures/print/terminal.lv"
 
         system("script -qec '${command}' /dev/null > '${output}'")
 
-        expect(File.read_all_lines(output)[0]).to eq('abcdef')
+        expect(File.read_all_lines(output)[0].strip).to eq('abc immediately')
       end
     end
   end

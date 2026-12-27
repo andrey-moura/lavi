@@ -1,0 +1,50 @@
+describe 'out' do
+  fn output_of(name)
+    var output = 'build/out_spec.txt'
+    var command = "\"${__args__[0]}\" spec/fixtures/out/${name}.lv > ${output}"
+
+    // cmd removes the first and the last quotes of the command
+    if System.windows?
+      command = "\"${command}\""
+    end
+
+    system(command)
+
+    File.read_all_lines(output)
+  end
+
+  context 'when the output is a file' do
+    it 'does not flush each line' do
+      var lines = output_of('read_output')
+
+      expect(lines[0]).to eq('abc')
+      expect(lines[1]).to eq('123')
+      expect(lines[2]).to eq('true')
+    end
+
+    it 'shows the text before the output of a command' do
+      var lines = output_of('before_command')
+
+      expect(lines[0].strip).to eq('abc')
+      expect(lines[1].strip).to eq('def')
+    end
+  end
+
+  // The command script, which creates a terminal, has other options in macOS
+  // and does not exist in Windows
+  if System.linux?
+    context 'when the output is a terminal' do
+      it 'shows each line immediately' do
+        var output = 'build/out_spec.txt'
+        var command = "${__args__[0]} spec/fixtures/out/terminal.lv"
+
+        system("script -qec '${command}' /dev/null > '${output}'")
+
+        var lines = File.read_all_lines(output)
+
+        expect(lines[0].strip).to eq('abc')
+        expect(lines[1].strip).to eq('immediately')
+      end
+    end
+  end
+end

@@ -1,0 +1,4 @@
+// The output of this file is redirected to build/out_spec.txt
+out 'abc'
+out 123
+out File.read('build/out_spec.txt').empty?
