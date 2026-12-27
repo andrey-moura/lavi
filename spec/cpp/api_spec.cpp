@@ -25,6 +25,61 @@ LAVI_SPEC {
     });
   });
 
+  describe("api::declare", [] {
+    it("declares a variable with a C++ value", [] {
+      lavi::lang::interpreter lavi;
+      api::declare(&lavi, "price", 80);
+
+      auto result = api::call(&lavi, "eval", { api::to_object(&lavi, "price + 1") });
+
+      expect(result->as<lavi::lang::int_t>()).to(eq(81));
+    });
+
+    it("declares a variable with an existing object", [] {
+      lavi::lang::interpreter lavi;
+      auto object = api::to_object(&lavi, "Lavi");
+      api::declare(&lavi, "language", object);
+
+      auto result = api::call(&lavi, "eval", { api::to_object(&lavi, "language") });
+
+      expect(result->as<std::string>()).to(eq("Lavi"));
+    });
+
+    it("declares a null variable", [] {
+      lavi::lang::interpreter lavi;
+      std::shared_ptr<lavi::lang::object> no_object;
+      api::declare(&lavi, "from_value", nullptr);
+      api::declare(&lavi, "from_object", no_object);
+
+      auto from_value = api::call(&lavi, "eval", { api::to_object(&lavi, "from_value") });
+      auto from_object = api::call(&lavi, "eval", { api::to_object(&lavi, "from_object") });
+
+      expect(from_value->klass == lavi::lang::null_class).to(eq(true));
+      expect(from_object->klass == lavi::lang::null_class).to(eq(true));
+    });
+
+    it("replaces a variable which already exists", [] {
+      lavi::lang::interpreter lavi;
+      api::declare(&lavi, "price", 80);
+      api::declare(&lavi, "price", "free");
+
+      auto result = api::call(&lavi, "eval", { api::to_object(&lavi, "price") });
+
+      expect(result->as<std::string>()).to(eq("free"));
+    });
+
+    it("declares a global variable from inside a function", [] {
+      lavi::lang::interpreter lavi;
+      lavi.push_context();
+      api::declare(&lavi, "price", 80);
+      lavi.pop_context();
+
+      auto result = api::call(&lavi, "eval", { api::to_object(&lavi, "price") });
+
+      expect(result->as<lavi::lang::int_t>()).to(eq(80));
+    });
+  });
+
   describe("an instance of api", [] {
     it("creates its own interpreter", [] {
       api lavi;
@@ -55,6 +110,16 @@ LAVI_SPEC {
       auto result = copy.call("eval", { copy.to_object("1 + 1") });
 
       expect(result->as<lavi::lang::int_t>()).to(eq(2));
+    });
+
+    it("declares variables", [] {
+      api lavi;
+      lavi.declare("price", 80);
+      lavi.declare("discount", lavi.to_object(10));
+
+      auto result = lavi.call("eval", { lavi.to_object("price - discount") });
+
+      expect(result->as<lavi::lang::int_t>()).to(eq(70));
     });
 
     it("has the other methods of the static API", [] {
