@@ -112,6 +112,10 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_all(lavi::lang::lexer &le
       break;
     }
     ast_node child = parse_node(lexer);
+    if(child.is_undefined()) {
+      // Only comments or ';' were left before the end of the file
+      break;
+    }
     root_node.add_child(std::move(child));
   } while(lexer.has_next_token());
 

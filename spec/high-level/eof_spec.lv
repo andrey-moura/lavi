@@ -7,3 +7,38 @@ describe 'a file without a line break at the end' do
     expect(require 'spec/fixtures/end_of_file/exclamation_mark.lv').to eq 'hi'
   end
 end
+
+describe 'a file which ends with something to ignore' do
+  fn exit_code_of(name)
+    var executable = __args__[0]
+    var command = "\"${executable}\" spec/fixtures/end_of_file/${name}.lv"
+
+    // cmd removes the first and the last quotes of the command
+    if System.windows?
+      command = "\"${command}\""
+    end
+
+    return system(command)
+  end
+
+  it 'can end with a comment' do
+    expect(exit_code_of('comment')).to eq 0
+  end
+
+  it 'can end with a ;' do
+    expect(exit_code_of('semicolon')).to eq 0
+  end
+
+  it 'can have only a comment' do
+    expect(exit_code_of('only_comment')).to eq 0
+  end
+
+  it 'can have only ;' do
+    expect(exit_code_of('only_semicolons')).to eq 0
+  end
+
+  it 'keeps the value of the last line' do
+    expect(require 'spec/fixtures/end_of_file/comment.lv').to eq 'hi'
+    expect(require 'spec/fixtures/end_of_file/semicolon.lv').to eq 'hi'
+  end
+end
