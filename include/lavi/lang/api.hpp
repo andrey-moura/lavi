@@ -225,6 +225,25 @@ namespace lavi
         std::string path_or_key,
         std::string source_code
       );
+      /// @brief Declare a variable in the current context, as var does. It is global when no function is being executed. If it already exists, its value is replaced.
+      /// @param interpreter The interpreter.
+      /// @param name The name of the variable.
+      /// @param object The object, which is not copied. A null pointer declares the variable as null.
+      LAVI_EXPORT_SYMBOL static void declare(
+        lavi::lang::interpreter* interpreter,
+        std::string_view name,
+        std::shared_ptr<lavi::lang::object> object
+      );
+      /// @brief Declare a variable in the current context, as var does. It is global when no function is being executed. If it already exists, its value is replaced.
+      /// @tparam T The type of the value.
+      /// @param interpreter The interpreter.
+      /// @param name The name of the variable.
+      /// @param value The value, which is converted with to_object.
+      template<typename T>
+      static void declare(lavi::lang::interpreter* interpreter, std::string_view name, T value)
+      {
+        declare(interpreter, name, to_object(interpreter, std::move(value)));
+      }
     public:
       // The instance methods call the static ones with the interpreter of the API
 
@@ -308,6 +327,17 @@ namespace lavi
       lavi::lang::parser::ast_node& load(std::string path_or_key, std::string source_code) const
       {
         return load(m_interpreter, std::move(path_or_key), std::move(source_code));
+      }
+      /// @copydoc declare
+      void declare(std::string_view name, std::shared_ptr<lavi::lang::object> object) const
+      {
+        declare(m_interpreter, name, std::move(object));
+      }
+      /// @copydoc declare
+      template<typename T>
+      void declare(std::string_view name, T value) const
+      {
+        declare(m_interpreter, name, std::move(value));
       }
     private:
       // Null when the interpreter was given to the API

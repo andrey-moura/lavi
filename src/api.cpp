@@ -361,5 +361,18 @@ namespace lavi
 
       return node_cache[path_or_key] = std::move(node);
     }
+
+    void api::declare(
+      lavi::lang::interpreter* interpreter,
+      std::string_view name,
+      std::shared_ptr<lavi::lang::object> object
+    )
+    {
+      if(!object) {
+        object = to_object(interpreter, nullptr);
+      }
+
+      interpreter->current_context->variables[std::string(name)] = std::move(object);
+    }
   }; // namespace lang
 };
