@@ -41,6 +41,8 @@ The stable version is the most recent branch which ends with `x`, such as
 
 - **`next-beta`:** the issue will be worked on only in the next beta, and not in
   the current beta, which is in `master`.
+- **`beta-regression`:** the bug was introduced in the current beta, and does not
+  happen in the stable version.
 
 ## Test your changes
 
