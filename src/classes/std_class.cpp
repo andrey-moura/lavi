@@ -37,15 +37,14 @@ void create_std_class()
         std::shared_ptr<lavi::lang::object> obj = interpreter->current_context->positional_params[0];
         if(obj->klass == lavi::lang::string_class) {
             std::cout << obj->as<std::string>();
-
-            // The text appears immediately in a terminal, but a file or a pipe stays fast
-            if(is_stdout_terminal()) {
-                std::cout.flush();
-            }
         } else {
-            //std::string s = obj->klass->instance_functions["to_string"]->call(obj)->as<std::string>();
-            //std::cout << s;
-            lavi::lang::error::internal("Disabled code reached");
+            auto string_object = lavi::lang::api::call(interpreter, "to_string", obj);
+            std::cout << string_object->as<std::string>();
+        }
+
+        // The text appears immediately in a terminal, but a file or a pipe stays fast
+        if(is_stdout_terminal()) {
+            std::cout.flush();
         }
 
         return nullptr;
