@@ -225,7 +225,7 @@ namespace lavi
         std::string path_or_key,
         std::string source_code
       );
-      /// @brief Declare a global variable, even when called from inside a function. If it already exists, its value is replaced.
+      /// @brief Declare a variable in the current context, as var does. It is global when no function is being executed. If it already exists, its value is replaced.
       /// @param interpreter The interpreter.
       /// @param name The name of the variable.
       /// @param object The object, which is not copied. A null pointer declares the variable as null.
@@ -234,7 +234,7 @@ namespace lavi
         std::string_view name,
         std::shared_ptr<lavi::lang::object> object
       );
-      /// @brief Declare a global variable, even when called from inside a function. If it already exists, its value is replaced.
+      /// @brief Declare a variable in the current context, as var does. It is global when no function is being executed. If it already exists, its value is replaced.
       /// @tparam T The type of the value.
       /// @param interpreter The interpreter.
       /// @param name The name of the variable.

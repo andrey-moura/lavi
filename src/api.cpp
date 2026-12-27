@@ -372,7 +372,7 @@ namespace lavi
         object = to_object(interpreter, nullptr);
       }
 
-      interpreter->global_context->variables[std::string(name)] = std::move(object);
+      interpreter->current_context->variables[std::string(name)] = std::move(object);
     }
   }; // namespace lang
 };

@@ -68,15 +68,26 @@ LAVI_SPEC {
       expect(result->as<std::string>()).to(eq("free"));
     });
 
-    it("declares a global variable from inside a function", [] {
+    it("declares a global variable when no function is being executed", [] {
       lavi::lang::interpreter lavi;
-      lavi.push_context();
       api::declare(&lavi, "price", 80);
+
+      expect(lavi.global_context->variables.contains("price")).to(eq(true));
+    });
+
+    it("declares a local variable inside a function", [] {
+      lavi::lang::interpreter lavi;
+      api::declare(&lavi, "price", 80);
+
+      lavi.push_context();
+      api::declare(&lavi, "price", 50);
+      auto local = lavi.current_context->variables["price"];
       lavi.pop_context();
 
-      auto result = api::call(&lavi, "eval", { api::to_object(&lavi, "price") });
+      auto global = api::call(&lavi, "eval", { api::to_object(&lavi, "price") });
 
-      expect(result->as<lavi::lang::int_t>()).to(eq(80));
+      expect(local->as<lavi::lang::int_t>()).to(eq(50));
+      expect(global->as<lavi::lang::int_t>()).to(eq(80));
     });
   });
 
