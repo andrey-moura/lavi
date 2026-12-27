@@ -1,4 +1,20 @@
 describe 'print' do
+  it 'converts the values which are not a String' do
+    var output = "${Dir.current.path}/build/print_not_a_string.txt"
+    var script = 'spec/fixtures/print/not_a_string.lv'
+    var command = "\"${__args__[0]}\" ${script} > \"${output}\""
+
+    // cmd removes the first and the last quotes of the command
+    if System.windows?
+      command = "\"${command}\""
+    end
+
+    var code = system(command)
+
+    expect(code).to eq(0)
+    expect(File.read_all_lines(output)[0]).to eq('1 1.500000 true null [1, 2]')
+  end
+
   // The command script, which creates a terminal, has other options in macOS
   // and does not exist in Windows
   if System.linux?
