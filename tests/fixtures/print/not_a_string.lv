@@ -1,0 +1,9 @@
+print 1
+print ' '
+print 1.5
+print ' '
+print true
+print ' '
+print null
+print ' '
+print [1, 2]
