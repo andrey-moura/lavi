@@ -1,0 +1,39 @@
+class RespondToDefault
+  fn answer
+    42
+  end
+end
+
+class RespondToCustom
+  fn respond_to?(name)
+    "custom ${name}"
+  end
+
+  fn send(name)
+    "sent ${name}"
+  end
+end
+
+describe 'respond_to?' do
+  it 'returns true for a function of the class' do
+    expect(RespondToDefault.new.respond_to?('answer')).to eq(true)
+  end
+
+  it 'returns false for a function which does not exist' do
+    expect(RespondToDefault.new.respond_to?('missing_one')).to eq(false)
+  end
+
+  it 'can be defined by the class' do
+    expect(RespondToCustom.new.respond_to?('x')).to eq('custom x')
+  end
+end
+
+describe 'send' do
+  it 'calls the function with the name' do
+    expect(RespondToDefault.new.send('answer')).to eq(42)
+  end
+
+  it 'can be defined by the class' do
+    expect(RespondToCustom.new.send('x')).to eq('sent x')
+  end
+end

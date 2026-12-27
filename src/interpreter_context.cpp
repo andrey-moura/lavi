@@ -1,11 +1,37 @@
-#include "lavi/lang/interpreter_context.hpp"
-#include "lavi/lang/class.hpp"
+#include "lavi/lang/lang.hpp"
+#include "lavi/lang/interpreter.hpp"
 
 std::string lavi::lang::interpreter_context::fully_qualified_name(std::string_view name) const {
   if(klass) {
     return klass->name + "::" + std::string(name);
   }
   return std::string(name);
+}
+
+std::map<std::string, std::shared_ptr<lavi::lang::function>, std::less<>> lavi::lang::interpreter_context::default_functions;
+
+std::shared_ptr<lavi::lang::function> lavi::lang::interpreter_context::find_function(std::string_view name) const {
+  if(auto it = functions.find(name); it != functions.end()) {
+    return it->second;
+  }
+
+  for(auto* object = functions_object.get(); object; object = object->base_instance.get()) {
+    if(!object->klass) {
+      continue;
+    }
+
+    auto& class_functions = object->klass->instance_functions;
+
+    if(auto it = class_functions.find(name); it != class_functions.end()) {
+      return it->second;
+    }
+  }
+
+  if(auto it = default_functions.find(name); it != default_functions.end()) {
+    return it->second;
+  }
+
+  return nullptr;
 }
 
 void lavi::lang::interpreter_context::use_lexical_context_of(const lavi::lang::function& function) {

@@ -49,6 +49,38 @@ describe 'define_function' do
     expect(DefinedSimple.new.answer).to eq(42)
   end
 
+  it 'creates the function in the objects which already exist' do
+    class DefinedLater
+    end
+
+    var object = DefinedLater.new
+
+    DefinedLater.define_function('answer') do
+      42
+    end
+
+    expect(object.answer).to eq(42)
+  end
+
+  it 'can replace the function which is running' do
+    class DefinedAgain
+    end
+
+    DefinedAgain.define_function('answer') do
+      DefinedAgain.define_function('answer') do
+        2
+      end
+
+      var result = 1
+      result
+    end
+
+    var object = DefinedAgain.new
+
+    expect(object.answer).to eq(1)
+    expect(object.answer).to eq(2)
+  end
+
   it 'accepts a name created at runtime' do
     class DefinedRuntimeName
     end
