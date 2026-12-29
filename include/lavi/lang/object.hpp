@@ -188,8 +188,6 @@ namespace lavi
         for(const auto& [var_name, var_value] : variables) {
           obj->variables[var_name] = var_value->native_copy();
         }
-        obj->functions = functions;
-        obj->inline_functions = inline_functions;
         if(base_instance) {
           obj->base_instance = base_instance->native_copy();
         }
@@ -224,9 +222,6 @@ namespace lavi
             other->variables[var_name] = var_value->native_copy();
           }
 
-          other->functions = obj->functions;
-          other->inline_functions = obj->inline_functions;
-
           if(obj->base_instance) {
             other->base_instance = obj->base_instance->native_copy();
           }
@@ -239,8 +234,6 @@ namespace lavi
           dest->base_instance = std::move(src->base_instance);
 
           dest->variables = std::move(src->variables);
-          dest->functions = std::move(src->functions);
-          dest->inline_functions = std::move(src->inline_functions);
 
           T value = std::move(src->as<T>());
           dest->set_native<T>(std::move(value));
@@ -293,8 +286,6 @@ namespace lavi
             this->klass = std::move(other.klass);
             this->base_instance = std::move(other.base_instance);
             this->variables = std::move(other.variables);
-            this->functions = std::move(other.functions);
-            this->inline_functions = std::move(other.inline_functions);
 
             other.native_destructor = nullptr;
             other.native_copy_ptr = nullptr;

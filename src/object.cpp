@@ -54,8 +54,6 @@ void lavi::lang::object::initialize(lavi::lang::interpreter* interpreter)
       variables[instance_variable.first] = interpreter->execute(instance_variable.second);
     }
   }
-  functions = klass->instance_functions;
-  inline_functions = klass->instance_inline_functions;
 }
 
 void lavi::lang::object::log_native_destructor()

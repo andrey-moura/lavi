@@ -340,7 +340,7 @@ static assignment_target own_attribute(lavi::lang::interpreter* interpreter, con
     }
   }
 
-  if(object->functions.contains(name)) {
+  if(object->klass->instance_functions.contains(name)) {
     return { lavi::lang::api::call(interpreter, name, object), "" };
   }
 
@@ -422,11 +422,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_alias(const
   std::shared_ptr<lavi::lang::function> function;
 
   for(auto ctx = current_context; ctx && !function; ctx = ctx->lexical_parent) {
-    auto it = ctx->functions.find(existing_name);
-
-    if(it != ctx->functions.end()) {
-      function = it->second;
-    }
+    function = ctx->find_function(existing_name);
   }
 
   if(!function) {
@@ -819,6 +815,8 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
   bool is_super = function_name == "super";
   bool is_assignment = function_name == "=";
   lavi::lang::function* method_to_call = nullptr;
+  // Keeps the function alive, because it can be redefined while it is executed
+  std::shared_ptr<lavi::lang::function> method_owner;
   bool calling_function_same_object = false;
 
   if(is_super) {
@@ -871,10 +869,9 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
     return current_context->self;
   }
 
-  auto it = current_context->functions.find(function_name);
-
-  if(it != current_context->functions.end()) {
-    method_to_call = it->second.get();
+  if(auto found = current_context->find_function(function_name)) {
+    method_to_call = found.get();
+    method_owner = std::move(found);
     if(current_context->self) {
       // If the method is found in the current context's functions, it means we are
       // calling a function in the same object, so we set the flag to true to set
@@ -901,9 +898,9 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
   // Search the lexical_parent chain for the function if not found yet.
   if(!method_to_call) {
     for(auto ctx = current_context->lexical_parent; ctx != nullptr; ctx = ctx->lexical_parent) {
-      auto it = ctx->functions.find(function_name);
-      if(it != ctx->functions.end()) {
-        method_to_call = it->second.get();
+      if(auto found = ctx->find_function(function_name)) {
+        method_to_call = found.get();
+        method_owner = std::move(found);
         lexical_self = ctx->self;
         break;
       }
@@ -920,9 +917,9 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
     if(!method_to_call) {
       // Last chance
       for(auto ctx = current_context; ctx != nullptr; ctx = ctx->lexical_parent) {
-        auto it = ctx->functions.find("missing");
-        if(it != ctx->functions.end()) {
-          method_to_call = it->second.get();
+        if(auto found = ctx->find_function("missing")) {
+          method_to_call = found.get();
+          method_owner = std::move(found);
           break;
         }
       }
@@ -1706,13 +1703,8 @@ void lavi::lang::interpreter::set_current_context_object(std::shared_ptr<lavi::l
     current_context->variables[variable.first] = variable.second;
   }
 
-  for(auto& function : object->functions) {
-    current_context->functions[function.first] = function.second;
-  }
-
-  for(auto& function : object->inline_functions) {
-    current_context->inline_functions[function.first] = function.second;
-  }
+  // Set after the base, so the functions of the object come first
+  current_context->functions_object = object;
 }
 
 void lavi::lang::interpreter::pop_context()
@@ -1789,9 +1781,7 @@ void lavi::lang::interpreter::update_current_context()
       return lavi::lang::api::to_object(interpreter, true);
     }
 
-    auto function_it = interpreter->current_context->functions.find(function_name);
-
-    if(function_it != interpreter->current_context->functions.end()) {
+    if(interpreter->current_context->find_function(function_name)) {
       return lavi::lang::api::to_object(interpreter, true);
     }
 
@@ -1818,7 +1808,7 @@ void lavi::lang::interpreter::update_current_context()
     return lavi::lang::api::call(interpreter, function_string, self);
   });
 
-  // Does not replace the functions of the context with the same names
-  current_context->functions.try_emplace("respond_to?", respond_to);
-  current_context->functions.try_emplace("send", send);
+  if(interpreter_context::default_functions.empty()) {
+    interpreter_context::default_functions = { { "respond_to?", respond_to }, { "send", send } };
+  }
 }

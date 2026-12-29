@@ -50,6 +50,17 @@ namespace lavi
       /// @brief The names of the variables which are parameters. Their objects can also be used by the caller.
       std::set<std::string, std::less<>> parameters;
 
+      // The object whose functions can be called in this context. They are searched in its class, and not copied to
+      // the functions of the context, because this is done in each function call.
+      std::shared_ptr<lavi::lang::object> functions_object;
+
+      // The functions which every context has, such as send. They are searched last, so a class can define its own.
+      static std::map<std::string, std::shared_ptr<lavi::lang::function>, std::less<>> default_functions;
+
+      /// @brief Find a function of this context, or of the classes of its object and of the base instances.
+      /// @return The function, or null.
+      std::shared_ptr<lavi::lang::function> find_function(std::string_view name) const;
+
       void set_parameter(const std::string& name, std::shared_ptr<lavi::lang::object> value);
     };
   }; // namespace lang

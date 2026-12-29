@@ -107,15 +107,9 @@ namespace lavi
       interpreter->current_context->named_params = std::move(named_params);
       interpreter->current_context->given_native_block = std::move(block);
 
-      std::shared_ptr<lavi::lang::function> function = nullptr;
+      auto function = interpreter->current_context->find_function(function_name);
 
-      auto run_it = interpreter->current_context->functions.find(function_name);
-
-      if(run_it != interpreter->current_context->functions.end())
-      {
-        function = run_it->second;
-      } else if(interpreter->current_context->klass)
-      {
+      if(!function && interpreter->current_context->klass) {
         auto run_it = interpreter->current_context->klass->functions.find(function_name);
 
         if(run_it != interpreter->current_context->klass->functions.end()) {
