@@ -28,14 +28,67 @@ When writing a bug fix in a patch, please make it with as few modifications as p
 ## Where to send your changes
 
 The stable version is the most recent branch which ends with `x`, such as
-`1.9.x`. The beta version is in `master`.
+`1.10.x`. The beta version is in `master`.
 
 - **New feature, which the language never had:** open a pull request to
   `master`.
 - **Fix of a feature which already exists in the stable version:** open a pull
-  request to the stable branch, such as `1.9.x`. Then merge the stable branch
+  request to the stable branch, such as `1.10.x`. Then merge the stable branch
   into `master`.
 - **Fix of a feature which is only in the beta:** commit directly to `master`.
+
+## Release a new stable version
+
+These are the steps to make the beta the new stable version. The examples
+release `1.10.0`, when `master` is `1.10.0-beta` and the stable branch is
+`1.9.x`.
+
+1. Merge the old stable branch into `master`, and check that the CI passes.
+   Keep the `VERSION` of `master`.
+2. Create the branch `1.10.x` from `master`. Remove the `-beta` suffix from
+   `VERSION`, commit only this change and push the branch:
+
+   ```sh
+   git switch -c 1.10.x
+   echo "1.10.0" > VERSION
+   git commit -am "Bump version from 1.10.0-beta to 1.10.0"
+   git push -u origin 1.10.x
+   ```
+
+   `VERSION` must change in the last commit of the push. If not, the CI does
+   not create the release.
+3. In `master`, change `VERSION` to the next beta:
+
+   ```sh
+   git switch master
+   echo "1.11.0-beta" > VERSION
+   git commit -am "Bump version from 1.10.0-beta to 1.11.0-beta"
+   git push
+   ```
+
+4. Wait for the CI of `1.10.x`. It creates the tag and the release, and uploads
+   the files.
+5. Write the release notes, because the ones created by the CI only list the
+   commits. Compare with the last stable release, such as `1.9.19...1.10.0`,
+   and use the sections `Breaking changes`, `Features`, `Fixes` and
+   `Other changes`:
+
+   ```sh
+   gh release edit 1.10.0 --notes-file notes.md
+   ```
+
+6. Delete the old stable branch. First, check that `master` has all its commits
+   and that no open pull request uses it. The tags are kept:
+
+   ```sh
+   git fetch
+   git log origin/master..origin/1.9.x  # must be empty
+   gh pr list --base 1.9.x              # must be empty
+   git push origin --delete 1.9.x
+   git branch -d 1.9.x
+   ```
+
+7. Change the name of the stable branch in this file.
 
 ## Issue labels
 
