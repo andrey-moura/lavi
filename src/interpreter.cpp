@@ -1081,19 +1081,6 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
     ret = method_to_call->native_function(this);
   }
 
-  // The variables of a captured context are still in use
-  if(!current_context->is_captured) {
-    for (auto& [name, value] : current_context->variables) {
-      if(value && value->base_instance) {
-        if(value.use_count() == 2) {
-          // used by base_instance and current_context->variables
-          value->base_instance = nullptr;
-          // Now the use count is 1, it will be destroyed when the current_context is destroyed
-        }
-      }
-    }
-  }
-
   pop_context();
 
   return ret;
