@@ -168,6 +168,40 @@ describe 'conditional expressions' do
       end
       expect(result).to eq('first')
     end
+
+    context 'with an if in the next line' do
+      fn size_of(x)
+        var result = []
+
+        if x < 0
+          result.push('negative')
+        else
+          if x < 10
+            result.push('small')
+          else
+            if x < 100
+              result.push('medium')
+            end
+          end
+          result.push('positive')
+        end
+
+        result
+      end
+
+      it 'executes the if and the remaining lines of the else' do
+        expect(size_of(5)).to eq(['small', 'positive'])
+        expect(size_of(50)).to eq(['medium', 'positive'])
+      end
+
+      it 'executes the remaining lines when no condition matches' do
+        expect(size_of(500)).to eq(['positive'])
+      end
+
+      it 'skips the else branch when the first condition is true' do
+        expect(size_of(-1)).to eq(['negative'])
+      end
+    end
   end
 
   describe 'unless' do
