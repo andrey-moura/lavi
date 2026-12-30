@@ -1,0 +1,63 @@
+// Writes the JSON of the documentation.
+
+fn json_replace(str, what, replacement)
+  // split ignores an empty part at the end, so each part ends with 'what'
+  var parts = "${str}${what}".split(what)
+
+  parts.join(replacement)
+end
+
+fn json_string(value)
+  return 'null' if value == null
+
+  var result = json_replace(value, "\\", "\\\\")
+
+  result = json_replace(result, "\"", "\\\"")
+  result = json_replace(result, "\n", "\\n")
+  result = json_replace(result, "\r", "\\r")
+  result = json_replace(result, "\t", "\\t")
+
+  "\"${result}\""
+end
+
+fn json_function(function)
+  var result = "      {\n"
+
+  result += "        \"name\": ${json_string(function.name)},\n"
+  result += "        \"comment\": ${json_string(function.comment)}\n"
+  result + '      }'
+end
+
+fn json_functions(name, functions)
+  return "    \"${name}\": []" if functions.empty?
+
+  var items = functions.map do (function)
+    json_function(function)
+  end
+
+  var list = items.join(",\n")
+
+  "    \"${name}\": [\n${list}\n    ]"
+end
+
+fn json_class(documented_class)
+  var result = "  ${json_string(documented_class.name)}: {\n"
+
+  result += json_functions('functions', documented_class.functions)
+  result += ",\n"
+  result += json_functions(
+    'instance_functions',
+    documented_class.instance_functions
+  )
+  result + "\n  }"
+end
+
+fn json_classes(classes)
+  return '{}' if classes.empty?
+
+  var items = classes.map do (documented_class)
+    json_class(documented_class)
+  end
+
+  "{\n${items.join(",\n")}\n}"
+end

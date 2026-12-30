@@ -168,7 +168,7 @@ if(BUILD_LAVI_ANALYZER)
 endif()
 
 # Utilities that are also available as commands
-set(LAVI_COMMANDS lvspec lvperfcmp lvcxx)
+set(LAVI_COMMANDS lvspec lvperfcmp lvcxx lvdoc)
 
 if(WIN32)
     set(LAVI_COMMAND_EXTENSION ".cmd")

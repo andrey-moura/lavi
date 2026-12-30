@@ -1,0 +1,339 @@
+class DocumentedFunction
+  var name = null
+  // The text of the Doxygen comment, or null
+  var comment = null
+  // The only type of the template which has the function, or null for all of them
+  var type = null
+  // True when it is called on the objects, and not on the class
+  var instance = false
+
+  fn init(function_name, function_comment, is_instance, template_type)
+    name = function_name
+    comment = function_comment
+    instance = is_instance
+    type = template_type
+  end
+end
+
+class DocumentedClass
+  var name = null
+  var functions = []
+  var instance_functions = []
+
+  fn init(class_name)
+    name = class_name
+  end
+
+  fn add(function)
+    if function.instance
+      instance_functions.push(function)
+    else
+      functions.push(function)
+    end
+  end
+end
+
+// A call which adds the functions of a C++ function to a class, such as
+// 'add_operators<float>(float_class)'.
+class SharedFunctionsCall
+  var name = null
+  var type = null
+  var class_name = null
+
+  fn init(function_name, template_type, target_class)
+    name = function_name
+    type = template_type
+    class_name = target_class
+  end
+end
+
+// Finds the Lavi classes which are created in C++, and their functions.
+//
+// The code is read line by line, and not parsed. A function is found when it is:
+// - defined: my_class->define_function("name", ...)
+// - assigned: my_class->functions["name"] = ...
+// - added by a macro or a lambda which does it: add_predicate("name", ...)
+// - in a C++ function which receives the class: add_operators<float>(my_class)
+class CppReader
+  var classes = []
+  // The functions added by each C++ function which receives a class
+  var shared_functions = {}
+  var shared_calls = []
+
+  // The state of the current file
+
+  // The name of the class in each C++ variable
+  var variables = {}
+  // The C++ variable of the class changed by each macro or lambda
+  var helpers = {}
+  // If each macro or lambda adds instance functions
+  var instance_helpers = {}
+  var helper = null
+  var cpp_function = null
+  var only_type = null
+  var only_type_indentation = 0
+  // If the current map of functions has instance functions
+  var instance_map = false
+
+  fn read(lines)
+    variables = {}
+    helpers = {}
+    instance_helpers = {}
+    helper = null
+    cpp_function = null
+    only_type = null
+    instance_map = false
+
+    var comment = []
+
+    lines.each do (line)
+      var code = line.strip
+
+      if code.starts_with?('///')
+        comment.push(after(code, '///').strip)
+      else
+        var text = null
+
+        text = comment.join("\n") unless comment.empty?
+
+        read_code(code, line.find(code), text)
+        comment = []
+      end
+    end
+  end
+
+  // Must be called after all the files are read, because the functions which are
+  // shared by classes can be in any of them.
+  fn finish
+    shared_calls.each do (call)
+      var functions = shared_functions[call.name]
+
+      if functions != null
+        functions.each do (function)
+          if function.type == null || function.type == call.type
+            find_class(call.class_name).add(function)
+          end
+        end
+      end
+    end
+  end
+
+  fn read_code(code, indentation, comment)
+    return null if code.empty? || code.starts_with?('//')
+
+    read_scope(code, indentation)
+
+    return null if read_class(code)
+    return null if read_definition(code, comment)
+    return null if read_assignment(code, comment)
+
+    if comment != null && code.starts_with?('{ "')
+      add_shared_function(quoted(code), comment, instance_map)
+      return null
+    end
+
+    read_call(code, comment)
+  end
+
+  fn read_scope(code, indentation)
+    if code.ends_with?('functions = {')
+      instance_map = code.include?('instance_functions = {')
+    end
+
+    if code.starts_with?('#define ')
+      helper = before(after(code, '#define '), '(')
+    else if code.starts_with?('auto ') && code.include?(' = [')
+      helper = before(after(code, 'auto '), ' = [')
+    else if code.starts_with?('void ')
+      cpp_function = last_name(before(after(code, 'void '), '('))
+      only_type = null
+    else if code.starts_with?('if constexpr') && code.include?('is_same_v<T, ')
+      only_type = last_name(before(after(code, 'is_same_v<T, '), '>'))
+      only_type_indentation = indentation
+    else if code == '}' && indentation == only_type_indentation
+      only_type = null
+    end
+  end
+
+  fn read_class(code)
+    var creation = null
+
+    creation = 'create_builtin("' if code.include?('create_builtin("')
+
+    if code.include?('make_shared<lavi::lang::klass>("')
+      creation = 'make_shared<lavi::lang::klass>("'
+    end
+
+    return false if creation == null || !code.include?(' = ')
+
+    var name = before(after(code, creation), '"')
+
+    variables[last_name(before(code, ' = '))] = name
+    classes.push(DocumentedClass.new(name)) if find_class(name) == null
+
+    true
+  end
+
+  fn read_definition(code, comment)
+    var access = null
+
+    access = '->define_function(' if code.include?('->define_function(')
+
+    if code.include?('->define_instance_function(')
+      access = '->define_instance_function('
+    end
+
+    return false if access == null
+
+    var instance = access == '->define_instance_function('
+    var variable = last_name(before(code, access))
+    var name = after(code, access)
+
+    if name.starts_with?('"')
+      add_defined_function(variable, quoted(name), comment, instance)
+    else
+      add_helper(variable, instance)
+    end
+
+    true
+  end
+
+  fn read_assignment(code, comment)
+    var access = null
+
+    access = '->functions[' if code.include?('->functions[')
+    access = '->instance_functions[' if code.include?('->instance_functions[')
+
+    return false if access == null
+
+    var instance = access == '->instance_functions['
+    var variable = last_name(before(code, access))
+    var key = after(code, access)
+
+    unless key.starts_with?('"')
+      add_helper(variable, instance)
+      return true
+    end
+
+    var name = quoted(key)
+    var value = after(key, "\"${name}\"]").strip
+
+    return false if !value.starts_with?('=') || value.starts_with?('==')
+
+    add_defined_function(variable, name, comment, instance)
+
+    true
+  end
+
+  fn read_call(code, comment)
+    return null unless code.include?('(')
+
+    var callee = before(code, '(')
+    var argument = before(before(after(code, '('), ')'), ',')
+    var type = null
+
+    if callee.include?('<')
+      type = last_name(before(after(callee, '<'), '>'))
+      callee = before(callee, '<')
+    end
+
+    callee = last_name(callee)
+
+    var variable = helpers[callee]
+
+    if variable != null && variables[variable] != null
+      argument = quoted(argument) if argument.starts_with?('"')
+
+      var instance = instance_helpers[callee]
+
+      add_function(variables[variable], argument, comment, instance)
+    else if variables[last_name(argument)] != null
+      var class_name = variables[last_name(argument)]
+
+      shared_calls.push(SharedFunctionsCall.new(callee, type, class_name))
+    end
+  end
+
+  // The name of the function is a parameter of the macro or of the lambda
+  fn add_helper(variable, instance)
+    return null if helper == null
+
+    helpers[helper] = variable
+    instance_helpers[helper] = instance
+  end
+
+  // The class is not known in a C++ function which receives it
+  fn add_defined_function(variable, name, comment, instance)
+    if variables[variable] != null
+      add_function(variables[variable], name, comment, instance)
+    else if comment != null
+      add_shared_function(name, comment, instance)
+    end
+  end
+
+  fn find_class(name)
+    var i = 0
+
+    loop while i < classes.size
+      return classes[i] if classes[i].name == name
+      i += 1
+    end
+
+    null
+  end
+
+  fn add_function(class_name, name, comment, instance)
+    find_class(class_name).add(
+      DocumentedFunction.new(name, comment, instance, null)
+    )
+  end
+
+  fn add_shared_function(name, comment, instance)
+    return null if cpp_function == null
+
+    if shared_functions[cpp_function] == null
+      shared_functions[cpp_function] = []
+    end
+
+    var function = DocumentedFunction.new(name, comment, instance, only_type)
+
+    shared_functions[cpp_function].push(function)
+  end
+
+  // The text before the first 'what', or all the text when it is not found
+  fn before(text, what)
+    var position = text.find(what)
+
+    return text if position < 0
+
+    text.slice(0, position)
+  end
+
+  // The text after the first 'what', or an empty text when it is not found
+  fn after(text, what)
+    var position = text.find(what)
+
+    return '' if position < 0
+
+    // slice uses bytes, but size counts characters, which have up to 4 bytes
+    text.slice(position + what.size, text.size * 4)
+  end
+
+  // The text between the first double quotes
+  fn quoted(text)
+    before(after(text, '"'), '"')
+  end
+
+  // 'auto lavi::lang::array_class' is array_class
+  fn last_name(text)
+    var words = text.strip.split(' ')
+
+    return '' if words.empty?
+
+    var names = words[words.size - 1].split('::')
+
+    return '' if names.empty?
+
+    names[names.size - 1]
+  end
+end

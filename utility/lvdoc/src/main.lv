@@ -1,0 +1,75 @@
+// Called as 'lavi project run <project> --folder <folder> [--folder <folder>...]'
+//
+// Writes a JSON with the functions of the Lavi classes which are created by the
+// C++ files inside the folders, and their Doxygen comments:
+//
+// {
+//   "<class>": {
+//     "functions": [
+//       { "name": "<function>", "comment": "<comment, or null>" }
+//     ],
+//     "instance_functions": [<the same, for the functions of the objects>]
+//   }
+// }
+
+fn help
+  out 'Usage: lvdoc --folder <folder> [--folder <folder>...]'
+end
+
+// Reads the C++ files of the folder and of its subfolders, sorted by path
+fn read_folder(reader, folder)
+  ['**/*.cpp', '**/*.hpp', '**/*.h'].each do (pattern)
+    Dir.new(folder).glob(pattern).sort.each do (path)
+      reader.read(File.read_all_lines(path))
+    end
+  end
+end
+
+var folders = []
+var valid = true
+var option = '--folder='
+var i = 4
+
+loop while i < __args__.size
+  var argument = __args__[i]
+
+  if argument.starts_with?(option)
+    folders.push(argument.slice(option.size, argument.size * 4))
+  else if argument == '--folder' && i + 1 < __args__.size
+    i += 1
+    folders.push(__args__[i])
+  else
+    valid = false
+  end
+
+  i += 1
+end
+
+if folders.empty? || !valid
+  help
+  return 1
+end
+
+i = 0
+
+loop while i < folders.size
+  unless Dir.exists?(folders[i])
+    out "Could not find the folder ${folders[i]}"
+    return 1
+  end
+
+  i += 1
+end
+
+var reader = CppReader.new
+
+folders.each do (folder)
+  read_folder(reader, folder)
+end
+
+reader.finish
+
+out json_classes(reader.classes)
+
+// The value of the last expression is the exit code
+0

@@ -1,0 +1,102 @@
+describe 'lvdoc' do
+  fn run_lvdoc(arguments)
+    var command = "\"${__args__[0]}\" project run utility/lvdoc"
+    command += " ${arguments} > \"build/lvdoc_spec.txt\""
+
+    // cmd removes the first and the last quotes of the command
+    command = "\"${command}\"" if System.windows?
+
+    system(command)
+  end
+
+  fn output
+    File.read('build/lvdoc_spec.txt')
+  end
+
+  // The JSON of a function. The comment is already written as JSON.
+  fn function_json(name, comment)
+    var json = "      {\n        \"name\": \"${name}\",\n"
+
+    json + "        \"comment\": ${comment}\n      }"
+  end
+
+  it 'shows the help when no folder is given' do
+    expect(run_lvdoc('')).to eq(1)
+    expect(output).to include('Usage: lvdoc')
+  end
+
+  it 'shows the help when an argument is unknown' do
+    expect(run_lvdoc('--folder spec/fixtures/lvdoc --unknown')).to eq(1)
+    expect(output).to include('Usage: lvdoc')
+  end
+
+  it 'fails when a folder does not exist' do
+    expect(run_lvdoc('--folder missing')).to eq(1)
+    expect(output).to include('Could not find the folder missing')
+  end
+
+  it 'writes an empty object when there are no classes' do
+    expect(run_lvdoc('--folder spec/fixtures/lvdoc/other')).to eq(0)
+    expect(output.strip).to eq('{}')
+  end
+
+  describe 'with many folders' do
+    let 'json' do
+      var arguments = '--folder spec/fixtures/lvdoc/classes'
+
+      run_lvdoc("${arguments} --folder=spec/fixtures/lvdoc/other")
+      output
+    end
+
+    it 'writes the comment of a function' do
+      var comment = "\"@brief Get the name, such as \\\"Zoé\\\" or C:\\\\."
+      comment += "\\n@return A String.\""
+
+      expect(json).to include(function_json('name', comment))
+    end
+
+    it 'separates the functions of the class and of the instance' do
+      var item = function_json('[]', '"@brief Get an item."')
+      var undocumented = function_json('undocumented', 'null')
+      var count = function_json('count', '"@brief Count the animals."')
+      var items = "${item},\n${count},\n${undocumented}"
+      var functions = "    \"functions\": [\n${items}\n    ],\n"
+
+      functions += "    \"instance_functions\": [\n"
+      functions += "      {\n        \"name\": \"name\""
+
+      expect(json).to include(functions)
+    end
+
+    it 'writes the functions defined by define_instance_function' do
+      expect(json).to include(function_json('run', '"@brief Run."'))
+    end
+
+    it 'writes null when a function has no comment' do
+      expect(json).to include(function_json('undocumented', 'null'))
+    end
+
+    it 'writes the functions added by a lambda or by a macro' do
+      var cat = function_json('cat?', '"@brief Check if it is a cat."')
+
+      expect(json).to include(cat)
+      expect(json).to include(function_json('meow', '"@brief Meow."'))
+    end
+
+    it 'writes the functions added by a C++ function of another folder' do
+      var add = function_json('+', '"@brief Add a number."')
+      var remainder = function_json('%', '"@brief Calculate the remainder."')
+
+      expect(json).to include("${add},\n${remainder}")
+    end
+
+    it 'reads the subfolders and ignores the functions of other types' do
+      var add = function_json('+', '"@brief Add a number."')
+      var plant = "  \"Plant\": {\n    \"functions\": [],\n"
+
+      plant += "    \"instance_functions\": [\n${add}\n    ]\n  }"
+
+      expect(json).to include(plant)
+    end
+  end
+end
