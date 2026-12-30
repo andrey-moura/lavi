@@ -6,8 +6,7 @@ namespace CXX
   // Only declarations are parsed. Expressions (initializers and default values) and function bodies are kept
   // as text. Templates are not supported.
   //
-  // Objects have value semantics (adding a node to another stores a copy), so every node is completely built
-  // before being added to its parent.
+  // Every node is completely built before being added to its parent.
   class Parser
     var tokens = []
     var position = 0

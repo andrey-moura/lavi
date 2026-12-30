@@ -46,14 +46,13 @@ void create_hash_class()
 
     /// @brief Set the value of a key, replacing the old one if any.
     /// @param key The key. A String is copied.
-    /// @param value The value. It is always copied.
-    /// @return The copy of the value which is in the hash.
+    /// @param value The value. It is not copied.
+    /// @return The value.
     lavi::lang::hash_class->define_instance_function("[]=", {"key", "value"}, [](lavi::lang::interpreter* interpreter) {
       const auto& params = interpreter->current_context->positional_params;
 
       auto key = copy_key(params[0]);
-      // A copy too, as in Array#push
-      auto value = params[1]->native_copy();
+      auto value = params[1];
 
       interpreter->current_context->self->as<lavi::lang::hash>().set(key, value);
 

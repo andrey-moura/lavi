@@ -36,7 +36,157 @@ class AssignmentSpecCounter
   end
 end
 
+class AssignmentSpecNode
+  var next_node = null
+  var value = 0
+
+  fn link(node)
+    next_node = node
+  end
+
+  fn set_value(new_value)
+    value = new_value
+  end
+
+  // The variable has the name and the object of the attribute
+  fn replace_variable
+    var next_node = self.next_node
+    next_node = null
+    self.next_node
+  end
+
+  fn replace_value(new_value)
+    var value = value
+    value = new_value
+    self.value
+  end
+end
+
+class AssignmentSpecDerivedNode extends AssignmentSpecNode
+end
+
+class AssignmentSpecArray extends Array
+end
+
 describe 'assignment' do
+  describe 'of an object' do
+    it 'uses the same object in both variables' do
+      var node = AssignmentSpecNode.new
+      var declared = node
+      var assigned = null
+      assigned = node
+
+      declared.value = 5
+      expect(node.value).to eq(5)
+      assigned.set_value(6)
+      expect(node.value).to eq(6)
+      expect(declared == node).to eq(true)
+      expect(assigned == node).to eq(true)
+    end
+    it 'uses the same array in both variables' do
+      var numbers = [1]
+      var other = numbers
+      other.push(2)
+
+      expect(numbers.size).to eq(2)
+    end
+    it 'only replaces the object of the variable' do
+      var numbers = [1]
+      var other = numbers
+      other = [5, 6]
+
+      expect(numbers.size).to eq(1)
+      expect(other.size).to eq(2)
+    end
+    it 'accepts more than one variable' do
+      var first = null
+      var second = null
+      first = second = [1]
+      first.push(2)
+
+      expect(second.size).to eq(2)
+    end
+    it 'does not change the other variable with operators' do
+      var number = 1
+      var other = number
+      other += 1
+      other++
+      var text = 'a'
+      var other_text = text
+      other_text += 'b'
+
+      expect(number).to eq(1)
+      expect(other).to eq(3)
+      expect(text).to eq('a')
+      expect(other_text).to eq('ab')
+    end
+    it 'uses the same object in an attribute' do
+      var first = AssignmentSpecNode.new
+      var second = AssignmentSpecNode.new
+      var third = AssignmentSpecDerivedNode.new
+      first.next_node = second
+      third.link(second)
+      second.value = 5
+
+      expect(first.next_node.value).to eq(5)
+      expect(third.next_node.value).to eq(5)
+      expect(first.next_node == third.next_node).to eq(true)
+    end
+    it 'accepts objects which use each other' do
+      var first = AssignmentSpecNode.new
+      var second = AssignmentSpecNode.new
+      first.next_node = second
+      second.next_node = first
+      first.next_node.next_node.value = 5
+
+      expect(first.value).to eq(5)
+
+      // They would never be deleted
+      first.next_node = null
+    end
+    it 'uses the same object in arrays and hashes' do
+      var node = AssignmentSpecNode.new
+      var list = [null]
+      var hash = {}
+      list.push(node)
+      list[0] = node
+      hash['node'] = node
+      node.value = 5
+
+      expect(list[0].value).to eq(5)
+      expect(list[1].value).to eq(5)
+      expect(hash['node'].value).to eq(5)
+    end
+    it 'replaces an item of a class derived from Array' do
+      var number = 1
+      var list = AssignmentSpecArray.new
+      list.push(number)
+      list[0] = 5
+
+      expect(list[0]).to eq(5)
+      expect(number).to eq(1)
+    end
+    it 'does not replace the attribute with the same name of the variable' do
+      var node = AssignmentSpecNode.new
+      node.next_node = AssignmentSpecNode.new
+
+      expect(node.replace_variable == null).to eq(false)
+      expect(node.replace_value(9)).to eq(0)
+    end
+    it 'keeps the values received by a block' do
+      var last = null
+      var numbers = []
+      var count = 3
+
+      count.times do (i)
+        last = i if i == 1
+        numbers.push(i)
+      end
+
+      expect(last).to eq(1)
+      expect(numbers.join(',')).to eq('0,1,2')
+    end
+  end
   describe 'to a parameter' do
     it 'does not change the variable of the caller' do
       fn assign(value)
@@ -187,9 +337,18 @@ describe 'assignment' do
     end
   end
   describe 'to an item' do
-    it 'does not change the array which was copied' do
+    it 'changes the array in all its variables' do
       var numbers = [1, 2]
       var other = numbers
+      other[0] = 9
+      other[1] += 5
+
+      expect(numbers[0]).to eq(9)
+      expect(numbers[1]).to eq(7)
+    end
+    it 'does not change the array which was copied' do
+      var numbers = [1, 2]
+      var other = numbers.dup
       other[0] = 9
       other[1] += 5
 
@@ -206,9 +365,16 @@ describe 'assignment' do
       expect(sorted[0]).to eq(9)
       expect(numbers[0]).to eq(1)
     end
-    it 'does not change the hash which was copied' do
+    it 'changes the hash in all its variables' do
       var hash = { 'a': 1 }
       var other = hash
+      other['a'] = 2
+
+      expect(hash['a']).to eq(2)
+    end
+    it 'does not change the hash which was copied' do
+      var hash = { 'a': 1 }
+      var other = hash.dup
       other['a'] = 2
 
       expect(other['a']).to eq(2)

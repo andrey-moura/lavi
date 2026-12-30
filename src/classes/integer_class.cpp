@@ -80,7 +80,6 @@ void create_integer_class()
   });
 
   /// @brief Call the given block once for each number from 0 to the value minus 1.
-  /// @note All the calls receive the same object, which changes after each one.
   /// @return null. The block is not called when the number is zero or negative.
   /// @throws std::runtime_error When the number is positive and no block is given.
   lavi::lang::integer_class->define_instance_function("times", [](lavi::lang::interpreter* interpreter) {
@@ -90,13 +89,9 @@ void create_integer_class()
       return nullptr;
     }
 
-    auto iterator_object = lavi::lang::api::to_object(interpreter, 0);
-
     for(lavi::lang::int_t i = 0; i < value; i++) {
-
-      lavi::lang::api::yield(interpreter, { iterator_object });
-
-      iterator_object->set_native(i + 1);
+      // A new object each time, because the block can store it
+      lavi::lang::api::yield(interpreter, { lavi::lang::api::to_object(interpreter, i) });
     }
 
     return nullptr;
