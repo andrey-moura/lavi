@@ -8,30 +8,42 @@
 
 void create_directory_class()
 {
+  /// @brief A directory. It also has functions to find and create directories.
   auto directory_class = lavi::lang::klass::create_builtin("Dir");
 
-  directory_class->instance_functions["init"] = std::make_shared<lavi::lang::function>("init", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
+  /// @brief Create the object of a directory. Nothing is created on the disk.
+  /// @param path A String with the path of the directory.
+  directory_class->define_instance_function("init", {"path"}, [](lavi::lang::interpreter* interpreter) {
     auto object = interpreter->current_context->self;
     object->set_native<std::filesystem::path>(std::move(std::filesystem::path(interpreter->current_context->positional_params[0]->as<std::string>())));
 
     return nullptr;
   });
 
-  directory_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Convert the path of the directory to a string.
+  /// @return A String.
+  directory_class->define_instance_function("to_string", [](lavi::lang::interpreter* interpreter) {
     auto& object = interpreter->current_context->self;
     auto& path = object->as<std::filesystem::path>();
 
     return lavi::lang::api::to_object(interpreter, path.string());
   });
 
-  directory_class->instance_functions["path"] = std::make_shared<lavi::lang::function>("path", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Get the path of the directory.
+  /// @return A Path.
+  directory_class->define_instance_function("path", [](lavi::lang::interpreter* interpreter) {
     auto& object = interpreter->current_context->self;
     auto& path = object->as<std::filesystem::path>();
 
     return lavi::lang::api::to_object(interpreter, path);
   });
 
-  directory_class->instance_functions["glob"] = std::make_shared<lavi::lang::function>("glob", std::initializer_list<std::string>{"pattern"}, [](lavi::lang::interpreter* interpreter) {
+  /// @brief Find the files which match a pattern, inside this directory.
+  /// @param pattern A String with the parts separated by '/'. A part can be a name,
+  /// '*' for any entry, '*' followed by the end of the name of a file, such as
+  /// '*.lv', or '**' to search in the subdirectories.
+  /// @return An Array of Path.
+  directory_class->define_instance_function("glob", {"pattern"}, [](lavi::lang::interpreter* interpreter) {
     std::filesystem::path& root_path = interpreter->current_context->self->as<std::filesystem::path>();
     const std::string& pattern = interpreter->current_context->positional_params[0]->as<std::string>();
 
@@ -145,7 +157,11 @@ void create_directory_class()
     return lavi::lang::api::to_object(interpreter, std::move(results));
   });
 
-  directory_class->functions["exists?"] = std::make_shared<lavi::lang::function>("exists?", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
+  /// @brief Check if a directory exists.
+  /// @param path A String or a Path.
+  /// @return True if the path exists and is a directory, false otherwise.
+  /// @throws std::runtime_error When path is not a String or a Path.
+  directory_class->define_function("exists?", {"path"}, [](lavi::lang::interpreter* interpreter) {
     std::filesystem::path path;
     std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
     if(path_object->klass == lavi::lang::string_class) {
@@ -162,7 +178,12 @@ void create_directory_class()
     }
   });
 
-  directory_class->functions["create"] = std::make_shared<lavi::lang::function>("create", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
+  /// @brief Create a directory. The parent directory must exist.
+  /// @param path A String or a Path.
+  /// @return null.
+  /// @throws std::runtime_error When path is not a String or a Path, or when the
+  /// directory can't be created.
+  directory_class->define_function("create", {"path"}, [](lavi::lang::interpreter* interpreter) {
     std::filesystem::path path;
     std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
     if(path_object->klass == lavi::lang::string_class) {
@@ -176,7 +197,10 @@ void create_directory_class()
     return nullptr;
   });
 
-  directory_class->functions["home"] = std::make_shared<lavi::lang::function>("home", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Get the home directory of the user, from the HOME environment variable.
+  /// @return A Path.
+  /// @throws std::runtime_error When HOME is empty.
+  directory_class->define_function("home", [](lavi::lang::interpreter* interpreter) {
     std::filesystem::path path = std::filesystem::path(std::getenv("HOME"));
     if(path.empty()) {
       throw std::runtime_error("Unable to retrieve home directory");
@@ -184,7 +208,10 @@ void create_directory_class()
     return lavi::lang::api::to_object(interpreter, std::move(path));
   });
 
-  directory_class->functions["current"] = std::make_shared<lavi::lang::function>("current", [directory_class](lavi::lang::interpreter* interpreter) {
+  /// @brief Get the current directory of the program.
+  /// @return A Dir.
+  /// @throws std::runtime_error When the directory can't be found.
+  directory_class->define_function("current", [directory_class](lavi::lang::interpreter* interpreter) {
     std::filesystem::path path = std::filesystem::current_path();
     if(path.empty()) {
       throw std::runtime_error("Unable to retrieve current directory");
@@ -192,7 +219,9 @@ void create_directory_class()
     return lavi::lang::object::instantiate(interpreter, directory_class, std::move(path));
   });
 
-  directory_class->functions["temp"] = std::make_shared<lavi::lang::function>("temp", [directory_class](lavi::lang::interpreter* interpreter) {
+  /// @brief Get the temporary directory of the system.
+  /// @return A Dir.
+  directory_class->define_function("temp", [directory_class](lavi::lang::interpreter* interpreter) {
     std::filesystem::path path = std::filesystem::temp_directory_path();
     return lavi::lang::object::instantiate(interpreter, directory_class, std::move(path));
   });

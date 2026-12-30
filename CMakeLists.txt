@@ -40,6 +40,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/src/builtin_libs/yaml_extension/CMakeLists.tx
 add_library(lavi-lang
     ${CMAKE_CURRENT_LIST_DIR}/src/api.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/function.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/source_position.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/preprocessor.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/extension.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/error.cpp
@@ -57,7 +58,7 @@ add_library(lavi-lang
     ${CMAKE_CURRENT_LIST_DIR}/src/file.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/interpreter_context.cpp
 
-    ${CMAKE_CURRENT_LIST_DIR}/src/classes/std_class.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/global_functions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/andy_config_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/array_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/class_class.cpp
@@ -168,7 +169,7 @@ if(BUILD_LAVI_ANALYZER)
 endif()
 
 # Utilities that are also available as commands
-set(LAVI_COMMANDS lvspec lvperfcmp lvcxx)
+set(LAVI_COMMANDS lvspec lvperfcmp lvcxx lvdoc)
 
 if(WIN32)
     set(LAVI_COMMAND_EXTENSION ".cmd")

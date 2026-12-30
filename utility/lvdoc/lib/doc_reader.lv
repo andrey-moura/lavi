@@ -1,0 +1,200 @@
+class DocumentedFunction
+  var name = null
+  // The text of the Doxygen comment, or null
+  var comment = null
+
+  fn init(function_name, function_comment)
+    name = function_name
+    comment = function_comment
+  end
+end
+
+class DocumentedClass
+  var name = null
+  // The text of the Doxygen comment, or null
+  var comment = null
+  var functions = []
+  var instance_functions = []
+
+  fn init(class_name, class_comment)
+    name = class_name
+    comment = class_comment
+  end
+end
+
+// It only has the functions which all classes have
+class ClassWithoutFunctions
+end
+
+// Gets the classes from Lavi, and reads their comments from the source code.
+//
+// Lavi knows the line where each class and each function is defined, and the
+// comment is in the lines before it.
+class DocReader
+  // When there are no folders, the classes of all of them are read
+  var folders = []
+  // The lines of each file already read
+  var files = {}
+
+  fn init(source_folders)
+    folders = source_folders
+  end
+
+  // The first one has the functions which all classes have. They are only there,
+  // unless a class defines its own version.
+  fn read
+    var classes = []
+    var common = ClassWithoutFunctions
+    var common_comment = '@brief The functions which all classes have.'
+    var common_class = read_class('*', common_comment, common, null)
+
+    unless common_class.functions.empty?
+      classes.push(common_class)
+    end
+
+    var globals = DocumentedClass.new(
+      'global',
+      '@brief The functions which are called without a class.'
+    )
+
+    globals.functions = read_functions(Function.globals, [])
+    classes.push(globals) unless globals.functions.empty?
+
+    Class.all.each do (klass)
+      var position = klass.position
+
+      if position != null && in_folders?(position['file'])
+        var comment = comment_of(position, klass.name)
+
+        classes.push(read_class(klass.name, comment, klass, common))
+      end
+    end
+
+    classes
+  end
+
+  fn read_class(name, comment, klass, common)
+    var result = DocumentedClass.new(name, comment)
+    var ignored = []
+    var instance_ignored = []
+
+    if common != null
+      ignored = common.functions
+      instance_ignored = common.instance_functions
+    end
+
+    result.functions = read_functions(klass.functions, ignored)
+    result.instance_functions = read_functions(
+      klass.instance_functions,
+      instance_ignored
+    )
+
+    result
+  end
+
+  fn read_functions(functions, ignored)
+    var positions = {}
+    var result = []
+
+    ignored.each do (function)
+      positions[position_key(function)] = true
+    end
+
+    functions.each do (function)
+      var position = function.position
+
+      if position != null && positions[position_key(function)] == null
+        if in_folders?(position['file'])
+          var comment = comment_of(position, function.name)
+
+          var name = documented_name(function.name)
+
+          result.push(DocumentedFunction.new(name, comment))
+        end
+      end
+    end
+
+    result
+  end
+
+  // '==' is operator==, and '[]' is operator[]
+  fn documented_name(name)
+    return name if name[0].alpha? || name[0] == '_'
+
+    "operator${name}"
+  end
+
+  fn position_key(function)
+    var position = function.position
+
+    return '' if position == null
+
+    "${position['file']}:${position['line']}"
+  end
+
+  // Only the C++ files, because lvdoc itself also has classes
+  fn in_folders?(file)
+    return false if file.ends_with?('.lv')
+    return true if folders.empty?
+
+    var i = 0
+
+    loop while i < folders.size
+      return true if file.starts_with?("${folders[i]}/")
+      i += 1
+    end
+
+    false
+  end
+
+  fn lines_of(file)
+    if files[file] == null
+      unless File.exists?(file)
+        throw "Could not find ${file}. Run lvdoc from the root of Lavi."
+      end
+
+      files[file] = File.read_all_lines(file)
+    end
+
+    files[file]
+  end
+
+  // The line of the source code. The name must be there, otherwise the comment
+  // of another function would be used.
+  fn line_of(position, name)
+    var line = lines_of(position['file'])[position['line'] - 1]
+
+    if line == null || !line.include?(name)
+      var place = "${position['file']}:${position['line']}"
+
+      throw "'${name}' is not at ${place}. Install Lavi again."
+    end
+
+    line
+  end
+
+  fn comment_of(position, name)
+    line_of(position, name)
+
+    var lines = lines_of(position['file'])
+    var first = position['line'] - 1
+
+    loop while first > 0 && lines[first - 1].strip.starts_with?('///')
+      first -= 1
+    end
+
+    return null if first == position['line'] - 1
+
+    var comment = []
+
+    loop while first < position['line'] - 1
+      var line = lines[first].strip
+
+      // slice uses bytes, but size counts characters, which have up to 4 bytes
+      comment.push(line.slice(3, line.size * 4).strip)
+      first += 1
+    end
+
+    comment.join("\n")
+  end
+end

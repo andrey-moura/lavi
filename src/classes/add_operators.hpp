@@ -169,7 +169,7 @@ namespace lavi
     T& value = interpreter->current_context->self->as<T>(); \
     value = lavi::lang::calculate<#op[0]>(interpreter, value, static_cast<T>(1)); \
     return interpreter->current_context->self->shared_from_this(); \
-  })
+  }, std::source_location::current())
 
 #define BINARY_ASSIGNMENT_OPERATOR(op, T) \
   lavi::lang::function(#op, { "other" }, [](lavi::lang::interpreter* interpreter) { \
@@ -186,7 +186,7 @@ namespace lavi
       throw std::runtime_error("undefined operator " #op " (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")"); \
     } \
     return interpreter->current_context->self->shared_from_this(); \
-  })
+  }, std::source_location::current())
 
 #define BINARY_COMPARISON_OPERATOR(op, T) \
   lavi::lang::function(#op, { "other" }, [](lavi::lang::interpreter* interpreter) { \
@@ -204,7 +204,7 @@ namespace lavi
       throw std::runtime_error("undefined operator " #op " (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")"); \
     } \
     return lavi::lang::api::to_object(interpreter, comparison_result); \
-  })
+  }, std::source_location::current())
 
 #define BINARY_ARITHMETIC_OPERATOR(op, T) \
   lavi::lang::function(#op, { "other" }, [](lavi::lang::interpreter* interpreter) { \
@@ -222,7 +222,7 @@ namespace lavi
       throw std::runtime_error("undefined operator " #op " (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")"); \
     } \
     return lavi::lang::object::instantiate(interpreter, object->klass, value); \
-  })
+  }, std::source_location::current())
 
 namespace lavi
 {
@@ -250,25 +250,99 @@ namespace lavi
         { "/",  BINARY_ARITHMETIC_OPERATOR_INLINE(/, T)  }
       };
       std::map<std::string_view, lavi::lang::function> instance_functions = {
+        /// @brief Add 1 to the number. Changes the number.
+        /// @return The same object.
+        /// @throws lavi::lang::exception A RuntimeError when an Integer overflows.
         { "++", UNARY_OPERATOR(++, T) },
+        /// @brief Subtract 1 from the number. Changes the number.
+        /// @return The same object.
+        /// @throws lavi::lang::exception A RuntimeError when an Integer overflows.
         { "--", UNARY_OPERATOR(--, T) },
+        /// @brief Add another number to this one. Changes the number.
+        /// @param other An Integer, a Float or a Double.
+        /// @return The same object. Its class does not change.
+        /// @throws lavi::lang::exception A RuntimeError when an Integer overflows.
+        /// @throws std::runtime_error When other is not a number.
         { "+=", BINARY_ASSIGNMENT_OPERATOR(+=, T) },
+        /// @brief Subtract another number from this one. Changes the number.
+        /// @param other An Integer, a Float or a Double.
+        /// @return The same object. Its class does not change.
+        /// @throws lavi::lang::exception A RuntimeError when an Integer overflows.
+        /// @throws std::runtime_error When other is not a number.
         { "-=", BINARY_ASSIGNMENT_OPERATOR(-=, T) },
+        /// @brief Multiply this number by another one. Changes the number.
+        /// @param other An Integer, a Float or a Double.
+        /// @return The same object. Its class does not change.
+        /// @throws lavi::lang::exception A RuntimeError when an Integer overflows.
+        /// @throws std::runtime_error When other is not a number.
         { "*=", BINARY_ASSIGNMENT_OPERATOR(*=, T) },
+        /// @brief Divide this number by another one. Changes the number.
+        /// @param other An Integer, a Float or a Double.
+        /// @return The same object. Its class does not change.
+        /// @throws lavi::lang::exception A RuntimeError when an Integer overflows.
+        /// @throws std::runtime_error When other is not a number.
         { "/=", BINARY_ASSIGNMENT_OPERATOR(/=, T) },
+        /// @brief Check if this number is equal to another one.
+        /// @param other An Integer, a Float or a Double.
+        /// @return True if it is, false otherwise.
+        /// @throws std::runtime_error When other is not a number.
         { "==", BINARY_COMPARISON_OPERATOR(==, T) },
+        /// @brief Check if this number is different from another one.
+        /// @param other An Integer, a Float or a Double.
+        /// @return True if it is, false otherwise.
+        /// @throws std::runtime_error When other is not a number.
         { "!=", BINARY_COMPARISON_OPERATOR(!=, T) },
+        /// @brief Check if this number is less than another one.
+        /// @param other An Integer, a Float or a Double.
+        /// @return True if it is, false otherwise.
+        /// @throws std::runtime_error When other is not a number.
         { "<",  BINARY_COMPARISON_OPERATOR(<, T)  },
+        /// @brief Check if this number is greater than another one.
+        /// @param other An Integer, a Float or a Double.
+        /// @return True if it is, false otherwise.
+        /// @throws std::runtime_error When other is not a number.
         { ">",  BINARY_COMPARISON_OPERATOR(>, T)  },
+        /// @brief Check if this number is less than or equal to another one.
+        /// @param other An Integer, a Float or a Double.
+        /// @return True if it is, false otherwise.
+        /// @throws std::runtime_error When other is not a number.
         { "<=", BINARY_COMPARISON_OPERATOR(<=, T) },
+        /// @brief Check if this number is greater than or equal to another one.
+        /// @param other An Integer, a Float or a Double.
+        /// @return True if it is, false otherwise.
+        /// @throws std::runtime_error When other is not a number.
         { ">=", BINARY_COMPARISON_OPERATOR(>=, T) },
+        /// @brief Add another number to this one, without changing it.
+        /// @param other An Integer, a Float or a Double.
+        /// @return A new number of the same class as this one.
+        /// @throws lavi::lang::exception A RuntimeError when an Integer overflows.
+        /// @throws std::runtime_error When other is not a number.
         { "+",  BINARY_ARITHMETIC_OPERATOR(+, T)  },
+        /// @brief Subtract another number from this one, without changing it.
+        /// @param other An Integer, a Float or a Double.
+        /// @return A new number of the same class as this one.
+        /// @throws lavi::lang::exception A RuntimeError when an Integer overflows.
+        /// @throws std::runtime_error When other is not a number.
         { "-",  BINARY_ARITHMETIC_OPERATOR(-, T)  },
+        /// @brief Multiply this number by another one, without changing it.
+        /// @param other An Integer, a Float or a Double.
+        /// @return A new number of the same class as this one.
+        /// @throws lavi::lang::exception A RuntimeError when an Integer overflows.
+        /// @throws std::runtime_error When other is not a number.
         { "*",  BINARY_ARITHMETIC_OPERATOR(*, T)  },
+        /// @brief Divide this number by another one, without changing it.
+        /// @param other An Integer, a Float or a Double.
+        /// @return A new number of the same class as this one.
+        /// @throws lavi::lang::exception A RuntimeError when an Integer overflows.
+        /// @throws std::runtime_error When other is not a number.
         { "/",  BINARY_ARITHMETIC_OPERATOR(/, T)  },
       };
       if constexpr (std::is_same_v<T, lavi::lang::int_t>) {
-        klass->instance_functions["%"] = std::make_shared<lavi::lang::function>("%", std::initializer_list<std::string>{ "other" }, [](lavi::lang::interpreter* interpreter) {
+        /// @brief Calculate the remainder of the division. Only Integer has it.
+        /// @param other An Integer. It must not be zero.
+        /// @return A new Integer, with the sign of this number.
+        /// @throws std::runtime_error When other is not an Integer.
+        klass->define_instance_function("%", { "other" }, [](lavi::lang::interpreter* interpreter) {
           auto object = interpreter->current_context->self->shared_from_this();
           auto other = interpreter->current_context->positional_params[0];
           if(other->klass != lavi::lang::integer_class) {
@@ -280,6 +354,10 @@ namespace lavi
           value = divisor == -1 ? 0 : value % divisor;
           return lavi::lang::object::create(interpreter, object->klass, value);
         });
+        /// @brief The same as the % function, for when other is an Integer literal.
+        /// @param source_code The node of the call, with the literal.
+        /// @return A new Integer, with the sign of this number.
+        /// @throws std::runtime_error When the parameter is not an Integer literal.
         klass->instance_inline_functions["%"] = std::make_shared<lavi::lang::inline_function>([](lavi::lang::interpreter* interpreter, std::shared_ptr<lavi::lang::object>& object, const lavi::lang::parser::ast_node& source_code) {
           const auto* params_node = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_params);
           if (!params_node || params_node->childrens().size() != 1) {

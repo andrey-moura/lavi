@@ -28,12 +28,13 @@ static bool is_stdout_terminal()
   return is_terminal;
 }
 
-void create_std_class()
+// The functions which are called without a class
+void create_global_functions(lavi::lang::interpreter_context& global_context)
 {
-  // This is not on builtin list!!
-  lavi::lang::std_class = std::make_shared<lavi::lang::klass>("std");
-
-  lavi::lang::std_class->functions["print"] = std::make_shared<lavi::lang::function>("print",std::initializer_list<std::string>{"message"}, [](lavi::lang::interpreter* interpreter) {
+  /// @brief Write a message to the standard output, without a line break.
+  /// @param message The object to write. If it is not a String, to_string is called.
+  /// @return null.
+  global_context.define_function("print", {"message"}, [](lavi::lang::interpreter* interpreter) {
     std::shared_ptr<lavi::lang::object> obj = interpreter->current_context->positional_params[0];
     if(obj->klass == lavi::lang::string_class) {
       std::cout << obj->as<std::string>();
@@ -50,7 +51,10 @@ void create_std_class()
     return nullptr;
   });
 
-  lavi::lang::std_class->functions["out"] = std::make_shared<lavi::lang::function>("out",std::initializer_list<std::string>{"message"}, [](lavi::lang::interpreter* interpreter) {
+  /// @brief Write a message to the standard output, followed by a line break.
+  /// @param message The object to write. If it is not a String, to_string is called.
+  /// @return null.
+  global_context.define_function("out", {"message"}, [](lavi::lang::interpreter* interpreter) {
     std::shared_ptr<lavi::lang::object> obj = interpreter->current_context->positional_params[0];
 #ifdef _WIN32
     static bool have_console_have_been_set = false;
@@ -73,14 +77,19 @@ void create_std_class()
     return nullptr;
   });
 
-  lavi::lang::std_class->functions["gets"] = std::make_shared<lavi::lang::function>("gets", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Read a line from the standard input.
+  /// @return A String without the line break. It is empty at the end of the input.
+  global_context.define_function("gets", [](lavi::lang::interpreter* interpreter) {
     std::string line;
     std::getline(std::cin, line);
 
     return lavi::lang::api::to_object(interpreter, std::move(line));
   });
 
-  lavi::lang::std_class->functions["system"] = std::make_shared<lavi::lang::function>("system",std::initializer_list<std::string>{"command"}, [](lavi::lang::interpreter* interpreter) {
+  /// @brief Run a command in the shell of the system and wait for it to end.
+  /// @param command A String with the command.
+  /// @return An Integer with the exit code of the command.
+  global_context.define_function("system", {"command"}, [](lavi::lang::interpreter* interpreter) {
     auto argument = interpreter->current_context->positional_params[0];
 
     // The text written before the command must appear before its output
@@ -93,7 +102,11 @@ void create_std_class()
     return lavi::lang::api::to_object(interpreter, code);
   });
 
-  lavi::lang::std_class->functions["import"] = std::make_shared<lavi::lang::function>("import",std::initializer_list<std::string>{"module"}, [](lavi::lang::interpreter* interpreter) {
+  /// @brief Import an extension. It can be builtin or a library in a build folder.
+  /// @param module A String with the name of the extension.
+  /// @return null.
+  /// @throws std::runtime_error When the extension is not found or can't be loaded.
+  global_context.define_function("import", {"module"}, [](lavi::lang::interpreter* interpreter) {
     std::string module = interpreter->current_context->positional_params[0]->as<std::string>();
 
     // The file which called import
@@ -116,7 +129,12 @@ void create_std_class()
     return nullptr;
   });
 
-  lavi::lang::std_class->functions["require"] = std::make_shared<lavi::lang::function>("require",std::initializer_list<std::string>{"module"}, [](lavi::lang::interpreter* interpreter) {
+  /// @brief Execute a Lavi file in the global context.
+  /// @param module A String or a Path with the path of the file.
+  /// @return The value of the last expression of the file.
+  /// @throws std::runtime_error When module is not a String or a Path, or when the
+  /// file can't be opened.
+  global_context.define_function("require", {"module"}, [](lavi::lang::interpreter* interpreter) {
     // yep, the code is kept in memory until the program ends
 
     std::filesystem::path file_path;
@@ -160,9 +178,11 @@ void create_std_class()
     return ret;
   });
 
-  // Executes the code in the global context and returns the value of its last expression, such as the class for
-  // eval('Engine::Transform').
-  lavi::lang::std_class->functions["eval"] = std::make_shared<lavi::lang::function>("eval",std::initializer_list<std::string>{"code"}, [](lavi::lang::interpreter* interpreter) {
+  /// @brief Execute code in the global context.
+  /// @param code A String with the code.
+  /// @return The value of the last expression, such as the class for
+  /// eval('Engine::Transform').
+  global_context.define_function("eval", {"code"}, [](lavi::lang::interpreter* interpreter) {
     std::string code = interpreter->current_context->positional_params[0]->as<std::string>();
 
     auto global_context = interpreter->global_context;
@@ -180,7 +200,10 @@ void create_std_class()
     return ret;
   });
 
-  lavi::lang::std_class->functions["__file__"] = std::make_shared<lavi::lang::function>("__file__", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Get the path of the file which calls this function.
+  /// @return A String. It is "<interactive>", "<unamed>" or "<unknown>" when there is
+  /// no file.
+  global_context.define_function("__file__", [](lavi::lang::interpreter* interpreter) {
     auto current_context = interpreter->current_context;
     auto caller_node = current_context->caller_node;
     if(caller_node == nullptr) {
@@ -202,7 +225,10 @@ void create_std_class()
     return lavi::lang::api::to_object(interpreter, *file_name);
   });
 
-  lavi::lang::std_class->functions["__dir__"] = std::make_shared<lavi::lang::function>("__dir__", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Get the directory of the file which calls this function.
+  /// @return A String. It is "." when the path of the file has no directory, and
+  /// "<interactive>", "<unamed>" or "<unknown>" when there is no file.
+  global_context.define_function("__dir__", [](lavi::lang::interpreter* interpreter) {
     auto current_context = interpreter->current_context;
     auto caller_node = current_context->caller_node;
     if(caller_node == nullptr) {
@@ -228,14 +254,17 @@ void create_std_class()
     return lavi::lang::api::to_object(interpreter, ".");
   });
 
-  // Tells if yield has a block to run in the function which calls it.
-  lavi::lang::std_class->functions["block_given?"] = std::make_shared<lavi::lang::function>("block_given?", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Check if yield has a block to run in the function which calls this one.
+  /// @return True if a block was given, false otherwise.
+  global_context.define_function("block_given?", [](lavi::lang::interpreter* interpreter) {
     auto& caller = interpreter->current_context->given_block_lexical_context;
 
     return lavi::lang::api::to_object(interpreter, caller && (caller->given_block || caller->given_native_block));
   });
 
-  lavi::lang::std_class->functions["__args__"] = std::make_shared<lavi::lang::function>("__args__", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Get the arguments of the program.
+  /// @return An Array of String.
+  global_context.define_function("__args__", [](lavi::lang::interpreter* interpreter) {
     return lavi::lang::api::to_object(interpreter, interpreter->args);
   });
 }

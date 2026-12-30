@@ -153,6 +153,18 @@ jobs:
           check_name: Test results (${{ matrix.os }})
           report_paths: lavi/build/lvspec.xml
 
+      - name: Generate documentation (Ubuntu)
+        if: startsWith(matrix.os, 'ubuntu')
+        run: |
+          lvdoc > build/lvdoc.json
+        working-directory: lavi
+
+      - name: Generate documentation (Windows)
+        if: startsWith(matrix.os, 'windows')
+        run: |
+          & "C:\Program Files (x86)\lavi\bin\lvdoc.cmd" > build/lvdoc.json
+        working-directory: lavi
+
       - name: Package artifacts (Ubuntu)
         if: startsWith(matrix.os, 'ubuntu')
         run: |
@@ -217,6 +229,15 @@ jobs:
           name: lavi-${{ matrix.os }}
           path: |
             lavi/*.zip
+
+      # It is the same in all the systems, so only one is added to the release
+      - name: Upload documentation
+        if: matrix.os == 'ubuntu-24.04'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lvdoc
+          path: lavi/build/lvdoc.json
+          if-no-files-found: error
 
   release:
     if: |
@@ -328,6 +349,7 @@ jobs:
           files: |
             artifacts/**/*.tar.gz
             artifacts/**/*.zip
+            artifacts/lvdoc/lvdoc.json
             SHA256SUMS.txt
 
   wasm:

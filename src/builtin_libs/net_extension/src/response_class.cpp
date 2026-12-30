@@ -7,20 +7,29 @@ std::shared_ptr<lavi::lang::klass> response_class = nullptr;
 
 void create_response_class()
 {
+  /// @brief The response of an HTTP request.
   response_class = lavi::lang::klass::create_builtin("Net::HTTP::Response");
 
-  response_class->instance_functions["text"] = std::make_shared<lavi::lang::function>("text", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Get the body of the response as text.
+  /// @return A String. It is empty when there is no body.
+  /// @throws std::runtime_error When text? is false.
+  response_class->define_instance_function("text", [](lavi::lang::interpreter* interpreter) {
     auto& response = interpreter->current_context->self->as<lavi::lang::http::response>();
     std::string_view text = response.text();
     return lavi::lang::api::to_object(interpreter, text);
   });
 
-  response_class->instance_functions["text?"] = std::make_shared<lavi::lang::function>("text?", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Check if the body is text, using the Content-Type header.
+  /// @return True if it is text/plain or text/html, false otherwise.
+  response_class->define_instance_function("text?", [](lavi::lang::interpreter* interpreter) {
     auto& response = interpreter->current_context->self->as<lavi::lang::http::response>();
     return lavi::lang::api::to_object(interpreter, response.is_text());
   });
 
-  response_class->instance_functions["json"] = std::make_shared<lavi::lang::function>("json", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Convert the body of the response from JSON to an object.
+  /// @return The object, such as a Hash or an Array.
+  /// @throws std::runtime_error When json? is false.
+  response_class->define_instance_function("json", [](lavi::lang::interpreter* interpreter) {
     auto& response = interpreter->current_context->self->as<lavi::lang::http::response>();
     std::string_view content_type = response.headers["content-type"];
     if (!content_type.starts_with("application/json")) {
@@ -38,7 +47,9 @@ void create_response_class()
     return interpreter->execute(node);
   });
 
-  response_class->instance_functions["json?"] = std::make_shared<lavi::lang::function>("json?", [](lavi::lang::interpreter* interpreter) {
+  /// @brief Check if the body is JSON, using the Content-Type header.
+  /// @return True if it is application/json, false otherwise.
+  response_class->define_instance_function("json?", [](lavi::lang::interpreter* interpreter) {
     auto& response = interpreter->current_context->self->as<lavi::lang::http::response>();
     return lavi::lang::api::to_object(interpreter, response.headers["content-type"].starts_with("application/json"));
   });

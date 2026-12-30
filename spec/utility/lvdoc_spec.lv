@@ -1,0 +1,165 @@
+describe 'lvdoc' do
+  fn run_lvdoc(arguments)
+    var command = "\"${__args__[0]}\" project run utility/lvdoc"
+    command += " ${arguments} > \"build/lvdoc_spec.txt\""
+
+    // cmd removes the first and the last quotes of the command
+    command = "\"${command}\"" if System.windows?
+
+    system(command)
+  end
+
+  fn output
+    File.read('build/lvdoc_spec.txt')
+  end
+
+  // The comment of a function, or null when it is not in the list
+  fn comment_of(functions, name)
+    var i = 0
+
+    loop while i < functions.size
+      return functions[i]['comment'] if functions[i]['name'] == name
+      i += 1
+    end
+
+    null
+  end
+
+  it 'shows the help when an argument is unknown' do
+    expect(run_lvdoc('--unknown value')).to eq(1)
+    expect(output).to include('Usage: lvdoc')
+  end
+
+  it 'shows the help when a folder is missing after --folder' do
+    expect(run_lvdoc('--folder')).to eq(1)
+    expect(output).to include('Usage: lvdoc')
+  end
+
+  it 'fails when a folder does not exist' do
+    expect(run_lvdoc('--folder missing')).to eq(1)
+    expect(output).to include('Could not find the folder missing')
+  end
+
+  it 'writes an empty object when there are no classes in the folder' do
+    expect(run_lvdoc('--folder utility')).to eq(0)
+    expect(output.strip).to eq('{}')
+  end
+
+  describe 'with the source code of Lavi' do
+    let 'json' do
+      run_lvdoc('')
+      // JSON is also a Hash written in Lavi
+      eval(output)
+    end
+
+    it 'writes the comment of the classes' do
+      expect(json['Array']['comment']).to include('@brief A list of objects')
+      // It has more than one line
+      expect(json['Hash']['comment']).to ends_with("in which\nthe keys were added.")
+      expect(json['global']['comment']).to include('without a class')
+      expect(json['*']['comment']).to include('all classes')
+    end
+
+    it 'separates the functions of the class and of the instance' do
+      var file = json['File']
+      var read = '@brief Read all the content of a file.'
+
+      expect(comment_of(file['functions'], 'read')).to include(read)
+      expect(comment_of(file['instance_functions'], 'read') == null).to eq(true)
+
+      var write = comment_of(file['instance_functions'], 'write')
+
+      expect(write).to include("@param content The String to write.\n@return")
+    end
+
+    it 'writes the functions defined by macros, lambdas and templates' do
+      var string = json['String']['instance_functions']
+      var duration = json['HighResolutionTime::Duration']['instance_functions']
+      var integer = json['Integer']['instance_functions']
+      var float = json['Float']['instance_functions']
+
+      expect(comment_of(string, 'alpha?')).to include('only letters')
+      expect(comment_of(duration, 'seconds')).to include('@brief')
+      expect(comment_of(integer, 'operator+')).to include('@brief')
+      expect(comment_of(integer, 'operator%')).to include('remainder')
+      expect(comment_of(float, 'operator%') == null).to eq(true)
+    end
+
+    it 'writes the prefix operator only in the operators' do
+      var hash = json['Hash']['instance_functions']
+      var globals = json['global']['functions']
+
+      expect(comment_of(hash, 'operator[]')).to include('@brief')
+      expect(comment_of(hash, 'operator[]=')).to include('@brief')
+      expect(comment_of(hash, '[]') == null).to eq(true)
+      expect(comment_of(hash, 'present?')).to include('@brief')
+      expect(comment_of(globals, '__file__')).to include('@brief')
+    end
+
+    it 'writes the global functions and the ones of the extensions' do
+      var yaml = json['YAML']['functions']
+
+      expect(comment_of(json['global']['functions'], 'out')).to include('@brief')
+      expect(comment_of(yaml, 'parse')).to include('@brief')
+    end
+
+    it 'writes only once the functions which all classes have' do
+      var common = json['*']['instance_functions']
+      var array = json['Array']['instance_functions']
+
+      expect(comment_of(common, 'is_a?')).to include('@brief')
+      expect(comment_of(array, 'is_a?') == null).to eq(true)
+      // Array has its own version
+      expect(comment_of(array, 'to_string')).to include('array')
+    end
+
+    it 'writes the comment of all the classes and functions' do
+      var missing = ''
+
+      json.keys.each do (name)
+        missing += "${name} " if json[name]['comment'] == null
+
+        ['functions', 'instance_functions'].each do (group)
+          json[name][group].each do (function)
+            if function['comment'] == null
+              missing += "${name}.${function['name']} "
+            end
+          end
+        end
+      end
+
+      expect(missing).to eq('')
+    end
+  end
+
+  it 'writes the classes of all the folders when none is given' do
+    expect(run_lvdoc('')).to eq(0)
+
+    var all = output
+
+    run_lvdoc('--folder src')
+    expect(output).to eq(all)
+  end
+
+  it 'accepts many folders' do
+    var folders = '--folder src/builtin_libs --folder src/classes'
+
+    expect(run_lvdoc(folders)).to eq(0)
+
+    var classes = eval(output).keys
+
+    expect(classes).to include('YAML')
+    expect(classes).to include('Array')
+  end
+
+  it 'only writes the classes of the given folders' do
+    var folder = 'src/builtin_libs/yaml_extension'
+
+    expect(run_lvdoc("--folder=${folder}/")).to eq(0)
+    expect(eval(output).keys).to eq(['YAML'])
+  end
+
+  it 'fails when an extension does not exist' do
+    expect(run_lvdoc('--import missing') == 0).to eq(false)
+  end
+end

@@ -7,6 +7,7 @@
 
 #include "lavi/lang/export.hpp"
 #include "lavi/lang/parser.hpp"
+#include "lavi/lang/source_position.hpp"
 
 namespace lavi {
   namespace lang {
@@ -48,6 +49,9 @@ namespace lavi {
       std::shared_ptr<lavi::lang::interpreter_context> lexical_context;
       lavi::lang::parser::ast_node lexical_given_block;
 
+      // Where the function is defined. It is empty when it is not known.
+      source_position position;
+
       function() = default;
 
       function(std::string_view __name, std::vector<std::string> __params, lavi::lang::parser::ast_node __block)
@@ -66,13 +70,33 @@ namespace lavi {
         }
       };
 
-      function(std::string_view name, std::vector<std::string> __params, std::function<std::shared_ptr<lavi::lang::object>(lavi::lang::interpreter*)> fn)
-        : name(name), native_function(fn) {
+      function(std::string_view name, std::vector<std::string> __params, native_block fn, source_position position = {})
+        : name(name), native_function(std::move(fn)), position(std::move(position)) {
         init_params(__params);
       }
 
-      function(std::string_view name, std::function<std::shared_ptr<lavi::lang::object>(lavi::lang::interpreter*)> fn)
-        : name(name), native_function(fn) {
+      function(std::string_view name, native_block fn, source_position position = {})
+        : name(name), native_function(std::move(fn)), position(std::move(position)) {
+      }
+
+      /// @brief Create a function written in C++. Its position is the line which calls create.
+      ///
+      /// std::make_shared does not keep the position, because it calls the constructor from the standard library.
+      static std::shared_ptr<function> create(
+        std::string_view name,
+        std::vector<std::string> params,
+        native_block fn,
+        std::source_location location = std::source_location::current()
+      ) {
+        return std::make_shared<function>(name, std::move(params), std::move(fn), location);
+      }
+
+      static std::shared_ptr<function> create(
+        std::string_view name,
+        native_block fn,
+        std::source_location location = std::source_location::current()
+      ) {
+        return std::make_shared<function>(name, std::move(fn), location);
       }
 
       protected:
