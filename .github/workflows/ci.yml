@@ -172,6 +172,7 @@ jobs:
 
           cp build/lavi artifacts/
           cp build/lavi-analyzer artifacts/
+          cp build/lvdoc.json artifacts/
           strip artifacts/lavi artifacts/lavi-analyzer
 
           cd artifacts
@@ -221,6 +222,7 @@ jobs:
           name: lavi-${{ matrix.os }}
           path: |
             lavi/artifacts/*.tar.gz
+            lavi/artifacts/lvdoc.json
 
       - name: Upload artifacts (Windows)
         if: startsWith(matrix.os, 'windows')
@@ -229,15 +231,6 @@ jobs:
           name: lavi-${{ matrix.os }}
           path: |
             lavi/*.zip
-
-      # It is the same in all the systems, so only one is added to the release
-      - name: Upload documentation
-        if: matrix.os == 'ubuntu-24.04'
-        uses: actions/upload-artifact@v4
-        with:
-          name: lvdoc
-          path: lavi/build/lvdoc.json
-          if-no-files-found: error
 
   release:
     if: |
@@ -349,7 +342,7 @@ jobs:
           files: |
             artifacts/**/*.tar.gz
             artifacts/**/*.zip
-            artifacts/lvdoc/lvdoc.json
+            artifacts/lavi-ubuntu-24.04/lvdoc.json
             SHA256SUMS.txt
 
   wasm:
