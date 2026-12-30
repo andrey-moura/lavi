@@ -1074,10 +1074,11 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_keyword_if(lavi::lang::le
 
   // Check if there is an else
   if(token.type == lavi::lang::lexer::token_type::token_keyword && token.content == "else") {
-    // Check if it is an else if
+    // Check if it is an else if. An 'if' in another line is inside the else, and has its own 'end'
     const lavi::lang::lexer::token& next_token = lexer.see_next();
+    bool is_same_line = token.start.line == next_token.start.line;
 
-    if(next_token.type == lavi::lang::lexer::token_type::token_keyword && next_token.content == "if") {
+    if(is_same_line && next_token.type == lavi::lang::lexer::token_type::token_keyword && next_token.content == "if") {
       ast_node else_node = parse_keyword_if(lexer);
       if_node.add_child(std::move(else_node));
     } else {
