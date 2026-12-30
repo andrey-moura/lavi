@@ -10,6 +10,9 @@
 
 namespace lavi {
   namespace lang {
+    class interpreter;
+    class object;
+
     /// @brief Where a class or a function is defined, in C++ or in Lavi.
     class source_position
     {
@@ -30,6 +33,10 @@ namespace lavi {
 
       /// @brief The line, starting at 1. It is 0 when the position is not known.
       size_t line() const { return m_line; }
+
+      /// @brief Convert the position to a Lavi object.
+      /// @return A Hash with the file and the line, or null when the position is not known.
+      LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::object> to_object(lavi::lang::interpreter* interpreter) const;
     private:
       // It is in the executable, so it lives until the end of the program
       const char* native_file_name = nullptr;

@@ -18,7 +18,10 @@
   });
 
 void create_high_resolution_time_class() {
+  /// @brief The time between two moments of HighResolutionTime.
   auto high_resolution_duration_class = lavi::lang::klass::create_builtin("HighResolutionTime::Duration");
+
+  /// @brief A moment of the most precise clock of the system, used to measure time.
   auto high_resolution_time_class = lavi::lang::klass::create_builtin("HighResolutionTime");
 
   /// @brief Get the current time of the high resolution clock.

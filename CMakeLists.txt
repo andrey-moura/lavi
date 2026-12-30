@@ -58,7 +58,7 @@ add_library(lavi-lang
     ${CMAKE_CURRENT_LIST_DIR}/src/file.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/interpreter_context.cpp
 
-    ${CMAKE_CURRENT_LIST_DIR}/src/classes/std_class.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/global_functions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/andy_config_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/array_class.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/classes/class_class.cpp

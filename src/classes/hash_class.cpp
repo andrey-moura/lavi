@@ -15,6 +15,8 @@ static std::shared_ptr<lavi::lang::object> copy_key(const std::shared_ptr<lavi::
 
 void create_hash_class()
 {
+  /// @brief A collection of values, each one with a unique key. It keeps the order in which
+  /// the keys were added.
   lavi::lang::hash_class = lavi::lang::klass::create_builtin("Hash");
 
     /// @brief Check if the hash has any key.

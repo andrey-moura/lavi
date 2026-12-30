@@ -5,6 +5,7 @@
 
 void create_float_class()
 {
+  /// @brief A number with decimal places and single precision, of 32 bits.
   lavi::lang::float_class = lavi::lang::klass::create_builtin("Float");
 
     /// @brief Calculate the hash of the number, used to find it as a key of a Hash.

@@ -9,6 +9,7 @@
 
 void create_path_class()
 {
+  /// @brief The path of a file or of a directory, which may not exist.
   lavi::lang::path_class = lavi::lang::klass::create_builtin("Path");
 
   /// @brief Get the temporary directory of the system.

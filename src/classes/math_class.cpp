@@ -25,9 +25,9 @@ static double number_param(lavi::lang::interpreter* interpreter, size_t index)
   throw lavi::lang::exception(interpreter, "Expected a number, got an object of class '" + std::string(object->klass->name) + "'", lavi::lang::type_error_class);
 }
 
-// Mathematical functions, with Double results. The angles are in radians.
 void create_math_class()
 {
+  /// @brief Mathematical functions. The results are Double and the angles are in radians.
   auto math_class = lavi::lang::klass::create_builtin("Math");
 
   /// @brief Get the value of pi.

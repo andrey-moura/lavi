@@ -19,6 +19,7 @@ std::filesystem::path to_path(std::shared_ptr<lavi::lang::object> path_object)
 
 void create_file_class()
 {
+  /// @brief A file. It also has functions to read, create and check files.
   lavi::lang::file_class = lavi::lang::klass::create_builtin("File");
 
   /// @brief Write text to the file, at the current position.

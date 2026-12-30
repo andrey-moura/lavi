@@ -110,7 +110,11 @@ LAVI_SPEC {
         check(builtin, builtin->instance_functions);
       }
 
-      check(lavi::lang::std_class, lavi::lang::std_class->functions);
+      for(const auto& name : { "out", "print", "require" }) {
+        if(!interpreter()->global_context->functions[name]->position.line()) {
+          unknown += std::string(name) + " ";
+        }
+      }
 
       expect(unknown).to(eq(""));
     });

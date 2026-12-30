@@ -78,6 +78,7 @@ static std::shared_ptr<lavi::lang::object> yaml_to_object(lavi::lang::interprete
 
 std::shared_ptr<lavi::lang::klass> create_yaml_class()
 {
+  /// @brief Reads YAML. It needs import :yaml.
   auto yaml_class = lavi::lang::klass::create_builtin("YAML");
 
   /// @brief Convert YAML to an object.

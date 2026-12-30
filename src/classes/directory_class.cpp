@@ -8,6 +8,7 @@
 
 void create_directory_class()
 {
+  /// @brief A directory. It also has functions to find and create directories.
   auto directory_class = lavi::lang::klass::create_builtin("Dir");
 
   /// @brief Create the object of a directory. Nothing is created on the disk.

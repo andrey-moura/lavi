@@ -5,6 +5,7 @@
 
 void create_false_class()
 {
+  /// @brief The class of false, the result of a condition which is not met.
   lavi::lang::false_class = lavi::lang::klass::create_builtin("False");
 
   /// @brief Get the hash of false, used to find it as a key of a Hash.

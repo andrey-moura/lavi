@@ -5,6 +5,7 @@
 
 void create_system_class()
 {
+  /// @brief Information about the operating system.
   lavi::lang::system_class = lavi::lang::klass::create_builtin("System");
   
   /// @brief Get the name of the operating system.

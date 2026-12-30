@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <string_view>
 
+#include "lavi/lang/api.hpp"
+
 std::string lavi::lang::source_position::file_name() const
 {
   if(lavi_file_name) {
@@ -29,4 +31,18 @@ std::string lavi::lang::source_position::file_name() const
   }
 
   return path;
+}
+
+std::shared_ptr<lavi::lang::object> lavi::lang::source_position::to_object(lavi::lang::interpreter* interpreter) const
+{
+  if(!m_line) {
+    return lavi::lang::api::to_object(interpreter, nullptr);
+  }
+
+  lavi::lang::hash hash(interpreter);
+
+  hash.set(lavi::lang::api::to_object(interpreter, "file"), lavi::lang::api::to_object(interpreter, file_name()));
+  hash.set(lavi::lang::api::to_object(interpreter, "line"), lavi::lang::api::to_object(interpreter, m_line));
+
+  return lavi::lang::api::to_object(interpreter, std::move(hash));
 }

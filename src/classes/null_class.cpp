@@ -6,6 +6,7 @@
 
 void create_null_class()
 {
+  /// @brief The class of null, which represents the absence of a value.
   lavi::lang::null_class = lavi::lang::klass::create_builtin("Null");
 
   /// @brief Get the hash of null, used to find it as a key of a Hash.

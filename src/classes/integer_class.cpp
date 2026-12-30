@@ -6,6 +6,7 @@
 
 void create_integer_class()
 {
+  /// @brief A whole number with sign, of 64 bits.
   lavi::lang::integer_class = lavi::lang::klass::create_builtin("Integer");
 
   /// @brief Calculate the hash of the number, used to find it as a key of a Hash.

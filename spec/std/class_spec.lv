@@ -1,0 +1,103 @@
+class ReflectedBase
+  fn from_base
+  end
+end
+
+class Reflected extends ReflectedBase
+  fn walk
+  end
+
+  static fn build
+  end
+end
+
+describe 'Class' do
+  // The function with the name, or null
+  fn find_by_name(items, name)
+    var i = 0
+
+    loop while i < items.size
+      return items[i] if items[i].name == name
+      i += 1
+    end
+
+    null
+  end
+
+  describe '.all' do
+    it 'returns the classes of Lavi and of the program' do
+      var classes = Class.all
+
+      expect(find_by_name(classes, 'String')).to eq(String)
+      expect(find_by_name(classes, 'Reflected')).to eq(Reflected)
+    end
+
+    it 'returns each class once when a variable has it' do
+      var before = Class.all.size
+
+      eval('var reflected_alias = Reflected')
+
+      expect(Class.all.size).to eq(before)
+    end
+  end
+
+  describe '#functions' do
+    it 'returns the functions of the class' do
+      var functions = Reflected.functions
+
+      expect(find_by_name(functions, 'build') != null).to eq(true)
+      expect(find_by_name(functions, 'subclasses') != null).to eq(true)
+      expect(find_by_name(functions, 'walk') == null).to eq(true)
+    end
+  end
+
+  describe '#instance_functions' do
+    it 'returns the functions of the objects, without the ones of the base' do
+      var functions = Reflected.instance_functions
+
+      expect(find_by_name(functions, 'walk') != null).to eq(true)
+      expect(find_by_name(functions, 'build') == null).to eq(true)
+      expect(find_by_name(functions, 'from_base') == null).to eq(true)
+    end
+  end
+
+  describe '#position' do
+    it 'returns the file and the line of a class written in Lavi' do
+      var position = Reflected.position
+
+      expect(position['file']).to ends_with('spec/std/class_spec.lv')
+      expect(position['line']).to eq(6)
+    end
+
+    it 'returns the file of a class written in C++' do
+      expect(Array.position['file']).to eq('src/classes/array_class.cpp')
+    end
+  end
+end
+
+describe 'Function' do
+  describe '.globals' do
+    it 'returns the functions which are called without a class' do
+      var names = Function.globals.map do (function)
+        function.name
+      end
+
+      expect(names).to include('out')
+      expect(names).to include('describe')
+    end
+  end
+
+  describe '#position' do
+    it 'returns the file and the line of a function written in Lavi' do
+      var functions = Reflected.instance_functions
+      var position = null
+
+      functions.each do (function)
+        position = function.position if function.name == 'walk'
+      end
+
+      expect(position['file']).to ends_with('spec/std/class_spec.lv')
+      expect(position['line']).to eq(7)
+    end
+  end
+end

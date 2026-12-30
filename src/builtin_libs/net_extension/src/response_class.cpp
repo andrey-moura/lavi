@@ -7,6 +7,7 @@ std::shared_ptr<lavi::lang::klass> response_class = nullptr;
 
 void create_response_class()
 {
+  /// @brief The response of an HTTP request.
   response_class = lavi::lang::klass::create_builtin("Net::HTTP::Response");
 
   /// @brief Get the body of the response as text.

@@ -15,7 +15,6 @@ namespace lavi
     extern std::vector<std::shared_ptr<lavi::lang::klass>> builtin_classes;
 
     /// @brief The global false class.
-    extern std::shared_ptr<lavi::lang::klass> std_class;
 
     /// @brief The global false class.
     extern LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> false_class;

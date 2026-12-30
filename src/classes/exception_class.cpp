@@ -6,6 +6,7 @@
 
 void create_no_function_error_class()
 {
+  /// @brief The exception thrown when a function which does not exist is called.
   lavi::lang::no_function_error_class = lavi::lang::klass::create_builtin("NoFunctionError");
   /// @brief Create the exception.
   /// @param message The message of the exception.
@@ -18,6 +19,7 @@ void create_no_function_error_class()
 
 void create_runtime_error_class()
 {
+  /// @brief The exception thrown when an error happens while the program runs.
   lavi::lang::runtime_error_class = lavi::lang::klass::create_builtin("RuntimeError");
   lavi::lang::runtime_error_class->base = lavi::lang::exception_class;
 
@@ -31,6 +33,7 @@ void create_runtime_error_class()
 
 void create_undefined_class_error_class()
 {
+  /// @brief The exception thrown when a class does not exist.
   lavi::lang::undefined_class_error_class = lavi::lang::klass::create_builtin("UndefinedClassError");
   /// @brief Create the exception.
   /// @param message The message of the exception.
@@ -43,6 +46,7 @@ void create_undefined_class_error_class()
 
 void create_type_error_class()
 {
+  /// @brief The exception thrown when an object is not of the expected class.
   lavi::lang::type_error_class = lavi::lang::klass::create_builtin("TypeError");
   /// @brief Create the exception.
   /// @param message The message of the exception.
@@ -55,6 +59,7 @@ void create_type_error_class()
 
 void create_exception_class()
 {
+  /// @brief The base of all exceptions. The text is in the message variable.
   lavi::lang::exception_class = lavi::lang::klass::create_builtin("Exception");
 
   /// @brief Create the exception.

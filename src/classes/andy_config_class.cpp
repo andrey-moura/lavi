@@ -45,6 +45,7 @@ static std::filesystem::path user_temp_directory()
 
 void create_andy_config_class()
 {
+  /// @brief Information about the installed version of Lavi.
   lavi::lang::andy_config_class = lavi::lang::klass::create_builtin("AndyConfig");
 
   /// @brief Get the folder where the source code of Lavi is installed.

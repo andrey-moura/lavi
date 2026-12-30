@@ -5,6 +5,7 @@
 
 void create_double_class()
 {
+  /// @brief A number with decimal places and double precision, of 64 bits.
   lavi::lang::double_class = lavi::lang::klass::create_builtin("Double");
 
     /// @brief Calculate the hash of the number, used to find it as a key of a Hash.

@@ -5,6 +5,7 @@
 
 void create_true_class()
 {
+  /// @brief The class of true, the result of a condition which is met.
   lavi::lang::true_class = lavi::lang::klass::create_builtin("True");
 
   /// @brief Get the hash of true, used to find it as a key of a Hash.

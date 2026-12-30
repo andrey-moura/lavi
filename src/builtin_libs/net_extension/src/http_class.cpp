@@ -10,6 +10,7 @@ extern std::shared_ptr<lavi::lang::klass> response_class;
 
 void create_http_class()
 {
+  /// @brief An HTTP client. It needs import :net.
   http_class = lavi::lang::klass::create_builtin("Net::HTTP");
   /// @brief Send a GET request and wait for the response. HTTPS is not supported.
   /// @param url A String with the URL and its path, such as 'http://example.com/'.

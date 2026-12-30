@@ -1587,6 +1587,8 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_inline(cons
   return ret;
 }
 
+extern void create_global_functions(lavi::lang::interpreter_context& global_context);
+
 void lavi::lang::interpreter::init()
 {
   // The global context. It will not be popped until the end of the program.
@@ -1602,13 +1604,7 @@ void lavi::lang::interpreter::init()
     load(klass);
   }
 
-  for(const auto& variable : lavi::lang::std_class->variables) {
-    global_context->variables[variable.first] = variable.second;
-  }
-
-  for(const auto& function : lavi::lang::std_class->functions) {
-    global_context->functions[function.first] = function.second;
-  }
+  create_global_functions(*global_context);
 }
 
 void lavi::lang::interpreter::load_extension(lavi::lang::extension* extension)

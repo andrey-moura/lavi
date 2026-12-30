@@ -12,6 +12,7 @@ static bool utf8_is_multibyte_character_continuation(const char& c)
 
 void create_string_class()
 {
+  /// @brief A text in UTF-8. Most of the positions are in bytes, and not in characters.
   lavi::lang::string_class = lavi::lang::klass::create_builtin("String");
 
   /// @brief Get the string as it is written in the code.

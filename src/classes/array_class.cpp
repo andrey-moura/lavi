@@ -7,6 +7,7 @@
 
 void create_array_class()
 {
+  /// @brief A list of objects of any class, in order. The first position is 0.
   lavi::lang::array_class = lavi::lang::klass::create_builtin("Array");
 
   /// @brief Convert the array to a string, such as [1, "a"].

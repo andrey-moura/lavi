@@ -5,6 +5,7 @@
 
 void create_random_class()
 {
+  /// @brief Generates random numbers.
   lavi::lang::random_class = lavi::lang::klass::create_builtin("Random");
   /// @brief Generate a random number. It is not safe for cryptography.
   /// @return An Integer between INT_MIN and INT_MAX, including both.
