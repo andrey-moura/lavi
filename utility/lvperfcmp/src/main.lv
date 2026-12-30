@@ -1,6 +1,6 @@
 // Called as 'lavi project run <project> <script> [--versions=<folder>]'
 //
-// Compares the time which a script takes in the last 1.9.x release and in the
+// Compares the time which a script takes in the last 1.10.x release and in the
 // current project, or in each project inside the given folder.
 fn help
   out "Usage: lvperfcmp <script> [--versions=<folder>]\n"
@@ -11,12 +11,12 @@ fn help
   out '    Each version is a folder with the source code of Lavi.'
 end
 
-// Returns the last 1.9.x release, or null. The source code is downloaded once.
+// Returns the last 1.10.x release, or null. The source code is downloaded once.
 fn old_version
   Dir.create('build')
 
   var tag_file = 'build/lvperfcmp-tag.txt'
-  var command = 'git tag --list "1.9.*" --sort=-version:refname'
+  var command = 'git tag --list "1.10.*" --sort=-version:refname'
 
   return null if system("${command} > ${tag_file}") != 0
 
@@ -114,7 +114,7 @@ end
 var old = old_version
 
 if old == null
-  out 'Could not get the last 1.9.x release'
+  out 'Could not get the last 1.10.x release'
   return 1
 end
 
