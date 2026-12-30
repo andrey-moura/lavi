@@ -277,19 +277,12 @@ jobs:
 
       - name: Fail if tag already exists
         run: |
-          TAG=v${{ steps.version.outputs.version }}
+          TAG=${{ steps.version.outputs.version }}
 
-          if git rev-parse "$TAG" >/dev/null 2>&1; then
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
             echo "Tag already exists: $TAG"
             exit 1
           fi
-
-      - name: Create tag
-        run: |
-          TAG=${{ steps.version.outputs.version }}
-
-          git tag "$TAG"
-          git push origin "$TAG"
 
       - name: Download artifacts
         uses: actions/download-artifact@v4
@@ -305,34 +298,39 @@ jobs:
           find artifacts -name '*.tar.gz' -exec sha256sum {} \; \
             > SHA256SUMS.txt
 
-      - name: Generate release notes (feat/fix only)
-        id: release_notes
+      - name: Generate release notes
         run: |
-          TAG="v${{ steps.version.outputs.version }}"
-
-          PREVIOUS_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
-
-          if [ -z "$PREVIOUS_TAG" ]; then
-            echo "No previous tag found"
-            RANGE=""
-          else
+          TAG=${{ steps.version.outputs.version }}
+          PREVIOUS_TAG=$(git tag --merged HEAD --sort=-version:refname |
+            grep -Em1 '^[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          RANGE=HEAD
+          if [ -n "$PREVIOUS_TAG" ]; then
             RANGE="$PREVIOUS_TAG..HEAD"
           fi
 
-          echo "## Release $TAG" > RELEASE_NOTES.md
-          echo "" >> RELEASE_NOTES.md
+          CHANGES=$(git log "$RANGE" --format='- %s (%h)')
+          FEATURES='^- (add|feature|feat)\b'
+          FIXES='^- fix(es)?\b'
 
-          echo "### Features" >> RELEASE_NOTES.md
-          git log $RANGE --pretty=format:"- %s (%h)" --grep="^feat" >> RELEASE_NOTES.md || true
+          {
+            echo "## Release $TAG"
+            echo
+            echo "### Features"
+            grep -Ei "$FEATURES" <<< "$CHANGES" || true
+            echo
+            echo "### Fixes"
+            grep -Ei "$FIXES" <<< "$CHANGES" || true
+            echo
+            echo "### Other changes"
+            grep -Eiv -e "$FEATURES" -e "$FIXES" <<< "$CHANGES" || true
+          } > RELEASE_NOTES.md
 
-          echo "" >> RELEASE_NOTES.md
-          echo "### Fixes" >> RELEASE_NOTES.md
-          git log $RANGE --pretty=format:"- %s (%h)" --grep="^fix" >> RELEASE_NOTES.md || true
+      - name: Create tag
+        run: |
+          TAG=${{ steps.version.outputs.version }}
 
-          echo "" >> RELEASE_NOTES.md
-          echo "### Other changes" >> RELEASE_NOTES.md
-          git log $RANGE --pretty=format:"- %s (%h)" \
-            --invert-grep --grep="^feat" --grep="^fix" >> RELEASE_NOTES.md || true
+          git tag "$TAG"
+          git push origin "$TAG"
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2

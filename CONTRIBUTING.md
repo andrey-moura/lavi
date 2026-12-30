@@ -68,10 +68,11 @@ release `1.10.0`, when `master` is `1.10.0-beta` and the stable branch is
 
 4. Wait for the CI of `1.10.x`. It creates the tag and the release, and uploads
    the files.
-5. Write the release notes, because the ones created by the CI are not
-   complete. Compare with the last stable release, such as `1.9.19...1.10.0`,
-   and use the sections `Breaking changes`, `Features`, `Fixes` and
-   `Other changes`:
+5. Review the release notes created by the CI. It lists the commits since
+   the last stable release (for example, `1.9.19...1.10.0`) under `Features`,
+   `Fixes` and `Other changes`. Add a `Breaking changes` section if needed.
+   To update the release, save the edited notes in `notes.md` and run the
+   following command.
 
    ```sh
    gh release edit 1.10.0 --notes-file notes.md
