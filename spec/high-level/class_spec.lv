@@ -426,6 +426,39 @@ describe 'class' do
       var d = Dog.new
       expect(d.bark).to eq('woof')
     end
+    context 'when the object is only used by an attribute' do
+      class InheritedLink
+        var link = null
+        var value = 7
+
+        fn set_link(object)
+          link = object
+        end
+
+        fn inherited_value
+          value
+        end
+      end
+
+      class DerivedLink extends InheritedLink
+      end
+
+      it 'keeps the functions of the base after calling the owner' do
+        var owner = DerivedLink.new
+        owner.set_link(DerivedLink.new)
+        owner.inherited_value
+
+        expect(owner.link.inherited_value).to eq(7)
+      end
+
+      it 'keeps the variables of the base after calling the owner' do
+        var owner = InheritedLink.new
+        owner.set_link(DerivedLink.new)
+        owner.inherited_value
+
+        expect(owner.link.value).to eq(7)
+      end
+    end
     context 'not defined' do
       context 'when the class is not used' do
         it 'does not throw error' do
