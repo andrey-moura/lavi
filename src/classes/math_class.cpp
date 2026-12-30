@@ -52,6 +52,14 @@ void create_math_class()
     return lavi::lang::api::to_object(interpreter, std::cos(number_param(interpreter, 0)));
   });
 
+  /// @brief Calculate the square root of a number.
+  /// @param x The number: an Integer, a Float or a Double.
+  /// @return A Double. It is NaN when x is negative.
+  /// @throws lavi::lang::exception A TypeError when x is not a number.
+  math_class->define_function("sqrt", { "x" }, [](lavi::lang::interpreter* interpreter) {
+    return lavi::lang::api::to_object(interpreter, std::sqrt(number_param(interpreter, 0)));
+  });
+
   /// @brief Round a number down.
   /// @param x The number: an Integer, a Float or a Double.
   /// @return A Double with the largest whole number which is not greater than x.
