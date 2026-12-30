@@ -1,5 +1,5 @@
 // Runs the lvdoc project with all the arguments:
-// lavi lvdoc --folder <folder> [--folder <folder>...]
+// lavi lvdoc [--folder <folder>...] [--import <extension>...]
 var command = "\"${__args__[0]}\" project run \"${__dir__}/lvdoc\""
 var i = 2
 

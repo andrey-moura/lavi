@@ -43,6 +43,7 @@ end
 fn json_class(documented_class)
   var result = "  ${json_string(documented_class.name)}: {\n"
 
+  result += "    \"comment\": ${json_string(documented_class.comment)},\n"
   result += json_functions('functions', documented_class.functions)
   result += ",\n"
   result += json_functions(

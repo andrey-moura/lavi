@@ -1,43 +1,75 @@
-// Called as 'lavi project run <project> --folder <folder> [--folder <folder>...]'
+// Called as 'lavi project run <project> [--folder <folder>...]
+// [--import <extension>...]'
 //
-// Writes a JSON with the functions of the Lavi classes which are created by the
-// C++ files inside the folders, and their Doxygen comments:
+// Writes a JSON with the Lavi classes which are defined in C++, and the Doxygen
+// comments of the classes and of their functions:
 //
 // {
 //   "<class>": {
+//     "comment": "<comment, or null>",
 //     "functions": [
 //       { "name": "<function>", "comment": "<comment, or null>" }
 //     ],
 //     "instance_functions": [<the same, for the functions of the objects>]
 //   }
 // }
+//
+// The names of the operators have a prefix, such as "operator==".
+//
+// The class "*" has the functions which all classes have.
+import :yaml
 
 fn help
-  out 'Usage: lvdoc --folder <folder> [--folder <folder>...]'
+  out 'Usage: lvdoc [--folder <folder>...] [--import <extension>...]'
+  out "Run it from the root of the source code of Lavi.\n"
+  out 'Options:'
+  out '  --folder <folder>'
+  out '    Only writes the classes defined inside the folder.'
+  out '  --import <extension>'
+  out '    Imports an extension, so its classes are also written.'
+  out '    The extensions of Lavi are always imported.'
 end
 
-// Reads the C++ files of the folder and of its subfolders, sorted by path
-fn read_folder(reader, folder)
-  ['**/*.cpp', '**/*.hpp', '**/*.h'].each do (pattern)
-    Dir.new(folder).glob(pattern).sort.each do (path)
-      reader.read(File.read_all_lines(path))
-    end
+// The path relative to the current folder, without the '/' at the end
+fn relative_folder(folder)
+  var path = folder
+  var current = "${Dir.current}/"
+
+  if path.starts_with?(current)
+    path = path.slice(current.size, path.size * 4)
   end
+
+  path = path.slice(2, path.size * 4) if path.starts_with?('./')
+  path = path.slice(0, path.size - 1) if path.ends_with?('/')
+  path
 end
 
 var folders = []
+var extensions = []
 var valid = true
-var option = '--folder='
 var i = 4
 
 loop while i < __args__.size
   var argument = __args__[i]
+  var value = null
 
-  if argument.starts_with?(option)
-    folders.push(argument.slice(option.size, argument.size * 4))
-  else if argument == '--folder' && i + 1 < __args__.size
+  if argument.starts_with?('--folder=')
+    value = argument.slice(9, argument.size * 4)
+    argument = '--folder'
+  else if argument.starts_with?('--import=')
+    value = argument.slice(9, argument.size * 4)
+    argument = '--import'
+  else
     i += 1
-    folders.push(__args__[i])
+    value = __args__[i]
+  end
+
+  if value == null
+    valid = false
+  else if argument == '--folder'
+    folders.push(value)
+  else if argument == '--import'
+    extensions.push(value)
   else
     valid = false
   end
@@ -45,7 +77,7 @@ loop while i < __args__.size
   i += 1
 end
 
-if folders.empty? || !valid
+unless valid
   help
   return 1
 end
@@ -61,15 +93,17 @@ loop while i < folders.size
   i += 1
 end
 
-var reader = CppReader.new
+import :net
 
-folders.each do (folder)
-  read_folder(reader, folder)
+extensions.each do (extension)
+  import extension
 end
 
-reader.finish
+var source_folders = folders.map do (folder)
+  relative_folder(folder)
+end
 
-out json_classes(reader.classes)
+out json_classes(DocReader.new(source_folders).read)
 
 // The value of the last expression is the exit code
 0
