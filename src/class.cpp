@@ -145,6 +145,12 @@ static std::shared_ptr<lavi::lang::function> function_from_given_block(lavi::lan
   function->storage_type = lavi::lang::function_storage_type::instance_function;
   function->lexical_context = context->given_block_lexical_context;
 
+  if(context->caller_node) {
+    if(auto* name_node = context->caller_node->child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname)) {
+      function->position = name_node->token();
+    }
+  }
+
   if(function->lexical_context) {
     if(function->lexical_context->given_block) {
       function->lexical_given_block = *function->lexical_context->given_block;
@@ -164,7 +170,7 @@ static std::shared_ptr<lavi::lang::function> function_from_given_block(lavi::lan
 // The init of the classes which do not define one. It is only one object, so api::call can recognize it.
 const std::shared_ptr<lavi::lang::function>& lavi::lang::default_init()
 {
-  static const auto function = std::make_shared<lavi::lang::function>("init", [](lavi::lang::interpreter* interpreter) {
+  static const auto function = lavi::lang::function::create("init", [](lavi::lang::interpreter* interpreter) {
     auto base_instance = interpreter->current_context->self->base_instance;
     if(base_instance) {
       lavi::lang::api::call(
@@ -181,11 +187,12 @@ const std::shared_ptr<lavi::lang::function>& lavi::lang::default_init()
   return function;
 }
 
-std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view name)
+std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view name, source_position position)
 {
   auto klass = std::make_shared<lavi::lang::klass>(name);
+  klass->position = std::move(position);
 
-  klass->functions["define_function"] = std::make_shared<lavi::lang::function>("define_function", std::initializer_list<std::string>{ "name" }, [klass](lavi::lang::interpreter* interpreter) -> std::shared_ptr<lavi::lang::object> {
+  klass->define_function("define_function", { "name" }, [klass](lavi::lang::interpreter* interpreter) -> std::shared_ptr<lavi::lang::object> {
     auto name = interpreter->current_context->positional_params[0];
 
     if(name->klass != lavi::lang::string_class) {
@@ -202,7 +209,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
     return nullptr;
   });
 
-  klass->functions["subclasses"] = std::make_shared<lavi::lang::function>("subclasses", [klass](lavi::lang::interpreter* interpreter) {
+  klass->define_function("subclasses", [klass](lavi::lang::interpreter* interpreter) {
     std::vector<std::shared_ptr<lavi::lang::object>> subclasses;
     subclasses.reserve(klass->deriveds.size());
 
@@ -216,7 +223,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto type_instance_function = klass->instance_functions.find("class");
 
   if(type_instance_function == klass->instance_functions.end()) {
-    klass->instance_functions["class"] = std::make_shared<lavi::lang::function>("class", [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_instance_function("class", [klass](lavi::lang::interpreter* interpreter) {
       return lavi::lang::api::to_object(interpreter, klass);
     });
   }
@@ -224,7 +231,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto is_a_instance_function = klass->instance_functions.find("is_a?");
 
   if(is_a_instance_function == klass->instance_functions.end()) {
-    klass->instance_functions["is_a?"] = std::make_shared<lavi::lang::function>("is_a?", std::initializer_list<std::string>{ "other" }, [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_instance_function("is_a?", { "other" }, [klass](lavi::lang::interpreter* interpreter) {
       auto other_object = interpreter->current_context->positional_params[0];
       auto other_class = other_object->as<std::shared_ptr<lavi::lang::klass>>();
 
@@ -239,7 +246,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   }
 
   // Runs a block with the object as self. Without a block, it runs the block given to the function which calls it.
-  klass->instance_functions["instance_eval"] = std::make_shared<lavi::lang::function>("instance_eval", [](lavi::lang::interpreter* interpreter) {
+  klass->define_instance_function("instance_eval", [](lavi::lang::interpreter* interpreter) {
     auto object = interpreter->current_context->self;
     auto* block = interpreter->current_context->given_block;
     auto native_block = interpreter->current_context->given_native_block;
@@ -280,7 +287,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto to_string_instance_function = klass->instance_functions.find("to_string");
 
   if(to_string_instance_function == klass->instance_functions.end()) {
-    klass->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_instance_function("to_string", [klass](lavi::lang::interpreter* interpreter) {
       return lavi::lang::api::to_object(interpreter, interpreter->current_context->self->default_string_representation());
     });
   }
@@ -288,7 +295,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto hash_instance_function = klass->instance_functions.find("hash");
 
   if(hash_instance_function == klass->instance_functions.end()) {
-    klass->instance_functions["hash"] = std::make_shared<lavi::lang::function>("hash", [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_instance_function("hash", [klass](lavi::lang::interpreter* interpreter) {
       // Default hash: the pointer of the object
       auto object = interpreter->current_context->self;
       void* ptr = object.get();
@@ -301,7 +308,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto eq_function = klass->functions.find("==");
 
   if(eq_function == klass->functions.end()) {
-    klass->functions["=="] = std::make_shared<lavi::lang::function>("==", std::initializer_list<std::string>{ "other" }, [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_function("==", { "other" }, [klass](lavi::lang::interpreter* interpreter) {
       if(interpreter->current_context->positional_params[0]->klass != lavi::lang::class_class) {
         return lavi::lang::api::to_object(interpreter, false);
       }
@@ -316,7 +323,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto eq_instance_function = klass->instance_functions.find("==");
 
   if(eq_instance_function == klass->instance_functions.end()) {
-    klass->instance_functions["=="] = std::make_shared<lavi::lang::function>("==", std::initializer_list<std::string>{ "other" }, [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_instance_function("==", { "other" }, [klass](lavi::lang::interpreter* interpreter) {
       auto object = interpreter->current_context->self.get();
       auto other_object = interpreter->current_context->positional_params[0].get();
 
@@ -328,7 +335,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto ne_instance_function = klass->instance_functions.find("!=");
 
   if(ne_instance_function == klass->instance_functions.end()) {
-    klass->instance_functions["!="] = std::make_shared<lavi::lang::function>("!=", std::initializer_list<std::string>{ "other" }, [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_instance_function("!=", { "other" }, [klass](lavi::lang::interpreter* interpreter) {
       auto object = interpreter->current_context->self.get();
       auto other_object = interpreter->current_context->positional_params[0].get();
 
@@ -340,7 +347,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto ne_function = klass->functions.find("!=");
 
   if(ne_function == klass->functions.end()) {
-    klass->functions["!="] = std::make_shared<lavi::lang::function>("!=", std::initializer_list<std::string>{ "other" }, [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_function("!=", { "other" }, [klass](lavi::lang::interpreter* interpreter) {
       if(interpreter->current_context->positional_params[0]->klass != lavi::lang::class_class) {
         return lavi::lang::api::to_object(interpreter, true);
       }
@@ -355,7 +362,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto inspect_function = klass->functions.find("inspect");
 
   if(inspect_function == klass->functions.end()) {
-    klass->functions["inspect"] = std::make_shared<lavi::lang::function>("inspect", [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_function("inspect", [klass](lavi::lang::interpreter* interpreter) {
       return lavi::lang::api::to_object(interpreter, klass->name);
     });
   }
@@ -363,7 +370,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto inspect_instance_function = klass->instance_functions.find("inspect");
 
   if(inspect_instance_function == klass->instance_functions.end()) {
-    klass->instance_functions["inspect"] = std::make_shared<lavi::lang::function>("inspect", [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_instance_function("inspect", [klass](lavi::lang::interpreter* interpreter) {
       auto object = interpreter->current_context->self;
       return lavi::lang::api::call(interpreter, "to_string", object);
     });
@@ -372,7 +379,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto class_instance_function = klass->instance_functions.find("class");
 
   if(class_instance_function == klass->instance_functions.end()) {
-    klass->instance_functions["class"] = std::make_shared<lavi::lang::function>("class", [](lavi::lang::interpreter* interpreter) {
+    klass->define_instance_function("class", [](lavi::lang::interpreter* interpreter) {
       return lavi::lang::api::to_object(interpreter, interpreter->current_context->self->klass);
     });
   }
@@ -380,7 +387,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto present_instance_function = klass->instance_functions.find("present?");
 
   if(present_instance_function == klass->instance_functions.end()) {
-    klass->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_instance_function("present?", [klass](lavi::lang::interpreter* interpreter) {
       auto object = interpreter->current_context->self;
 
       // Default presence: objects that define empty? are present when not empty
@@ -397,7 +404,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto to_string_function = klass->functions.find("to_string");
 
   if(to_string_function == klass->functions.end()) {
-    klass->functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_function("to_string", [klass](lavi::lang::interpreter* interpreter) {
       return lavi::lang::api::to_object(interpreter, klass->name);
     });
   }
@@ -405,7 +412,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   auto name_function = klass->functions.find("name");
 
   if(name_function == klass->functions.end()) {
-    klass->functions["name"] = std::make_shared<lavi::lang::function>("name", [klass](lavi::lang::interpreter* interpreter) {
+    klass->define_function("name", [klass](lavi::lang::interpreter* interpreter) {
       return lavi::lang::api::to_object(interpreter, klass->name);
     });
   }
@@ -413,10 +420,48 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
   return klass;
 }
 
-std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create_builtin(std::string_view name)
+std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create_builtin(std::string_view name, std::source_location location)
 {
-  auto klass = create(name);
+  auto klass = create(name, location);
   klass->is_defined = true;
   builtin_classes.push_back(klass);
   return klass;
+}
+
+void lavi::lang::klass::define_function(
+  std::string_view name,
+  std::vector<std::string> params,
+  lavi::lang::native_block block,
+  std::source_location location
+)
+{
+  functions[std::string(name)] = lavi::lang::function::create(name, std::move(params), std::move(block), location);
+}
+
+void lavi::lang::klass::define_function(
+  std::string_view name,
+  lavi::lang::native_block block,
+  std::source_location location
+)
+{
+  functions[std::string(name)] = lavi::lang::function::create(name, std::move(block), location);
+}
+
+void lavi::lang::klass::define_instance_function(
+  std::string_view name,
+  std::vector<std::string> params,
+  lavi::lang::native_block block,
+  std::source_location location
+)
+{
+  instance_functions[std::string(name)] = lavi::lang::function::create(name, std::move(params), std::move(block), location);
+}
+
+void lavi::lang::klass::define_instance_function(
+  std::string_view name,
+  lavi::lang::native_block block,
+  std::source_location location
+)
+{
+  instance_functions[std::string(name)] = lavi::lang::function::create(name, std::move(block), location);
 }

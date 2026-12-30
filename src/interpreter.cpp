@@ -59,6 +59,11 @@ std::shared_ptr<lavi::lang::function> execute_method_definition(const lavi::lang
   method->positional_params = std::move(positional_params);
   method->named_params = std::move(named_params);
   method->block_ast = class_child;
+
+  if(auto* name_node = class_child.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname)) {
+    method->position = name_node->token();
+  }
+
   return method;
 }
 
@@ -488,6 +493,13 @@ static std::shared_ptr<lavi::lang::klass> do_execute_classdecl(lavi::lang::inter
     }
   }
 
+  // The first definition, when the class is opened again
+  if(!klass->is_defined) {
+    if(auto* name_node = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_declname)) {
+      klass->position = name_node->token();
+    }
+  }
+
   klass->is_defined = true;
 
   auto baseclass_node = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_classdecl_base);
@@ -582,7 +594,7 @@ void lavi::lang::interpreter::define_class_body(const std::shared_ptr<lavi::lang
           }
 
           return lavi::lang::api::to_object(interpreter, it->second->as<std::string>() == enum_child_name);
-        });
+        }, enum_child.token());
       }
     }
     break;
@@ -1771,7 +1783,7 @@ void lavi::lang::interpreter::update_current_context()
   current_context = stack.back();
 
   // Created only once, because this is executed in each function call
-  static const auto respond_to = std::make_shared<lavi::lang::function>("respond_to?", std::initializer_list<std::string>{ "function" }, [](lavi::lang::interpreter* interpreter) {
+  static const auto respond_to = lavi::lang::function::create("respond_to?", { "function" }, [](lavi::lang::interpreter* interpreter) {
     auto function_name_object = interpreter->current_context->positional_params[0];
     auto& function_name = function_name_object->as<std::string>();
 
@@ -1800,7 +1812,7 @@ void lavi::lang::interpreter::update_current_context()
     return lavi::lang::api::to_object(interpreter, false);
   });
 
-  static const auto send = std::make_shared<lavi::lang::function>("send", std::initializer_list<std::string>{ "function"}, [](lavi::lang::interpreter* interpreter) -> std::shared_ptr<lavi::lang::object> {
+  static const auto send = lavi::lang::function::create("send", { "function" }, [](lavi::lang::interpreter* interpreter) -> std::shared_ptr<lavi::lang::object> {
     auto function_object = interpreter->current_context->positional_params[0];
     auto& function_string = function_object->as<std::string>();
 

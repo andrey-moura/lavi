@@ -10,7 +10,7 @@ void create_integer_class()
 
   /// @brief Calculate the hash of the number, used to find it as a key of a Hash.
   /// @return An Integer. Equal numbers of this class have the same hash.
-  lavi::lang::integer_class->instance_functions["hash"] = std::make_shared<lavi::lang::function>("hash", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::integer_class->define_instance_function("hash", [](lavi::lang::interpreter* interpreter) {
     auto value = interpreter->current_context->self->as<lavi::lang::int_t>();
 
     return lavi::lang::object::instantiate(interpreter, lavi::lang::integer_class, (lavi::lang::int_t)std::hash<lavi::lang::int_t>{}(value));
@@ -18,7 +18,7 @@ void create_integer_class()
 
   /// @brief Check if the number is different from zero.
   /// @return False if the number is zero, true otherwise.
-  lavi::lang::integer_class->instance_functions["present?"] = std::make_shared<lavi::lang::function>("present?", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::integer_class->define_instance_function("present?", [](lavi::lang::interpreter* interpreter) {
     lavi::lang::int_t i = interpreter->current_context->self->as<lavi::lang::int_t>();
     
     if(i == 0) {
@@ -30,7 +30,7 @@ void create_integer_class()
 
   /// @brief Convert the number to a string, in base 10.
   /// @return A String.
-  lavi::lang::integer_class->instance_functions["to_string"] = std::make_shared<lavi::lang::function>("to_string", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::integer_class->define_instance_function("to_string", [](lavi::lang::interpreter* interpreter) {
     lavi::lang::int_t value = interpreter->current_context->self->as<lavi::lang::int_t>();
 
     return lavi::lang::api::to_object(interpreter, std::to_string(value));
@@ -38,7 +38,7 @@ void create_integer_class()
 
   /// @brief Get the number as it is written in the code. Same as to_string.
   /// @return A String.
-  lavi::lang::integer_class->instance_functions["inspect"] = std::make_shared<lavi::lang::function>("inspect", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::integer_class->define_instance_function("inspect", [](lavi::lang::interpreter* interpreter) {
     lavi::lang::int_t value = interpreter->current_context->self->as<lavi::lang::int_t>();
 
     return lavi::lang::api::to_object(interpreter, std::to_string(value));
@@ -47,7 +47,7 @@ void create_integer_class()
   /// @brief Check if the number is different from zero.
   /// @note It also returns true for negative numbers.
   /// @return False if the number is zero, true otherwise.
-  lavi::lang::integer_class->instance_functions["positive?"] = std::make_shared<lavi::lang::function>("positive?", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::integer_class->define_instance_function("positive?", [](lavi::lang::interpreter* interpreter) {
     lavi::lang::int_t value = interpreter->current_context->self->as<lavi::lang::int_t>();
 
     if(value == 0) {
@@ -61,7 +61,7 @@ void create_integer_class()
   /// @note All the calls receive the same object, which changes after each one.
   /// @return null. The block is not called when the number is zero or negative.
   /// @throws std::runtime_error When the number is positive and no block is given.
-  lavi::lang::integer_class->instance_functions["times"] = std::make_shared<lavi::lang::function>("times", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::integer_class->define_instance_function("times", [](lavi::lang::interpreter* interpreter) {
     lavi::lang::int_t value = interpreter->current_context->self->as<lavi::lang::int_t>();
 
     if(value <= 0) {

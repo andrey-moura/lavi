@@ -10,7 +10,7 @@ void create_system_class()
   /// @brief Get the name of the operating system.
   /// @return The String "Windows", "Linux" or "WebAssembly".
   /// @throws std::runtime_error When the operating system is not supported.
-  lavi::lang::system_class->functions["OS"] = std::make_shared<lavi::lang::function>("OS", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::system_class->define_function("OS", [](lavi::lang::interpreter* interpreter) {
     std::string_view current_os_name;
     #ifdef _WIN32
       current_os_name = "Windows";
@@ -26,7 +26,7 @@ void create_system_class()
 
   /// @brief Check if the program is running on Windows.
   /// @return True on Windows, false otherwise.
-  lavi::lang::system_class->functions["windows?"]     = std::make_shared<lavi::lang::function>("windows?", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::system_class->define_function("windows?", [](lavi::lang::interpreter* interpreter) {
 #ifdef _WIN32
     return lavi::lang::api::to_object(interpreter, true);
 #else
@@ -36,7 +36,7 @@ void create_system_class()
 
   /// @brief Check if the program is running on Linux.
   /// @return True on Linux, false otherwise.
-  lavi::lang::system_class->functions["linux?"]       = std::make_shared<lavi::lang::function>("linux?", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::system_class->define_function("linux?", [](lavi::lang::interpreter* interpreter) {
 #ifdef __linux__
     return lavi::lang::api::to_object(interpreter, true);
 #else
@@ -46,7 +46,7 @@ void create_system_class()
 
   /// @brief Check if the program is running on WebAssembly.
   /// @return True on WebAssembly, false otherwise.
-  lavi::lang::system_class->functions["web_assembly?"] = std::make_shared<lavi::lang::function>("web_assembly?", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::system_class->define_function("web_assembly?", [](lavi::lang::interpreter* interpreter) {
 #ifdef __wasm__
     return lavi::lang::api::to_object(interpreter, true);
 #else

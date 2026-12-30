@@ -49,7 +49,7 @@ void create_andy_config_class()
 
   /// @brief Get the folder where the source code of Lavi is installed.
   /// @return A Path.
-  lavi::lang::andy_config_class->functions["src_dir"]  = std::make_shared<lavi::lang::function>("src_dir", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::andy_config_class->define_function("src_dir", [](lavi::lang::interpreter* interpreter) {
     return lavi::lang::api::to_object(interpreter, std::move(lavi::lang::config::src_dir()));
   });
 
@@ -60,7 +60,7 @@ void create_andy_config_class()
   /// @return A Path with the build folder.
   /// @throws std::runtime_error When the folder can't be created, or when other users
   /// can change it.
-  lavi::lang::andy_config_class->functions["use_build_dir_of"] = std::make_shared<lavi::lang::function>("use_build_dir_of", std::initializer_list<std::string>{"project"}, [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::andy_config_class->define_function("use_build_dir_of", {"project"}, [](lavi::lang::interpreter* interpreter) {
     const std::filesystem::path project = interpreter->current_context->positional_params[0]->as<std::string>();
 
     // The full path of the project is kept, so each project has its own folder
@@ -72,25 +72,25 @@ void create_andy_config_class()
 
   /// @brief Get the version of Lavi.
   /// @return A String.
-  lavi::lang::andy_config_class->functions["version"]  = std::make_shared<lavi::lang::function>("version", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::andy_config_class->define_function("version", [](lavi::lang::interpreter* interpreter) {
     return lavi::lang::api::to_object(interpreter, std::string(lavi::lang::config::version));
   });
 
   /// @brief Get the build type of Lavi, such as Release.
   /// @return A String.
-  lavi::lang::andy_config_class->functions["build"]    = std::make_shared<lavi::lang::function>("build", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::andy_config_class->define_function("build", [](lavi::lang::interpreter* interpreter) {
     return lavi::lang::api::to_object(interpreter, std::string(lavi::lang::config::build));
   });
 
   /// @brief Get the version of C++ used to build Lavi.
   /// @return A String.
-  lavi::lang::andy_config_class->functions["cpp"]      = std::make_shared<lavi::lang::function>("cpp", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::andy_config_class->define_function("cpp", [](lavi::lang::interpreter* interpreter) {
     return lavi::lang::api::to_object(interpreter, std::string(lavi::lang::config::cpp));
   });
 
   /// @brief Get the C++ compiler used to build Lavi.
   /// @return A String.
-  lavi::lang::andy_config_class->functions["compiler"] = std::make_shared<lavi::lang::function>("compiler", [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::andy_config_class->define_function("compiler", [](lavi::lang::interpreter* interpreter) {
     return lavi::lang::api::to_object(interpreter, std::string(lavi::lang::config::compiler));
   });
 }

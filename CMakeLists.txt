@@ -40,6 +40,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/src/builtin_libs/yaml_extension/CMakeLists.tx
 add_library(lavi-lang
     ${CMAKE_CURRENT_LIST_DIR}/src/api.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/function.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/source_position.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/preprocessor.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/extension.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/error.cpp

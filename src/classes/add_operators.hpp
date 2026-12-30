@@ -169,7 +169,7 @@ namespace lavi
     T& value = interpreter->current_context->self->as<T>(); \
     value = lavi::lang::calculate<#op[0]>(interpreter, value, static_cast<T>(1)); \
     return interpreter->current_context->self->shared_from_this(); \
-  })
+  }, std::source_location::current())
 
 #define BINARY_ASSIGNMENT_OPERATOR(op, T) \
   lavi::lang::function(#op, { "other" }, [](lavi::lang::interpreter* interpreter) { \
@@ -186,7 +186,7 @@ namespace lavi
       throw std::runtime_error("undefined operator " #op " (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")"); \
     } \
     return interpreter->current_context->self->shared_from_this(); \
-  })
+  }, std::source_location::current())
 
 #define BINARY_COMPARISON_OPERATOR(op, T) \
   lavi::lang::function(#op, { "other" }, [](lavi::lang::interpreter* interpreter) { \
@@ -204,7 +204,7 @@ namespace lavi
       throw std::runtime_error("undefined operator " #op " (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")"); \
     } \
     return lavi::lang::api::to_object(interpreter, comparison_result); \
-  })
+  }, std::source_location::current())
 
 #define BINARY_ARITHMETIC_OPERATOR(op, T) \
   lavi::lang::function(#op, { "other" }, [](lavi::lang::interpreter* interpreter) { \
@@ -222,7 +222,7 @@ namespace lavi
       throw std::runtime_error("undefined operator " #op " (" + std::string(interpreter->current_context->self->klass->name) + ", " + std::string(params[0]->klass->name) + ")"); \
     } \
     return lavi::lang::object::instantiate(interpreter, object->klass, value); \
-  })
+  }, std::source_location::current())
 
 namespace lavi
 {
@@ -342,7 +342,7 @@ namespace lavi
         /// @param other An Integer. It must not be zero.
         /// @return A new Integer, with the sign of this number.
         /// @throws std::runtime_error When other is not an Integer.
-        klass->instance_functions["%"] = std::make_shared<lavi::lang::function>("%", std::initializer_list<std::string>{ "other" }, [](lavi::lang::interpreter* interpreter) {
+        klass->define_instance_function("%", { "other" }, [](lavi::lang::interpreter* interpreter) {
           auto object = interpreter->current_context->self->shared_from_this();
           auto other = interpreter->current_context->positional_params[0];
           if(other->klass != lavi::lang::integer_class) {

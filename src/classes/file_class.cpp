@@ -25,7 +25,7 @@ void create_file_class()
   /// @param content The String to write.
   /// @return null.
   /// @throws std::runtime_error When the file is not open.
-  lavi::lang::file_class->instance_functions["write"] = std::make_shared<lavi::lang::function>("write", std::initializer_list<std::string>{"content"}, [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::file_class->define_instance_function("write", {"content"}, [](lavi::lang::interpreter* interpreter) {
     std::shared_ptr<lavi::lang::object> self = interpreter->current_context->self;
     std::shared_ptr<lavi::lang::object> content_object = interpreter->current_context->positional_params[0];
     std::string content = content_object->as<std::string>();
@@ -40,7 +40,7 @@ void create_file_class()
   /// @param path A String or a Path.
   /// @return True if the file can be opened, false otherwise.
   /// @throws std::runtime_error When path is not a String or a Path.
-  lavi::lang::file_class->functions["exists?"] = std::make_shared<lavi::lang::function>("exists?", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::file_class->define_function("exists?", {"path"}, [](lavi::lang::interpreter* interpreter) {
     std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
     std::filesystem::path path = to_path(path_object);
 
@@ -53,7 +53,7 @@ void create_file_class()
   /// @param path A String or a Path.
   /// @return A File.
   /// @throws std::runtime_error When path is not a String or a Path.
-  lavi::lang::file_class->functions["create"] = std::make_shared<lavi::lang::function>("create", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::file_class->define_function("create", {"path"}, [](lavi::lang::interpreter* interpreter) {
     std::filesystem::path path;
     std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
 
@@ -68,7 +68,7 @@ void create_file_class()
   /// @return A String with the content.
   /// @throws std::runtime_error When path is not a String or a Path, or when the file
   /// can't be opened.
-  lavi::lang::file_class->functions["read"] = std::make_shared<lavi::lang::function>("read", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::file_class->define_function("read", {"path"}, [](lavi::lang::interpreter* interpreter) {
     std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
     std::filesystem::path path = to_path(path_object);
 
@@ -81,7 +81,7 @@ void create_file_class()
   /// @return An Array of String, without the line breaks. It is empty when the file
   /// can't be opened.
   /// @throws std::runtime_error When path is not a String or a Path.
-  lavi::lang::file_class->functions["read_all_lines"] = std::make_shared<lavi::lang::function>("read_all_lines", std::initializer_list<std::string>{"path"}, [](lavi::lang::interpreter* interpreter) {
+  lavi::lang::file_class->define_function("read_all_lines", {"path"}, [](lavi::lang::interpreter* interpreter) {
     std::shared_ptr<lavi::lang::object> path_object = interpreter->current_context->positional_params[0];
     std::filesystem::path path = to_path(path_object);
     std::vector<std::shared_ptr<lavi::lang::object>> line_objects;

@@ -87,7 +87,7 @@ std::shared_ptr<lavi::lang::klass> create_yaml_class()
   /// false or null.
   /// @throws lavi::lang::exception A RuntimeError when the YAML is invalid, or when an
   /// integer does not fit in an Integer.
-  yaml_class->functions["parse"] = std::make_shared<lavi::lang::function>("parse", std::initializer_list<std::string>{ "what" }, [yaml_class](lavi::lang::interpreter* interpreter) {
+  yaml_class->define_function("parse", { "what" }, [yaml_class](lavi::lang::interpreter* interpreter) {
     std::string content;
 
     auto& what_object = interpreter->current_context->positional_params[0];

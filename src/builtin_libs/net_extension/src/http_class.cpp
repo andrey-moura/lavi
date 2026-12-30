@@ -16,7 +16,7 @@ void create_http_class()
   /// @return A Net::HTTP::Response, with the status code in status_code.
   /// @throws std::runtime_error When the connection or the reading of the response
   /// fails.
-  http_class->functions["get"] = std::make_shared<lavi::lang::function>("get", std::initializer_list<std::string>{ "url" }, [](lavi::lang::interpreter* interpreter) {
+  http_class->define_function("get", { "url" }, [](lavi::lang::interpreter* interpreter) {
     const auto& url = interpreter->current_context->positional_params[0]->as<std::string>();
 
     auto response = lavi::lang::http::get(url);

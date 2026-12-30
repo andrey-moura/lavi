@@ -24,14 +24,49 @@ namespace lavi {
       std::shared_ptr<lavi::lang::klass> base;
       std::vector<std::shared_ptr<lavi::lang::klass>> deriveds;
       bool is_defined = false;
+      // Where the class is defined. It is empty when it is not known.
+      source_position position;
 
       std::map<std::string, lavi::lang::parser::ast_node, std::less<>> instance_variables;
       std::map<std::string, std::shared_ptr<lavi::lang::function>, std::less<>> instance_functions;
       std::map<std::string, std::shared_ptr<lavi::lang::inline_function>, std::less<>> instance_inline_functions;
     public:
-      static std::shared_ptr<lavi::lang::klass> create(std::string_view name);
-      static LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> create_builtin(std::string_view name);
+      static std::shared_ptr<lavi::lang::klass> create(std::string_view name, source_position position = {});
+      static LAVI_EXPORT_SYMBOL std::shared_ptr<lavi::lang::klass> create_builtin(
+        std::string_view name,
+        std::source_location location = std::source_location::current()
+      );
       static void create_builtin_classes();
+    public:
+      /// @brief Define a function of the class, written in C++. Its position is the line of the call.
+      /// @param name The name used to call the function in Lavi.
+      /// @param params The parameters. Each one can be "name", "name = value" or "name: value".
+      /// @param block The code of the function.
+      LAVI_EXPORT_SYMBOL void define_function(
+        std::string_view name,
+        std::vector<std::string> params,
+        lavi::lang::native_block block,
+        std::source_location location = std::source_location::current()
+      );
+      /// @brief Define a function of the class without parameters.
+      LAVI_EXPORT_SYMBOL void define_function(
+        std::string_view name,
+        lavi::lang::native_block block,
+        std::source_location location = std::source_location::current()
+      );
+      /// @brief The same as define_function, for a function of the objects of the class.
+      LAVI_EXPORT_SYMBOL void define_instance_function(
+        std::string_view name,
+        std::vector<std::string> params,
+        lavi::lang::native_block block,
+        std::source_location location = std::source_location::current()
+      );
+      /// @brief Define a function of the objects of the class without parameters.
+      LAVI_EXPORT_SYMBOL void define_instance_function(
+        std::string_view name,
+        lavi::lang::native_block block,
+        std::source_location location = std::source_location::current()
+      );
     };
   };
 };
