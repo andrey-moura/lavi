@@ -46,6 +46,11 @@ namespace lavi
       /// @param function The function which will be executed in this context.
       void use_lexical_context_of(const lavi::lang::function& function);
 
+      /// @brief Set the context where the block of this context was written. The block uses its variables, and yields to
+      /// the block given to it.
+      /// @param parent The context where the block was written. It can be null.
+      void set_lexical_parent_of_block(std::shared_ptr<lavi::lang::interpreter_context> parent);
+
       // At the end, so it does not move the other members, which are used by the extensions already built
       /// @brief The names of the variables which are parameters. Their objects can also be used by the caller.
       std::set<std::string, std::less<>> parameters;

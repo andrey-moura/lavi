@@ -1307,7 +1307,7 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_yield(const
   // was written (captured at call time), not where yield is being executed.
   auto ctx = std::make_shared<interpreter_context>();
   ctx->is_block_context = true;
-  ctx->lexical_parent = current_context->given_block_lexical_context;
+  ctx->set_lexical_parent_of_block(current_context->given_block_lexical_context);
   stack.push_back(ctx);
   update_current_context();
 
@@ -1709,6 +1709,10 @@ void lavi::lang::interpreter::pop_context()
   }
 
   lavi::console::log_debug("Popping context");
+
+  // The context can still be used after this, when it was captured, but the block may not exist anymore
+  stack.back()->given_block = nullptr;
+  stack.back()->given_native_block = nullptr;
 
   stack.pop_back();
   update_current_context();

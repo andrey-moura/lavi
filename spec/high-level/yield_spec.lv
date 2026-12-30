@@ -113,5 +113,82 @@ describe 'yield' do
         expect(received).to eq('nothing')
       end
     end
+    context 'when it is inside another block' do
+      class YieldInsideBlock
+        var items = [1, 2, 3]
+
+        fn each_item
+          items.each do (item)
+            yield(item)
+          end
+        end
+
+        fn each_pair
+          items.each do (first)
+            items.each do (second)
+              yield(first, second)
+            end
+          end
+        end
+
+        fn each_forwarded
+          each_item do (item)
+            yield(item * 10)
+          end
+        end
+
+        fn inside_instance_eval
+          instance_eval do
+            yield(items.size)
+          end
+        end
+      end
+
+      it 'yields to the block given to the function' do
+        var received = []
+
+        YieldInsideBlock.new.each_item do (item)
+          received.push(item)
+        end
+
+        expect(received.join(',')).to eq('1,2,3')
+      end
+
+      it 'works with more than one level' do
+        var received = []
+
+        YieldInsideBlock.new.each_pair do (first, second)
+          received.push(first * second)
+        end
+
+        expect(received.join(',')).to eq('1,2,3,2,4,6,3,6,9')
+      end
+
+      it 'works when the other block is given to a function written in Lavi' do
+        var received = []
+
+        YieldInsideBlock.new.each_forwarded do (item)
+          received.push(item)
+        end
+
+        expect(received.join(',')).to eq('10,20,30')
+      end
+
+      it 'works inside instance_eval' do
+        var received = null
+
+        YieldInsideBlock.new.inside_instance_eval do (size)
+          received = size
+        end
+
+        expect(received).to eq(3)
+      end
+
+      it 'throws an error when no block was given to the function' do
+        expect do
+          YieldInsideBlock.new.each_item
+        end.to raise_error(RuntimeError, 'No block given to yield')
+      end
+    end
   end
 end
