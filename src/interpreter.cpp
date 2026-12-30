@@ -739,6 +739,25 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
     call_site_lexical_ctx = stack.back();
   }
 
+  // The left side of && and ||. It is executed before the right side, which is only executed if needed.
+  std::shared_ptr<lavi::lang::object> left_side = nullptr;
+
+  if(source_code.fn_object() && (function_name == "&&" || function_name == "||")) {
+    left_side = execute(source_code.fn_object()->childrens().front());
+
+    if(!left_side) {
+      left_side = lavi::lang::api::to_object(this, nullptr);
+    }
+
+    if(function_name == "&&" && left_side->klass == lavi::lang::false_class) {
+      return lavi::lang::api::to_object(this, false);
+    }
+
+    if(function_name == "||" && left_side->klass == lavi::lang::true_class) {
+      return lavi::lang::api::to_object(this, true);
+    }
+  }
+
   std::vector<std::shared_ptr<lavi::lang::object>> positional_params;
   std::map<std::string, std::shared_ptr<lavi::lang::object>, std::less<>> named_params;
 
@@ -797,6 +816,8 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
 
   if(assigned.object) {
     push_context_with_object(assigned.object);
+  } else if(left_side) {
+    push_context_with_object(left_side);
   } else {
     push_context_from_node_object_if_any(this, source_code);
   }
