@@ -138,4 +138,75 @@ describe 'Integer' do
       expect(min % -1).to eq(0)
     end
   end
+
+  describe 'bitwise operators' do
+    it 'calculates and, or and xor' do
+      expect(6 & 3).to eq(2)
+      expect(6 | 3).to eq(7)
+      expect(6 ^ 3).to eq(5)
+      expect(-1 & 255).to eq(255)
+      expect(5000000000 | 1).to eq(5000000001)
+    end
+
+    it 'does not change the numbers' do
+      var a = 6
+      var b = 3
+
+      expect(a & b).to eq(2)
+      expect(a | b).to eq(7)
+      expect(a ^ b).to eq(5)
+      expect(a << b).to eq(48)
+      expect(a >> 1).to eq(3)
+      expect(~a).to eq(-7)
+      expect(a).to eq(6)
+      expect(b).to eq(3)
+    end
+
+    it 'inverts the bits' do
+      expect(~0).to eq(-1)
+      expect(~5).to eq(-6)
+      expect(~-1).to eq(0)
+      expect(~~5).to eq(5)
+      expect(7 &~2).to eq(5)
+    end
+
+    it 'moves the bits' do
+      expect(1 << 4).to eq(16)
+      expect(-3 << 2).to eq(-12)
+      expect(256 >> 4).to eq(16)
+      expect(-5 >> 1).to eq(-3)
+      expect(5 << 0).to eq(5)
+    end
+
+    it 'moves the bits up to the limits' do
+      expect(1 << 62).to eq(4611686018427387904)
+      expect(-1 << 63).to eq(min)
+      expect(0 << 100).to eq(0)
+      expect(5 >> 100).to eq(0)
+      expect(-5 >> 100).to eq(-1)
+    end
+
+    it 'throws when the result does not fit' do
+      expect do
+        1 << 63
+      end.to raise_error(RuntimeError, 'Integer overflow')
+      expect do
+        1 << 64
+      end.to raise_error(RuntimeError, 'Integer overflow')
+      expect do
+        max << 1
+      end.to raise_error(RuntimeError, 'Integer overflow')
+    end
+
+    it 'throws when the number of positions is negative' do
+      var positions = -1
+
+      expect do
+        1 << positions
+      end.to raise_error(RuntimeError, 'Negative shift count')
+      expect do
+        1 >> positions
+      end.to raise_error(RuntimeError, 'Negative shift count')
+    end
+  end
 end
