@@ -1,5 +1,6 @@
 #include <filesystem>
 #include <list>
+#include <set>
 
 #include <lavi/lang/api.hpp>
 #include <lavi/lang/lang.hpp>
@@ -76,41 +77,32 @@ void create_directory_class()
 
         recurse = [&]() -> void {
             if(current_part == "**") {
-                for(auto& entry : std::filesystem::directory_iterator(current_path)) {
-                    push_part();
+                push_part();
 
-                    const std::filesystem::path& entry_path = entry.path();
-                    std::filesystem::path relative_path = std::filesystem::relative(entry_path, current_path);
+                // The files of the current folder are found by the next part
+                if(current_part != "**" && current_part.starts_with('*')) {
+                    std::string_view filename_pattern = current_part;
+                    filename_pattern.remove_prefix(1); // remove the first character, which is a '*'
 
-                    current_path /= relative_path;
+                    // A symbolic link can point to a folder which contains it
+                    std::set<std::filesystem::path> visited = { std::filesystem::canonical(current_path) };
 
-                    if(std::filesystem::is_directory(current_path)) {
-                        for(auto& entry : std::filesystem::directory_iterator(current_path)) {
-                            if(entry.is_directory()) {
-                                current_path = entry.path();
-                                recurse();
-                                current_path = current_path.parent_path();
-                            } else if(entry.is_regular_file() && current_part.starts_with('*')) {
-                                std::string_view filename_pattern = current_part;
-                                filename_pattern.remove_prefix(1); // remove the first character, which is a '*'
+                    std::filesystem::recursive_directory_iterator entries(
+                        current_path, std::filesystem::directory_options::follow_directory_symlink
+                    );
 
-                                if(entry.path().filename().string().ends_with(filename_pattern)) {
-                                    results.push_back(lavi::lang::object::instantiate(interpreter, lavi::lang::path_class, std::move(entry.path())));
-                                }
+                    for(auto it = std::filesystem::begin(entries); it != std::filesystem::end(entries); ++it) {
+                        if(it->is_directory()) {
+                            if(!visited.insert(std::filesystem::canonical(it->path())).second) {
+                                it.disable_recursion_pending();
                             }
+                        } else if(it.depth() > 0 && it->is_regular_file() && it->path().filename().string().ends_with(filename_pattern)) {
+                            results.push_back(lavi::lang::object::instantiate(interpreter, lavi::lang::path_class, it->path()));
                         }
-                    } // else if(std::filesystem::is_regular_file(current_path)) {
-                    //     std::string_view filename_pattern = current_part;
-                    //     filename_pattern.remove_prefix(1); // remove the first character, which is a '*'
-
-                    //     if(current_path.filename().string().ends_with(filename_pattern)) {
-                    //         results.push_back(lavi::lang::object::instantiate(interpreter, interpreter->PathClass, current_path));
-                    //     }
-                    // }
-
-                    current_path = current_path.parent_path();
-                    pop_part();
+                    }
                 }
+
+                pop_part();
             } else if(current_part.starts_with('*')) {
                 if(current_part == "*") {
                     for(auto& entry : std::filesystem::directory_iterator(current_path)) {

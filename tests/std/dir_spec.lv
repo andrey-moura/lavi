@@ -46,7 +46,9 @@ describe 'Dir' do
         expect(files.sort).to eq([
           'tests/fixtures/glob/1.txt',
           'tests/fixtures/glob/2.txt',
-          'tests/fixtures/glob/subfolder/4.txt'
+          'tests/fixtures/glob/subfolder/4.txt',
+          'tests/fixtures/glob/subfolder/deep/6.txt',
+          'tests/fixtures/glob/subfolder/deep/deeper/7.txt'
         ])
       end
     end
