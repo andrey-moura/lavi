@@ -28,6 +28,32 @@ describe 'Math' do
     end
   end
 
+  describe '.sqrt' do
+    it 'returns the square root of a number' do
+      expect(Math.sqrt(0)).to eq(0.0)
+      expect(Math.sqrt(9)).to eq(3.0)
+      expect(Math.sqrt(2.25)).to eq(1.5)
+      expect(close?(Math.sqrt(2), 1.41421356)).to eq(true)
+    end
+
+    it 'returns a Double' do
+      expect(Math.sqrt(9)).to be_a(Double)
+    end
+
+    it 'returns NaN when the number is negative' do
+      var result = Math.sqrt(-1)
+
+      // Only NaN is different from itself
+      expect(result == result).to eq(false)
+    end
+
+    it 'throws TypeError when it is not a number' do
+      expect do
+        Math.sqrt('a')
+      end.to raise_error(TypeError)
+    end
+  end
+
   describe '.floor' do
     it 'rounds down' do
       expect(Math.floor(1.7)).to eq(1.0)
