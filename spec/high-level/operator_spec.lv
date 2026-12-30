@@ -45,6 +45,70 @@ describe 'operators' do
     end
   end
 
+  context 'when using logical operators' do
+    class LogicalSides
+      var calls = ''
+
+      fn side(name, value)
+        calls = calls + name
+        return value
+      end
+    end
+
+    it 'does not execute the right side of && when the left is false' do
+      var sides = LogicalSides.new
+      var result = sides.side('a', false) && sides.side('b', true)
+
+      expect(result).to eq(false)
+      expect(sides.calls).to eq('a')
+    end
+
+    it 'does not execute the right side of || when the left is true' do
+      var sides = LogicalSides.new
+      var result = sides.side('a', true) || sides.side('b', false)
+
+      expect(result).to eq(true)
+      expect(sides.calls).to eq('a')
+    end
+
+    it 'executes the left side of && once and before the right side' do
+      var sides = LogicalSides.new
+      var result = sides.side('a', true) && sides.side('b', false)
+
+      expect(result).to eq(false)
+      expect(sides.calls).to eq('ab')
+    end
+
+    it 'executes the left side of || once and before the right side' do
+      var sides = LogicalSides.new
+      var result = sides.side('a', false) || sides.side('b', true)
+
+      expect(result).to eq(true)
+      expect(sides.calls).to eq('ab')
+    end
+
+    it 'skips only the operands which are not needed in a chain' do
+      var sides = LogicalSides.new
+      var result = sides.side('a', false) && sides.side('b', true) ||
+        sides.side('c', true)
+
+      expect(result).to eq(true)
+      expect(sides.calls).to eq('ac')
+    end
+
+    it 'can check for null before using the object' do
+      var sides = null
+      var used = false
+
+      if sides != null && sides.calls == ''
+        used = true
+      end
+
+      expect(used).to eq(false)
+      expect(sides == null || sides.calls == '').to eq(true)
+    end
+  end
+
   context 'when using parentheses' do
     it 'overrides the precedence' do
       expect((1 + 2) * 3).to eq(9)
