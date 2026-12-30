@@ -323,7 +323,7 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
 
     auto block_context = std::make_shared<lavi::lang::interpreter_context>();
     block_context->is_block_context = true;
-    block_context->lexical_parent = lexical_context;
+    block_context->set_lexical_parent_of_block(lexical_context);
     interpreter->stack.push_back(block_context);
     interpreter->update_current_context();
     interpreter->set_current_context_object(object);

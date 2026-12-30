@@ -243,7 +243,7 @@ namespace lavi
 
       auto ctx = std::make_shared<lavi::lang::interpreter_context>();
       ctx->is_block_context = true;
-      ctx->lexical_parent = interpreter->current_context->given_block_lexical_context;
+      ctx->set_lexical_parent_of_block(interpreter->current_context->given_block_lexical_context);
       interpreter->stack.push_back(ctx);
       interpreter->update_current_context();
 
