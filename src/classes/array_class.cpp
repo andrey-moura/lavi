@@ -80,13 +80,13 @@ void create_array_class()
       return lavi::lang::api::to_object(interpreter, items.size());
     });
 
-  /// @brief Add a copy of an item to the end. Changes the array.
-  /// @param item The object to copy.
+  /// @brief Add an item to the end. Changes the array.
+  /// @param item The object to add. It is not copied.
   /// @return null.
   lavi::lang::array_class->define_instance_function("push", {"item"}, [](lavi::lang::interpreter* interpreter) {
     std::vector<std::shared_ptr<lavi::lang::object>>& items = interpreter->current_context->self->as<std::vector<std::shared_ptr<lavi::lang::object>>>();
 
-    items.push_back(interpreter->current_context->positional_params[0]->native_copy());
+    items.push_back(interpreter->current_context->positional_params[0]);
 
   return nullptr;
   });

@@ -138,6 +138,8 @@ static void pop_context_from_node_object_if_any(lavi::lang::interpreter* interpr
 struct assignment_target {
   // The object to be changed. Null when the target must be executed as usual.
   std::shared_ptr<lavi::lang::object> object;
+  // Where the value of '=' must be stored, instead of changing an object
+  std::vector<std::shared_ptr<lavi::lang::object>*> places;
   // Not empty when the object has a setter, which must be called instead
   std::string setter_name;
   // The parameters of the setter before the value, such as the key in 'object[key] = value'
@@ -159,13 +161,6 @@ static bool has_instance_function(const std::shared_ptr<lavi::lang::object>& obj
 static bool is_assignment_operator(std::string_view name)
 {
   return name == "=" || name == "+=" || name == "-=" || name == "*=" || name == "/=" || name == "++" || name == "--";
-}
-
-// The object to be changed instead of one which is also used in other places
-static std::shared_ptr<lavi::lang::object> own_object(lavi::lang::interpreter* interpreter, const std::shared_ptr<lavi::lang::object>& object, bool is_replaced)
-{
-  // '=' replaces all the content, so there is no need to copy it
-  return is_replaced ? lavi::lang::object::instantiate(interpreter, lavi::lang::null_class) : object->native_copy();
 }
 
 // The places where an attribute is stored: its object or class, and the contexts, which have copies of the attributes
@@ -240,14 +235,10 @@ static std::vector<std::shared_ptr<lavi::lang::object>*> attribute_places(
 }
 
 // Gives an object to the places, when the current one is also used in others. Returns the object of the places.
-static std::shared_ptr<lavi::lang::object> own_places(
-  lavi::lang::interpreter* interpreter,
-  const std::vector<std::shared_ptr<lavi::lang::object>*>& places,
-  bool is_replaced
-)
+static std::shared_ptr<lavi::lang::object> own_places(const std::vector<std::shared_ptr<lavi::lang::object>*>& places)
 {
   if(places.front()->use_count() > static_cast<long>(places.size())) {
-    auto object = own_object(interpreter, *places.front(), is_replaced);
+    auto object = (*places.front())->native_copy();
 
     for(auto* place : places) {
       *place = object;
@@ -257,59 +248,67 @@ static std::shared_ptr<lavi::lang::object> own_places(
   return *places.front();
 }
 
-// The assignment operators change the object of the variable. When the object is also used in other places, such as in
-// the variable given as a parameter, the variable receives its own object before, so only the variable is changed.
-static void own_variable(lavi::lang::interpreter* interpreter, std::string_view name, bool is_replaced)
+// The places where the variable is stored. Empty when it is not found, such as when the name is the one of a function.
+static std::vector<std::shared_ptr<lavi::lang::object>*> variable_places(lavi::lang::interpreter* interpreter, std::string_view name)
 {
+  std::vector<std::shared_ptr<lavi::lang::object>*> places;
+
   // The same order of execute_declname. Returns whether the variable was found.
-  auto own_in_context = [&](lavi::lang::interpreter_context& context) {
+  auto find_in_context = [&](lavi::lang::interpreter_context& context) {
     auto it = context.variables.find(name);
 
     if(it != context.variables.end() && it->second) {
-      if(it->second.use_count() > 1) {
-        std::vector<std::shared_ptr<lavi::lang::object>*> places;
+      if(!context.parameters.contains(name)) {
+        places = attribute_places(interpreter, context.self.get(), context.klass.get(), name, it->second);
+      }
 
-        if(!context.parameters.contains(name)) {
-          places = attribute_places(interpreter, context.self.get(), context.klass.get(), name, it->second);
-        }
-
-        if(places.empty()) {
-          places.push_back(&it->second);
-        }
-
-        own_places(interpreter, places, is_replaced);
+      if(places.empty()) {
+        places.push_back(&it->second);
       }
 
       return true;
     }
 
-    return context.self && context.self->base_instance && context.self->base_instance->variables.contains(name);
+    if(context.self && context.self->base_instance) {
+      auto& base = context.self->base_instance;
+      auto base_it = base->variables.find(name);
+
+      if(base_it != base->variables.end() && base_it->second) {
+        places = attribute_places(interpreter, base.get(), nullptr, name, base_it->second);
+        return true;
+      }
+    }
+
+    return false;
   };
 
   for(auto context = interpreter->current_context; context; context = context->lexical_parent) {
-    if(own_in_context(*context)) {
-      return;
+    if(find_in_context(*context)) {
+      return places;
     }
   }
 
-  own_in_context(*interpreter->global_context);
+  find_in_context(*interpreter->global_context);
+
+  return places;
 }
 
 // Replaces the item of a key by its own object, when it is also used in other places.
-static void own_hash_item(lavi::lang::interpreter* interpreter, lavi::lang::hash& hash, const std::shared_ptr<lavi::lang::object>& key, bool is_replaced)
+static void own_hash_item(lavi::lang::hash& hash, const std::shared_ptr<lavi::lang::object>& key)
 {
   auto item = hash.get(key);
 
   // The item is used by the hash and here. A key which does not exist returns a new null.
   if(item.use_count() > 2) {
-    hash.set(key, own_object(interpreter, item, is_replaced));
+    hash.set(key, item->native_copy());
   }
 }
 
-// The object to be changed in 'object.name = value'. For '=', it is the setter 'name=' when the class of the object (or
-// a base class) has one, such as the properties of the native classes. There is no object when 'name' is not an
-// attribute nor a function. The object is executed only once.
-static assignment_target own_attribute(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& target, bool is_replaced)
+// The target of 'object.name = value' and of the other assignment operators. For '=', it is the setter 'name=' when the
+// class of the object (or a base class) has one, such as the properties of the native classes. Otherwise it is where the
+// attribute is stored. For the other operators, it is the object of the attribute. The target is empty when 'name' is not
+// an attribute nor a function. The object is executed only once.
+static assignment_target attribute_target(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& target, bool is_replaced)
 {
   std::string_view name = target.token().content;
   auto object = interpreter->execute(target.fn_object()->childrens().front());
@@ -322,9 +321,17 @@ static assignment_target own_attribute(lavi::lang::interpreter* interpreter, con
     std::string setter_name = std::string(name) + "=";
 
     if(has_instance_function(object, setter_name)) {
-      return { std::move(object), std::move(setter_name) };
+      return { std::move(object), {}, std::move(setter_name) };
     }
   }
+
+  auto to_target = [&](std::vector<std::shared_ptr<lavi::lang::object>*> places) -> assignment_target {
+    if(is_replaced) {
+      return { std::move(object), std::move(places) };
+    }
+
+    return { own_places(places) };
+  };
 
   if(object->klass == lavi::lang::class_class) {
     auto klass = object->as<std::shared_ptr<lavi::lang::klass>>();
@@ -334,28 +341,29 @@ static assignment_target own_attribute(lavi::lang::interpreter* interpreter, con
       return {};
     }
 
-    return { own_places(interpreter, attribute_places(interpreter, nullptr, klass.get(), name, it->second), is_replaced), "" };
+    return to_target(attribute_places(interpreter, nullptr, klass.get(), name, it->second));
   }
 
   for(auto* owner = object.get(); owner; owner = owner->base_instance.get()) {
     auto it = owner->variables.find(name);
 
     if(it != owner->variables.end() && it->second) {
-      return { own_places(interpreter, attribute_places(interpreter, owner, nullptr, name, it->second), is_replaced), "" };
+      return to_target(attribute_places(interpreter, owner, nullptr, name, it->second));
     }
   }
 
   if(object->klass->instance_functions.contains(name)) {
-    return { lavi::lang::api::call(interpreter, name, object), "" };
+    return { lavi::lang::api::call(interpreter, name, object) };
   }
 
   return {};
 }
 
-// The object to be changed in 'object[key] = value'. For '=', it is the setter '[]=' when the class of the object (or a
-// base class) has one. Otherwise it is the item. The arrays and hashes can have the same items, such as after a copy, so
-// the item is replaced by its own object before, when it is needed. The object and the key are executed only once.
-static assignment_target own_item(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& target, bool is_replaced)
+// The target of 'object[key] = value' and of the other assignment operators. For '=', it is the setter '[]=' when the
+// class of the object (or a base class) has one. Otherwise it is where the item is stored. For the other operators, it is
+// the object of the item. The arrays and hashes can have the same items, such as after a dup, so the item is replaced by
+// its own object before, when it is needed. The object and the key are executed only once.
+static assignment_target item_target(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& target, bool is_replaced)
 {
   auto object = interpreter->execute(target.fn_object()->childrens().front());
 
@@ -373,25 +381,29 @@ static assignment_target own_item(lavi::lang::interpreter* interpreter, const la
   }
 
   if(is_replaced && has_instance_function(object, "[]=")) {
-    return { std::move(object), "[]=", std::move(params) };
+    return { std::move(object), {}, "[]=", std::move(params) };
   }
 
   if(params.size() == 1) {
-    if(object->klass == lavi::lang::array_class && params[0]->klass == lavi::lang::integer_class) {
+    if(lavi::lang::api::is_a(interpreter, object, lavi::lang::array_class) && params[0]->klass == lavi::lang::integer_class) {
       auto& items = object->as<std::vector<std::shared_ptr<lavi::lang::object>>>();
       auto index = params[0]->as<lavi::lang::int_t>();
 
-      if(index >= 0 && static_cast<size_t>(index) < items.size() && items[index].use_count() > 1) {
-        items[index] = own_object(interpreter, items[index], is_replaced);
+      if(index >= 0 && static_cast<size_t>(index) < items.size()) {
+        if(is_replaced) {
+          return { std::move(object), { &items[index] } };
+        }
+
+        own_places({ &items[index] });
       }
     } else if(object->klass == lavi::lang::hash_class) {
-      own_hash_item(interpreter, object->as<lavi::lang::hash>(), params[0], is_replaced);
+      own_hash_item(object->as<lavi::lang::hash>(), params[0]);
     }
   }
 
   auto item = lavi::lang::api::call(interpreter, "[]", object, std::move(params));
 
-  return { item ? item : lavi::lang::object::instantiate(interpreter, lavi::lang::null_class), "" };
+  return { item ? item : lavi::lang::object::instantiate(interpreter, lavi::lang::null_class) };
 }
 
 static void push_context_from_node(lavi::lang::interpreter* interpreter, const lavi::lang::parser::ast_node& node)
@@ -778,12 +790,20 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
 
     if(target.type() == lavi::lang::parser::ast_node_type::ast_node_declname) {
       if(target.fn_object()) {
-        assigned = own_attribute(this, target, function_name == "=");
+        assigned = attribute_target(this, target, function_name == "=");
       } else {
-        own_variable(this, target.token().content, function_name == "=");
+        auto places = variable_places(this, target.token().content);
+
+        if(function_name == "=") {
+          assigned.places = std::move(places);
+        } else if(!places.empty()) {
+          // These operators change the object of the variable. When it is also used in other places, such as in another
+          // variable, the variable receives its own object before, so only the variable is changed.
+          own_places(places);
+        }
       }
     } else if(target.type() == lavi::lang::parser::ast_node_type::ast_node_fn_call && target.fn_object() && target.decname() == "[]") {
-      assigned = own_item(this, target, function_name == "=");
+      assigned = item_target(this, target, function_name == "=");
     }
   }
 
@@ -793,6 +813,19 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
     }
 
     return lavi::lang::api::call(this, assigned.setter_name, assigned.object, std::move(assigned.params));
+  }
+
+  if(!assigned.places.empty()) {
+    if(positional_params.size() != 1) {
+      throw std::runtime_error("assignment operator '=' requires exactly one parameter");
+    }
+
+    // The target now uses the same object of the value, which is not copied
+    for(auto* place : assigned.places) {
+      *place = positional_params[0];
+    }
+
+    return positional_params[0];
   }
 
   if(assigned.object) {
@@ -852,6 +885,8 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_fn_call(con
     throw std::runtime_error("assignment operator '=' can only be used with a variable");
   }
 
+  // The target is not a variable, an attribute nor an item, such as the result of a function. There is no place to store
+  // the value, so the object is changed.
   if(is_assignment) {
     if(positional_params.size() != 1) {
       pop_context_from_node_object_if_any(this, source_code);
@@ -1176,7 +1211,12 @@ std::shared_ptr<lavi::lang::object> lavi::lang::interpreter::execute_vardecl(con
 {
   std::string_view var_name = source_code.decname();
   std::shared_ptr<lavi::lang::object> value = lavi::lang::api::to_object(this, nullptr);
-  current_context->variables[std::string(var_name)] = value;
+  auto [it, is_new] = current_context->variables.insert_or_assign(std::string(var_name), value);
+
+  if(!is_new && (current_context->self || current_context->klass)) {
+    // It can have the name of an attribute, and even the same object. As with the parameters, only the variable changes
+    current_context->parameters.insert(it->first);
+  }
 
   if(auto fn_call = source_code.child_from_type(lavi::lang::parser::ast_node_type::ast_node_fn_call)) {
     value = execute(*fn_call);

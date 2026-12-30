@@ -1,0 +1,77 @@
+class DupSpecBase
+  var items = []
+  var count = 1
+end
+
+class DupSpecDerived extends DupSpecBase
+  var created = 0
+
+  fn init
+    created += 1
+  end
+end
+
+describe 'dup' do
+  it 'copies an array' do
+    var numbers = [1, 2]
+    var copy = numbers.dup
+    copy.push(3)
+    copy[0] = 9
+
+    expect(numbers).to eq([1, 2])
+    expect(copy).to eq([9, 2, 3])
+  end
+  it 'copies a hash' do
+    var hash = { 'a': 1 }
+    var copy = hash.dup
+    copy['a'] = 2
+    copy['b'] = 3
+
+    expect(hash['a']).to eq(1)
+    expect(hash.keys.size).to eq(1)
+    expect(copy.keys.size).to eq(2)
+  end
+  it 'copies a string' do
+    var text = 'a'
+    var copy = text.dup
+    copy.upper!
+
+    expect(text).to eq('a')
+    expect(copy).to eq('A')
+  end
+  it 'does not copy the items' do
+    var lists = [ [1] ]
+    lists.dup[0].push(2)
+
+    expect(lists[0].size).to eq(2)
+  end
+  context 'with an object' do
+    it 'returns another object of the same class' do
+      var object = DupSpecDerived.new
+      var copy = object.dup
+
+      expect(copy == object).to eq(false)
+      expect(copy).to be_a(DupSpecDerived)
+    end
+    it 'does not change the attributes of the original' do
+      var object = DupSpecDerived.new
+      var copy = object.dup
+      copy.count = 5
+      copy.created += 5
+
+      expect(object.count).to eq(1)
+      expect(object.created).to eq(1)
+      expect(copy.count).to eq(5)
+      expect(copy.created).to eq(6)
+    end
+    it 'does not copy the attributes' do
+      var object = DupSpecDerived.new
+      object.dup.items.push(1)
+
+      expect(object.items.size).to eq(1)
+    end
+    it 'does not call init' do
+      expect(DupSpecDerived.new.dup.created).to eq(1)
+    end
+  end
+end

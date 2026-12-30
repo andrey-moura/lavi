@@ -56,7 +56,7 @@ namespace CXX
         return node
       end
 
-      // Adds a copy of the node (objects have value semantics), so the node must be complete before being added.
+      // Adds the node, which is not copied.
       fn add_child(node)
         children.push(node)
       end

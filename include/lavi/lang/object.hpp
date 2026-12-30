@@ -179,15 +179,15 @@ namespace lavi
         set_destructor<T>(this);
       }
 
+      /// @brief Copy the object. The copy has the same attributes, which are not copied.
+      /// @return The new object.
       std::shared_ptr<object> native_copy() {
         if(native_copy_ptr) {
           return native_copy_ptr(this);
         }
 
         auto obj = std::make_shared<lavi::lang::object>(klass);
-        for(const auto& [var_name, var_value] : variables) {
-          obj->variables[var_name] = var_value->native_copy();
-        }
+        obj->variables = variables;
         if(base_instance) {
           obj->base_instance = base_instance->native_copy();
         }
@@ -218,9 +218,7 @@ namespace lavi
             throw std::runtime_error("Type " + std::string(obj->klass->name) + " does not support copy construction");
           }
 
-          for(const auto& [var_name, var_value] : obj->variables) {
-            other->variables[var_name] = var_value->native_copy();
-          }
+          other->variables = obj->variables;
 
           if(obj->base_instance) {
             other->base_instance = obj->base_instance->native_copy();

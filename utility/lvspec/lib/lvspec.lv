@@ -65,7 +65,6 @@ fn let(name)
     let_values.push(self.instance_eval)
     let_names.push(name)
 
-    // push stores a copy, so return the stored value
     let_values[let_values.size - 1]
   end
 end

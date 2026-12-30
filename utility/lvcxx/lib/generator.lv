@@ -389,7 +389,7 @@ namespace CXX
 
     // Names
 
-    // A new array with the items of the list. Objects have value semantics, but this makes the copy explicit.
+    // A new array with the items of the list. Without it, both names would use the same array.
     fn copy(list)
       var result = []
 

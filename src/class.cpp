@@ -335,6 +335,15 @@ std::shared_ptr<lavi::lang::klass> lavi::lang::klass::create(std::string_view na
     return ret;
   });
 
+  if(!klass->instance_functions.contains("dup")) {
+    /// @brief Copy the object. The attributes and the items are not copied, so both
+    /// objects have the same ones. The init function is not called.
+    /// @return The new object.
+    klass->define_instance_function("dup", [](lavi::lang::interpreter* interpreter) {
+      return interpreter->current_context->self->native_copy();
+    });
+  }
+
   auto to_string_instance_function = klass->instance_functions.find("to_string");
 
   if(to_string_instance_function == klass->instance_functions.end()) {
