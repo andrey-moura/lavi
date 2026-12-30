@@ -22,6 +22,16 @@ fn block_given_inside_loop
   end
 end
 
+fn block_given_inside_block
+  var result = null
+
+  [1].each do (item)
+    result = block_given?
+  end
+
+  result
+end
+
 fn block_given_calls_without_block
   block_given_result
 end
@@ -79,6 +89,14 @@ describe 'block_given?' do
 
     expect(result).to eq(true)
     expect(block_given_inside_loop).to eq(false)
+  end
+  it 'works inside another block' do
+    var result = block_given_inside_block do
+      1
+    end
+
+    expect(result).to eq(true)
+    expect(block_given_inside_block).to eq(false)
   end
   it 'does not see the block of the calling function' do
     var result = block_given_calls_without_block do

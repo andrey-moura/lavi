@@ -47,6 +47,18 @@ void lavi::lang::interpreter_context::use_lexical_context_of(const lavi::lang::f
   }
 }
 
+void lavi::lang::interpreter_context::set_lexical_parent_of_block(
+  std::shared_ptr<lavi::lang::interpreter_context> parent
+) {
+  if(parent) {
+    given_block = parent->given_block;
+    given_native_block = parent->given_native_block;
+    given_block_lexical_context = parent->given_block_lexical_context;
+  }
+
+  lexical_parent = std::move(parent);
+}
+
 void lavi::lang::interpreter_context::set_parameter(const std::string& name, std::shared_ptr<lavi::lang::object> value) {
   variables[name] = std::move(value);
   parameters.insert(name);
