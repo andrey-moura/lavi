@@ -80,6 +80,13 @@ std::shared_ptr<lavi::lang::klass> create_yaml_class()
 {
   auto yaml_class = lavi::lang::klass::create_builtin("YAML");
 
+  /// @brief Convert YAML to an object.
+  /// @param what A String with the YAML, or a Path of the file to read. For any other
+  /// object, the result of to_string is used.
+  /// @return A Hash with String keys, an Array, a String, an Integer, a Double, true,
+  /// false or null.
+  /// @throws lavi::lang::exception A RuntimeError when the YAML is invalid, or when an
+  /// integer does not fit in an Integer.
   yaml_class->functions["parse"] = std::make_shared<lavi::lang::function>("parse", std::initializer_list<std::string>{ "what" }, [yaml_class](lavi::lang::interpreter* interpreter) {
     std::string content;
 

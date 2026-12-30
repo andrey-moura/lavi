@@ -11,6 +11,11 @@ extern std::shared_ptr<lavi::lang::klass> response_class;
 void create_http_class()
 {
   http_class = lavi::lang::klass::create_builtin("Net::HTTP");
+  /// @brief Send a GET request and wait for the response. HTTPS is not supported.
+  /// @param url A String with the URL and its path, such as 'http://example.com/'.
+  /// @return A Net::HTTP::Response, with the status code in status_code.
+  /// @throws std::runtime_error When the connection or the reading of the response
+  /// fails.
   http_class->functions["get"] = std::make_shared<lavi::lang::function>("get", std::initializer_list<std::string>{ "url" }, [](lavi::lang::interpreter* interpreter) {
     const auto& url = interpreter->current_context->positional_params[0]->as<std::string>();
 

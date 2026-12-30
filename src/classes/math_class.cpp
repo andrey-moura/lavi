@@ -30,18 +30,32 @@ void create_math_class()
 {
   auto math_class = lavi::lang::klass::create_builtin("Math");
 
+  /// @brief Get the value of pi.
+  /// @return A Double.
   math_class->functions["pi"] = std::make_shared<lavi::lang::function>("pi", [](lavi::lang::interpreter* interpreter) {
     return lavi::lang::api::to_object(interpreter, std::numbers::pi);
   });
 
+  /// @brief Calculate the sine of an angle.
+  /// @param x The angle in radians: an Integer, a Float or a Double.
+  /// @return A Double.
+  /// @throws lavi::lang::exception A TypeError when x is not a number.
   math_class->functions["sin"] = std::make_shared<lavi::lang::function>("sin", std::initializer_list<std::string>{ "x" }, [](lavi::lang::interpreter* interpreter) {
     return lavi::lang::api::to_object(interpreter, std::sin(number_param(interpreter, 0)));
   });
 
+  /// @brief Calculate the cosine of an angle.
+  /// @param x The angle in radians: an Integer, a Float or a Double.
+  /// @return A Double.
+  /// @throws lavi::lang::exception A TypeError when x is not a number.
   math_class->functions["cos"] = std::make_shared<lavi::lang::function>("cos", std::initializer_list<std::string>{ "x" }, [](lavi::lang::interpreter* interpreter) {
     return lavi::lang::api::to_object(interpreter, std::cos(number_param(interpreter, 0)));
   });
 
+  /// @brief Round a number down.
+  /// @param x The number: an Integer, a Float or a Double.
+  /// @return A Double with the largest whole number which is not greater than x.
+  /// @throws lavi::lang::exception A TypeError when x is not a number.
   math_class->functions["floor"] = std::make_shared<lavi::lang::function>("floor", std::initializer_list<std::string>{ "x" }, [](lavi::lang::interpreter* interpreter) {
     return lavi::lang::api::to_object(interpreter, std::floor(number_param(interpreter, 0)));
   });

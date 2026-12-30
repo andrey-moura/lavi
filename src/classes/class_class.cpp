@@ -6,7 +6,11 @@ void create_class_class()
 {
   lavi::lang::class_class = lavi::lang::klass::create_builtin("Class");
 
-  // Class.find(name)
+  /// @brief Find a class by its name.
+  /// @param name A String with the name of the class.
+  /// @return The class.
+  /// @throws lavi::lang::exception A TypeError when name is not a String, or an
+  /// UndefinedClassError when the class does not exist.
   lavi::lang::class_class->functions["find"] = std::make_shared<lavi::lang::function>("find", std::initializer_list<std::string>{ "name" }, [](lavi::lang::interpreter* interpreter) {
     const auto& name = interpreter->current_context->positional_params[0];
 
