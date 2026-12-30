@@ -73,7 +73,12 @@ const static std::map<std::string_view, lavi::lang::lexer::operator_type> string
   { "*",  lavi::lang::lexer::operator_type::operator_multiply      },
   { "/",  lavi::lang::lexer::operator_type::operator_divide        },
   { "%",  lavi::lang::lexer::operator_type::operator_modulo        },
-  { "^",  lavi::lang::lexer::operator_type::operator_power         },
+  { "&",  lavi::lang::lexer::operator_type::operator_bitwise_and   },
+  { "|",  lavi::lang::lexer::operator_type::operator_bitwise_or    },
+  { "^",  lavi::lang::lexer::operator_type::operator_bitwise_xor   },
+  { "~",  lavi::lang::lexer::operator_type::operator_bitwise_not   },
+  { "<<", lavi::lang::lexer::operator_type::operator_shift_left    },
+  { ">>", lavi::lang::lexer::operator_type::operator_shift_right   },
   { "&&", lavi::lang::lexer::operator_type::operator_and           },
   { "||", lavi::lang::lexer::operator_type::operator_or            },
   { "!",  lavi::lang::lexer::operator_type::operator_not           },
@@ -148,7 +153,9 @@ static bool is_operator(const char& c) {
     t['?'] = true;
     t['['] = true;
     t[']'] = true;
+    t['^'] = true;
     t['|'] = true;
+    t['~'] = true;
     return t;
   }();
 
@@ -492,8 +499,9 @@ void lavi::lang::lexer::read_next_token()
 
     // If the next character is also an operator, it is a double operator.
     if(m_current.size()) {
-      // No operator can be double with a dot, or start with ']', as in a[0][1]
-      if(m_current.front() != '.' && c != ']') {
+      // No operator can be double with a dot, or start with ']', as in a[0][1].
+      // '~' is always a single operator, as in a &~b
+      if(m_current.front() != '.' && c != ']' && c != '~' && m_current.front() != '~') {
         if(is_operator(m_current.front())) {
           read();
         }

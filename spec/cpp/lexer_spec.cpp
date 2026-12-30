@@ -80,6 +80,8 @@ describe("lexer", []() {
               case ']':
               case '|':
               case '&':
+              case '^':
+              case '~':
               case '.': {
                 lavi::lang::lexer l("", std::string(1, c));
                 l.tokenize();
@@ -114,6 +116,8 @@ describe("lexer", []() {
               case ']':
               case '|':
               case '&':
+              case '^':
+              case '~':
               case '.':
               case '{':
               break;

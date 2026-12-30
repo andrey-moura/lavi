@@ -166,7 +166,7 @@ static bool starts_expression(const lavi::lang::lexer::token& token)
     case lavi::lang::lexer::token_type::token_identifier:
       return token.content != "do";
     case lavi::lang::lexer::token_type::token_operator:
-      return token.content == "[" || token.content == "[]" || token.content == "!";
+      return token.content == "[" || token.content == "[]" || token.content == "!" || token.content == "~";
     case lavi::lang::lexer::token_type::token_delimiter:
       return token.content == "{";
     default:
@@ -456,7 +456,7 @@ void apply_line_modifier_if_exists(lavi::lang::parser::ast_node& node, lavi::lan
   node = std::move(modifier_node);
 }
 
-// Precedence used for the operand of unary operators, like '!'. It is higher than any binary operator.
+// Precedence used for the operand of unary operators, like '!' and '~'. It is higher than any binary operator.
 static constexpr int unary_operator_precedence = 100;
 
 static int binary_operator_precedence(std::string_view op)
@@ -467,16 +467,17 @@ static int binary_operator_precedence(std::string_view op)
     { "&&", 3 },
     { "==", 4 }, { "!=", 4 },
     { "<",  5 }, { "<=", 5 }, { ">",  5 }, { ">=", 5 },
-    { "<<", 6 }, { ">>", 6 },
-    { "+",  7 }, { "-",  7 },
-    { "*",  8 }, { "/",  8 }, { "%",  8 },
-    { "^",  9 },
+    { "|",  6 }, { "^",  6 },
+    { "&",  7 },
+    { "<<", 8 }, { ">>", 8 },
+    { "+",  9 }, { "-",  9 },
+    { "*", 10 }, { "/", 10 }, { "%", 10 },
   };
 
   auto it = precedences.find(op);
 
   if(it == precedences.end()) {
-    return 6;
+    return 8;
   }
 
   return it->second;
@@ -484,8 +485,8 @@ static int binary_operator_precedence(std::string_view op)
 
 static bool is_right_associative_operator(std::string_view op)
 {
-  // Assignments (a = b = c) and power (2 ^ 3 ^ 2) are evaluated from right to left
-  return binary_operator_precedence(op) == 1 || op == "^";
+  // Assignments (a = b = c) are evaluated from right to left
+  return binary_operator_precedence(op) == 1;
 }
 
 static lavi::lang::parser::ast_node chain_if_exists(
@@ -717,7 +718,7 @@ lavi::lang::parser::ast_node lavi::lang::parser::parse_identifier_or_literal(
         }
 
         identifier_or_literal_node = std::move(array_node);
-      } else if (token.content == "!") {
+      } else if (token.content == "!" || token.content == "~") {
         ast_node unary_op(ast_node_type::ast_node_fn_call);
         unary_op.add_child(std::move(ast_node(std::move(lexer.next_token()), ast_node_type::ast_node_declname)));
 
